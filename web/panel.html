@@ -128,12 +128,17 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--volt), var(--amber) 75%, var(--red)); border-radius: 99px; transition: width .1s linear; }
 
 .feed { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
-.feed .item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line); animation: slidein .3s ease; }
+.feed .item { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1.1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line); animation: slidein .3s ease; }
 @keyframes slidein { from { opacity: 0; transform: translateX(-8px); } }
-.feed .thumb { width: 54px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--panel-2); flex: none; }
-.feed .what { flex: 1; min-width: 0; }
-.feed .what b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.feed .what span { font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.feed .said { min-width: 0; }
+.feed .said q { display: inline-block; max-width: 100%; font-size: 15.5px; font-weight: 600; color: #fff; background: rgba(255,77,141,.16); border: 1px solid rgba(255,77,141,.35); padding: 5px 11px; border-radius: 10px 10px 10px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; quotes: "\201C" "\201D"; }
+.feed .said q.cmd { font-family: var(--mono); font-size: 14px; background: rgba(83,252,24,.10); border-color: rgba(83,252,24,.3); quotes: none; }
+.feed .said small { display: block; margin-top: 5px; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed .arrow { color: var(--dim); width: 22px; height: 22px; }
+.feed .shows { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.feed .thumb { width: 84px; height: 60px; border-radius: 8px; object-fit: cover; background: var(--panel-2); flex: none; }
+.feed .shows b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed .meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 .src { font: 600 10.5px var(--mono); letter-spacing: .08em; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
 .src.voice { background: rgba(198,255,61,.12); color: var(--volt); }
 .src.kick { background: rgba(83,252,24,.12); color: #6dff3a; }
@@ -761,9 +766,14 @@ function renderFeed() {
   f.replaceChildren(...S.history.slice().reverse().slice(0, 12).map(it => {
     const m = S.memes.find(x => x.id === it.id) || { src: '', type: 'image' };
     const th = m.type === 'video' ? h('video', { class: 'thumb', src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata' }) : h('img', { class: 'thumb', src: m.src, alt: '' });
-    return h('div', { class: 'item' }, th,
-      h('div', { class: 'what' }, h('b', {}, memeName(m)), h('span', {}, it.by ? '@' + it.by + (it.text ? ' · ' + it.text : '') : (it.text || ''))),
-      h('span', { class: 'src ' + it.source }, t('src_' + it.source)), h('span', { class: 'time' }, it.time));
+    const said = it.phrase || it.text || '';
+    const q = h('q', { class: it.source === 'voice' ? '' : 'cmd' }, said || '—');
+    const arrow = h('span'); arrow.innerHTML = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    return h('div', { class: 'item' },
+      h('div', { class: 'said', title: it.text || '' }, q, it.by ? h('small', {}, '@' + it.by) : ''),
+      arrow.firstChild,
+      h('div', { class: 'shows' }, th, h('b', {}, memeName(m))),
+      h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source }, t('src_' + it.source)), h('span', { class: 'time' }, it.time)));
   }));
 }
 let lines = [], partial = '';

@@ -20,6 +20,8 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 
 **English** · [Türkçe](#türkçe)
 
+<img src="docs/examples.png" alt="Say “I heard that” and the I heard that meme pops up; viewers type !tea for the tea meme" width="100%">
+
 <img src="docs/overlay.png" alt="A meme popping up on stream" width="820">
 
 </div>
@@ -53,13 +55,13 @@ flowchart LR
     STT -- "“I heard that”" --> App[KickMemeScreen]
     App -- matching meme --> Screen["localhost:8765/screen<br/>(OBS Browser Source)"]
     Screen --> Stream[📺 Your stream]
-    Panel[⚙️ Control panel<br/>localhost:8765] <--> App
+    Panel[⚙️ App window<br/>memes & settings] <--> App
 ```
 
 ## Get started (Windows)
 
 1. Download **`KickMemeScreen-Windows.zip`** from [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest).
-2. Unzip it anywhere, for example to `Documents\KickMemeScreen`, and run **`KickMemeScreen.exe`**. The control panel opens in your browser.
+2. Unzip it anywhere, for example to `Documents\KickMemeScreen`, and run **`KickMemeScreen.exe`**. It opens in its own window, with no browser and nothing to install.
 3. Pick your language, click **New meme**, add an image or video, and type the phrases that should trigger it.
 4. In **OBS**, go to **Sources → + → Browser**, untick *Local file*, and enter:
    ```
@@ -68,7 +70,7 @@ flowchart LR
    Set the width and height to your canvas size (for example 1920 × 1080). To hear video memes in OBS, tick **Control audio via OBS**.
 5. Click the mic and say your phrase. 🎉
 
-> Keep the black console window open while you stream. You can minimise it.<br>
+> Keep KickMemeScreen open while you stream. Minimised is fine. It listens to your mic by itself.<br>
 > Turkish and English speech models are included. Other languages download once (about 40–90 MB) when you first pick them.
 
 <details>
@@ -86,7 +88,7 @@ cd KickMemeScreen
 python -m pip install -r requirements.txt   # Python 3.10+
 python app.py
 ```
-On Linux, install PortAudio first: `sudo apt install libportaudio2`. Speech models download into `data/models/` on first use.
+On Linux, install PortAudio first: `sudo apt install libportaudio2`. If no window toolkit is available, the panel opens in your web browser instead (`--browser` forces this). Speech models download into `data/models/` on first use.
 </details>
 
 ## Is it safe?
@@ -131,6 +133,8 @@ MIT © Anilmert0606
 
 **Yayında söyle, meme ekrana gelsin.** KickMemeScreen mikrofonunu dinler. Ayarladığın bir cümleyi söylediğinde, ona bağlı meme anında OBS'te çıkar. İzleyiciler de Kick sohbetine `!bruh` gibi komutlar yazarak meme gösterebilir.
 
+<img src="docs/examples.png" alt="Cümleyi söyle, meme ekrana gelsin" width="100%">
+
 <img src="docs/live-tr.png" alt="Türkçe arayüz" width="100%">
 
 ### Özellikler
@@ -142,12 +146,12 @@ MIT © Anilmert0606
 
 ### Kurulum
 1. [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest) sayfasından **`KickMemeScreen-Windows.zip`** dosyasını indir.
-2. Zip'i bir klasöre çıkar ve **`KickMemeScreen.exe`** dosyasını çalıştır. Ayar paneli tarayıcıda açılır.
+2. Zip'i bir klasöre çıkar ve **`KickMemeScreen.exe`** dosyasını çalıştır. Program kendi penceresinde açılır; tarayıcı gerekmez, kurulum yok.
 3. Dili seç. **Yeni meme**'ye tıkla, resim veya video ekle ve tetikleyici cümleleri yaz.
 4. **OBS**'te **Kaynaklar → + → Tarayıcı** yolunu izle. *Yerel dosya* seçeneğini kapat ve adres olarak `http://localhost:8765/screen` yaz. Boyutu yayın çözünürlüğüne göre ayarla (örneğin 1920 × 1080).
 5. Mikrofona tıkla ve cümleni söyle. 🎉
 
-> Yayın boyunca siyah konsol penceresini açık tut, küçültebilirsin. Türkçe ve İngilizce ses modelleri programla birlikte gelir.
+> Yayın boyunca KickMemeScreen'i açık tut, küçültebilirsin. Mikrofonu program kendisi dinler. Türkçe ve İngilizce ses modelleri programla birlikte gelir.
 
 ### Virüs var mı?
 Kendin kontrol edebilirsin:

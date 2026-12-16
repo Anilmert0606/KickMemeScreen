@@ -69,29 +69,55 @@ jobs:
 
       - name: Build
         run: >
-          pyinstaller --noconfirm --onedir --name KickMemeScreen
+          pyinstaller --noconfirm --onedir --windowed --name KickMemeScreen
           --icon assets/icon.ico
           --add-data "web;web" --add-data "vosk;vosk"
           --collect-all vosk --collect-all faster_whisper --collect-all ctranslate2
-          --collect-all sounddevice --collect-data tokenizers
+          --collect-all sounddevice --collect-data tokenizers --collect-all webview
           app.py
 
-      - name: Self-test (models, Whisper, audio, web files)
-        run: dist\KickMemeScreen\KickMemeScreen.exe --selftest
-
-      - name: Start-up test (server answers)
+      - name: Self-test (models, Whisper, audio, window, web files)
         shell: pwsh
         run: |
-          $p = Start-Process dist\KickMemeScreen\KickMemeScreen.exe -ArgumentList "--no-browser" -PassThru
+          # windowed app: no console, so its output goes to data\kickmemescreen.log
+          $p = Start-Process dist\KickMemeScreen\KickMemeScreen.exe -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content dist\KickMemeScreen\data\kickmemescreen.log
+          if ($p.ExitCode -ne 0) { throw "selftest failed ($($p.ExitCode))" }
+
+      - name: Start-up test (opens its window, server answers)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\KickMemeScreen\KickMemeScreen.exe -PassThru
           $ok = $false
-          for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
             Start-Sleep 1
             try { $ok = (Invoke-WebRequest http://127.0.0.1:8765/screen -UseBasicParsing).StatusCode -eq 200 } catch {}
           }
-          Stop-Process -Id $p.Id -Force
-          Start-Sleep 1
+          Start-Sleep 8
+          $alive = -not $p.HasExited
+          $win = (Get-Process -Id $p.Id -ErrorAction SilentlyContinue).MainWindowTitle
+          "server: $ok  running: $alive  window: '$win'"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("window-test.png")
+          Get-Content dist\KickMemeScreen\data\kickmemescreen.log -ErrorAction SilentlyContinue
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2
           Remove-Item -Recurse -Force dist\KickMemeScreen\data -ErrorAction SilentlyContinue
-          if (-not $ok) { throw "The app did not start" }
+          if (-not $ok) { throw "The server did not start" }
+          if (-not $alive) { throw "The app quit right after starting" }
+          if ($win -ne "KickMemeScreen") { throw "The window did not open" }
+
+      - name: Keep the window screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-test
+          path: window-test.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package
         shell: pwsh

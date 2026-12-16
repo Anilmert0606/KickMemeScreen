@@ -30,7 +30,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).parent if FROZEN else Path(__file__).parent
@@ -566,7 +566,7 @@ class Kick:
         if not test:
             self.user_last[u] = now
         self.app.log("log_kick_fired", {"user": user, "cmd": first})
-        self.app.trigger(m, user, source="test" if test else "kick", text=first)
+        self.app.trigger(m, user, source="test" if test else "kick", text=first, phrase=first)
         return None
 
 
@@ -645,20 +645,22 @@ class App:
             if (not m.get("enabled", True) or k in self.fired_keys
                     or now - self.last_fired.get(m["id"], 0) < float(s["cooldown"])):
                 continue
-            if any(matches(n, norm(p), float(s["fuzzy"])) for p in m.get("phrases", [])):
+            hit = next((p for p in m.get("phrases", []) if matches(n, norm(p), float(s["fuzzy"]))), None)
+            if hit:
                 self.fired_keys.add(k)
                 self.log("log_voice", {"text": text if len(text) < 80 else text[:77] + "…",
                                        "name": m.get("title") or m.get("name") or "meme"})
-                self.trigger(m, source="voice", text=text)
+                self.trigger(m, source="voice", text=text, phrase=hit)
         if len(self.fired_keys) > 2000:
             self.fired_keys.clear()
 
-    def trigger(self, m, by=None, source="test", text=""):
+    def trigger(self, m, by=None, source="test", text="", phrase=None):
         self.last_fired[m["id"]] = time.time()
         if not self.screens:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
         self.emit({"type": "show", "meme": Store.public(m), "by": by, "view": self.view()}, self.screens)
-        item = {"id": m["id"], "time": time.strftime("%H:%M:%S"), "source": source, "by": by, "text": text}
+        item = {"id": m["id"], "time": time.strftime("%H:%M:%S"), "source": source, "by": by, "text": text,
+                "phrase": phrase}
         self.history = (self.history + [item])[-30:]
         self.emit({"type": "fired", "item": item})
 
@@ -926,7 +928,9 @@ def build_web(app: App):
     return wa
 
 
-async def main(args):
+async def main(args, ready=None):
+    """Runs the local server. `ready` (a dict with an Event) is filled in once it is up
+    or found busy, so the window can open."""
     app = App(args)
     app.loop = asyncio.get_running_loop()
     runner = web.AppRunner(build_web(app), access_log=None)
@@ -934,24 +938,61 @@ async def main(args):
     try:
         await web.TCPSite(runner, "127.0.0.1", PORT).start()
     except OSError:
-        print(f"\nPort {PORT} is busy — {APP_NAME} is probably already running. Opening the panel…")
-        webbrowser.open(f"http://localhost:{PORT}")
-        await asyncio.sleep(3)
+        print(f"\nPort {PORT} is busy — {APP_NAME} is probably already running.")
+        if ready is not None:
+            ready["busy"] = True
+            ready["event"].set()
+        elif not args.no_browser:
+            webbrowser.open(f"http://localhost:{PORT}")
+            await asyncio.sleep(3)
         return
+    if ready is not None:
+        ready["app"] = app
+        ready["event"].set()
     bar = "─" * 58
     print(f"{bar}\n  {APP_NAME} {VERSION}\n{bar}")
     print(f"  Control panel / Ayar paneli : http://localhost:{PORT}")
     print(f"  OBS Browser Source          : http://localhost:{PORT}/screen")
-    print("  Keep this window open (you can minimise it).")
-    print("  Bu pencereyi kapatma, küçültebilirsin.")
     print(bar)
     if app.store.settings.get("listenAuto") and app.store.settings.get("speechLang"):
         app.listener.start()
     if app.store.settings.get("kickAuto") and app.store.settings.get("kickChannel"):
         app.kick.connect()
-    if not args.no_browser:
+    if args.browser:
         webbrowser.open(f"http://localhost:{PORT}")
     await asyncio.Event().wait()
+
+
+QUIT_TEXT = {
+    "en": "Close KickMemeScreen? Memes stop appearing on stream until you open it again.",
+    "tr": "KickMemeScreen kapatılsın mı? Tekrar açana kadar yayında meme çıkmaz.",
+}
+
+
+def run_window(args):
+    """Desktop mode: the server runs in the background and the panel opens in the
+    program's own window (Windows' built-in WebView2), not in a web browser."""
+
+    import webview
+
+    ready = {"event": threading.Event()}
+    threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True).start()
+    if not ready["event"].wait(30):
+        raise RuntimeError("server did not start")
+    lang = "en"
+    try:
+        lang = json.loads(SETTINGS_FILE.read_text("utf-8"))["settings"].get("uiLang") or "en"
+    except Exception:
+        pass
+    webview.create_window(APP_NAME, f"http://localhost:{PORT}/", width=1320, height=860, min_size=(980, 640),
+                          background_color="#0b0c0f", confirm_close=True, text_select=True)
+    icon = RES_DIR / "web" / "icon.png"
+    webview.start(private_mode=False, storage_path=str(DATA / "webview"),
+                  localization={"global.quitConfirmation": QUIT_TEXT.get(lang, QUIT_TEXT["en"])},
+                  icon=str(icon) if icon.exists() else None)
+    app = ready.get("app")
+    if app is not None:
+        app.listener.stop()
 
 
 def selftest():
@@ -968,6 +1009,10 @@ def selftest():
     print("whisper ok:", ctranslate2.__version__)
     import sounddevice as sd
     print("audio ok:", sd.get_portaudio_version()[1])
+    import webview  # noqa: F401
+    if sys.platform == "win32":
+        import clr  # noqa: F401  (pythonnet, used by the window)
+    print("window ok: pywebview", getattr(webview, "__version__", ""))
     for f in ("panel.html", "screen.html", "fonts.css", "icon.svg"):
         assert (RES_DIR / "web" / f).exists(), f"missing web/{f}"
     assert norm("O KÜFÜRÜ duydum!") == "o kufuru duydum" and matches("bu arada o kufur duydum", "o kufuru duydum", 0.75)
@@ -975,6 +1020,12 @@ def selftest():
 
 
 if __name__ == "__main__":
+    if sys.stdout is None or sys.stderr is None:
+        # windowed build (no console): keep a log file next to the data instead
+        DATA.mkdir(exist_ok=True)
+        _log = open(DATA / "kickmemescreen.log", "w", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or _log
+        sys.stderr = sys.stderr or _log
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(errors="replace")    # never crash on characters the console can't show
@@ -982,13 +1033,21 @@ if __name__ == "__main__":
             pass
     p = argparse.ArgumentParser(prog=APP_NAME)
     p.add_argument("--wav", help="listen to this 16 kHz mono WAV instead of the microphone (testing)")
-    p.add_argument("--no-browser", action="store_true", help="don't open the control panel on start")
+    p.add_argument("--no-browser", action="store_true", help="run only the server, with no window (testing)")
+    p.add_argument("--browser", action="store_true", help="open the panel in your web browser instead of a window")
     p.add_argument("--selftest", action="store_true", help="load every component and exit")
     p.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
     a = p.parse_args()
     if a.selftest:
         selftest()
         sys.exit(0)
+    if not a.no_browser and not a.browser:
+        try:
+            run_window(a)
+            os._exit(0)
+        except Exception as e:  # no WebView2 / GUI available: fall back to the web browser
+            print(f"Window could not open ({e!r}); using the web browser instead.")
+            a.browser = True
     try:
         asyncio.run(main(a))
     except KeyboardInterrupt:

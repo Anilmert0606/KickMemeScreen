@@ -4,8 +4,7 @@ https://github.com/Anilmert0606/KickMemeScreen
 
 ============================== ENGLISH ==============================
 
-1. Run KickMemeScreen.exe. The control panel opens in your browser
-   at http://localhost:8765
+1. Run KickMemeScreen.exe. It opens in its own window (no browser needed).
    (If Windows says "Windows protected your PC", click More info, then Run anyway.)
 2. Pick your language. Click "New meme", add an image, GIF or video,
    and type the phrases that should trigger it.
@@ -15,14 +14,14 @@ https://github.com/Anilmert0606/KickMemeScreen
    Tick "Control audio via OBS" to hear video memes.
 4. Click the mic and say your phrase.
 
-Keep the black console window open while you stream (you can minimise it).
+Keep KickMemeScreen open while you stream (you can minimise it).
 Your memes and settings are in the "data" folder next to the app.
 To update, unzip the new version and copy your "data" folder into it.
 
 ============================== TÜRKÇE ===============================
 
-1. KickMemeScreen.exe'yi çalıştır. Ayar paneli tarayıcıda açılır
-   (http://localhost:8765).
+1. KickMemeScreen.exe'yi çalıştır. Program kendi penceresinde açılır
+   (tarayıcı gerekmez).
    ("Bilgisayarınız korundu" uyarısı çıkarsa Ek bilgi, sonra Yine de çalıştır.)
 2. Dili seç. "Yeni meme"ye tıkla, resim, GIF veya video ekle ve
    tetikleyici cümleleri yaz.
@@ -32,6 +31,6 @@ To update, unzip the new version and copy your "data" folder into it.
    Videoların sesi için "Sesi OBS üzerinden kontrol et"i işaretle.
 4. Mikrofona tıkla ve cümleni söyle.
 
-Yayın boyunca siyah pencereyi kapatma, küçültebilirsin.
+Yayın boyunca KickMemeScreen'i kapatma, küçültebilirsin.
 Memelerin ve ayarların programın yanındaki "data" klasöründe.
 Güncellerken yeni sürümü çıkar ve eski "data" klasörünü içine kopyala.
