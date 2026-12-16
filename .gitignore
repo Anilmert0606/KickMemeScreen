@@ -1,0 +1,14 @@
+# app data (memes, settings, downloaded models)
+data/
+veri/
+# build output
+build/
+dist/
+*.spec
+vosk/
+vosk-model-*/
+*.zip
+__pycache__/
+*.pyc
+.venv/
+venv/

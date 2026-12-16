@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KickMemeScreen · screen</title>
+<link rel="stylesheet" href="/static/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent;
+    font-family: "Space Grotesk", system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; pointer-events: none; }
+  .meme { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transform: translate(-50%, -50%); }
+  .meme img, .meme video { display: block; border-radius: 14px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
+  .meme .by { font-weight: 700; font-size: 26px; color: #0b0c0f; background: #c6ff3d; padding: 6px 16px 7px;
+    border-radius: 999px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); letter-spacing: -.01em; }
+  .meme.a-pop   { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+  .meme.a-slide { animation: slide .45s cubic-bezier(.2,.9,.3,1.1); }
+  .meme.a-drop  { animation: drop .6s cubic-bezier(.3,1.5,.5,1); }
+  .meme.a-shake { animation: pop .3s ease, shake .5s .3s ease; }
+  .meme.a-fade  { animation: fade .5s ease; }
+  .meme.out { animation: out .35s ease forwards; }
+  @keyframes pop   { from { transform: translate(-50%, -50%) scale(0); } }
+  @keyframes slide { from { transform: translate(-50%, calc(-50% + 60vh)); } }
+  @keyframes drop  { from { transform: translate(-50%, calc(-50% - 60vh)); } }
+  @keyframes fade  { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
+  @keyframes shake { 20% { transform: translate(-52%, -50%) rotate(-4deg); } 40% { transform: translate(-48%, -50%) rotate(4deg); }
+                     60% { transform: translate(-51%, -50%) rotate(-2deg); } 80% { transform: translate(-49%, -50%) rotate(2deg); } }
+  @keyframes out   { to { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }
+  #offline { position: fixed; left: 24px; top: 24px; background: #15161c; color: #ecedf0; border: 2px solid #ff5a5a;
+    border-radius: 14px; padding: 14px 18px; font-size: 18px; display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="offline"></div>
+<script>
+const TXT = {
+  en: { offline: "Can't reach KickMemeScreen. Is the app running?", audio_only: 'only the sound of “{name}” can play. Save it as MP4 (H.264) or WebM.' },
+  tr: { offline: 'KickMemeScreen\'e ulaşılamıyor. Program açık mı?', audio_only: '“{name}” videosunun sadece sesi çalınabiliyor. MP4 (H.264) veya WebM olarak kaydet.' },
+};
+const stage = document.getElementById('stage');
+let view = { position: 'center', size: 50, kickShowUser: '1', animation: 'pop', uiLang: null };
+const tx = (k, name) => (TXT[view.uiLang] || TXT.en)[k].replace('{name}', name || 'video');
+
+function placeFor(pos) {
+  const p = view.size / 2 * 0.6 + 4, lo = p, hi = 100 - p;
+  const map = { tl: [lo, lo], tc: [50, lo], tr: [hi, lo], cl: [lo, 50], center: [50, 50], cr: [hi, 50], bl: [lo, hi], bc: [50, hi], br: [hi, hi] };
+  if (pos === 'random') return [lo + Math.random() * (hi - lo), lo + Math.random() * (hi - lo)];
+  return map[pos] || [50, 50];
+}
+function makeBox(media, by) {
+  const box = document.createElement('div');
+  box.className = 'meme a-' + (view.animation || 'pop');
+  media.style.maxWidth = view.size + 'vw';
+  media.style.maxHeight = view.size + 'vh';
+  box.append(media);
+  if (by && view.kickShowUser === '1') {
+    const tag = document.createElement('div'); tag.className = 'by'; tag.textContent = '@' + by; box.append(tag);
+  }
+  const [x, y] = placeFor(view.position);
+  box.style.left = x + '%'; box.style.top = y + '%';
+  return box;
+}
+function checkVideoTrack(el, m) {
+  el.addEventListener('playing', () => setTimeout(() => {
+    if (el.isConnected && el.videoWidth === 0) send({ type: 'warn', msg: tx('audio_only', m.title || m.name) });
+  }, 1500), { once: true });
+}
+function showMeme(m, by) {
+  if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by);
+  const el = document.createElement(m.type === 'video' ? 'video' : 'img');
+  el.src = m.src;
+  const box = makeBox(el, by);
+  const remove = () => {
+    if (box.classList.contains('out')) return;
+    box.classList.add('out');
+    setTimeout(() => { if (el.pause) el.pause(); box.remove(); }, 400);
+  };
+  if (m.type === 'video') {
+    checkVideoTrack(el, m);
+    el.volume = (m.volume ?? 80) / 100; el.playsInline = true;
+    el.play().catch(() => { el.muted = true; el.play(); });
+    if (!m.duration) el.onended = remove;
+  }
+  if (m.duration > 0 || m.type !== 'video') setTimeout(remove, (m.duration || 4) * 1000);
+  stage.appendChild(box);
+}
+function showVideoClip(m, by) {
+  const el = document.createElement('video');
+  el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100;
+  checkVideoTrack(el, m);
+  const box = makeBox(el, by);
+  const start = m.start || 0;
+  let shown = false, removed = false;
+  const remove = () => {
+    if (removed) return; removed = true;
+    if (!shown) { el.removeAttribute('src'); el.load(); return; }
+    box.classList.add('out');
+    setTimeout(() => { el.pause(); box.remove(); }, 400);
+  };
+  const reveal = () => {
+    if (shown || removed) return; shown = true;
+    stage.appendChild(box);
+    el.play().catch(() => { el.muted = true; el.play(); });
+    if (!m.end && m.duration > 0) setTimeout(remove, m.duration * 1000);
+  };
+  el.addEventListener('loadedmetadata', () => { if (start > 0 && start < el.duration) el.currentTime = start; else reveal(); }, { once: true });
+  el.addEventListener('seeked', reveal, { once: true });
+  el.addEventListener('timeupdate', () => { if (m.end && el.currentTime >= m.end) remove(); });
+  el.addEventListener('ended', remove);
+  setTimeout(() => { if (!shown) remove(); }, 15000);
+  el.src = m.src;
+}
+
+let ws, offlineTimer;
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?role=screen`);
+  ws.onopen = () => { clearTimeout(offlineTimer); document.getElementById('offline').style.display = 'none'; };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'view') view = { ...view, ...msg.view };
+    if (msg.type === 'show') { view = { ...view, ...msg.view }; showMeme(msg.meme, msg.by); }
+  };
+  ws.onclose = () => {
+    clearTimeout(offlineTimer);   // only complain if it stays down
+    offlineTimer = setTimeout(() => { const o = document.getElementById('offline'); o.textContent = tx('offline'); o.style.display = 'block'; }, 10000);
+    setTimeout(connect, 2000);
+  };
+}
+connect();
+</script>
+</body>
+</html>

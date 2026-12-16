@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KickMemeScreen</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/fonts.css">
+<style>
+:root {
+  --ink: #0b0c0f; --ink-2: #111217; --panel: #15161c; --panel-2: #1b1c23; --line: #26272f; --line-2: #33343e;
+  --text: #ecedf0; --muted: #9a9ca8; --dim: #6c6e7a;
+  --volt: #c6ff3d; --volt-ink: #0b0c0f; --pink: #ff4d8d; --amber: #ffc23d; --red: #ff5a5a; --blue: #6aa8ff;
+  --r: 16px; --r-sm: 10px;
+  --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--ink); color: var(--text); font: 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+body::before { /* faint grid, the "console" texture */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: linear-gradient(var(--ink-2) 1px, transparent 1px), linear-gradient(90deg, var(--ink-2) 1px, transparent 1px);
+  background-size: 32px 32px; mask-image: radial-gradient(ellipse at 30% 0%, #000 0%, transparent 70%);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: var(--volt); color: var(--volt-ink); }
+.mono { font-family: var(--mono); }
+.label { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- layout ---------- */
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+aside { position: sticky; top: 0; height: 100vh; padding: 22px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; background: rgba(11,12,15,.7); backdrop-filter: blur(8px); }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; }
+.brand img { width: 38px; height: 38px; }
+.brand b { font-size: 17px; letter-spacing: -.01em; display: block; }
+.brand span { font: 500 11px var(--mono); color: var(--dim); }
+.nav { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: var(--muted); cursor: pointer; border: 1px solid transparent; font-weight: 500; user-select: none; }
+.nav svg { width: 19px; height: 19px; flex: none; }
+.nav:hover { color: var(--text); background: var(--panel); }
+.nav.active { color: var(--text); background: var(--panel); border-color: var(--line); }
+.nav.active svg { color: var(--volt); }
+.nav .badge { margin-left: auto; font: 600 11px var(--mono); color: var(--dim); }
+.aside-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 4px; }
+.lang { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.lang button { flex: 1; background: none; border: 0; padding: 6px; border-radius: 7px; cursor: pointer; color: var(--muted); font: 600 12px var(--mono); }
+.lang button.on { background: var(--volt); color: var(--volt-ink); }
+.ver { font: 11px var(--mono); color: var(--dim); text-align: center; }
+
+main { min-width: 0; padding: 22px 32px 60px; }
+.topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 26px; }
+.topbar h1 { font-size: 26px; letter-spacing: -.02em; margin: 0 auto 0 0; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font: 500 12px var(--mono); color: var(--muted); }
+.pill b { color: var(--text); font-weight: 600; letter-spacing: .06em; }
+.led { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+.led.on { background: var(--volt); box-shadow: 0 0 10px var(--volt); }
+.led.wait { background: var(--amber); animation: blink 1s infinite; }
+.led.err { background: var(--red); }
+@keyframes blink { 50% { opacity: .35; } }
+
+.view { display: none; animation: rise .25s ease; }
+.view.active { display: block; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
+.card + .card { margin-top: 18px; }
+.card h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -.01em; }
+.card .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+.field { margin-top: 14px; }
+.field > .label { display: block; margin-bottom: 8px; }
+.hint { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
+.row { display: flex; gap: 12px; } .row > * { flex: 1; min-width: 0; }
+
+input[type=text], input[type=number], textarea, select {
+  width: 100%; background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
+input:focus, textarea:focus, select:focus { border-color: var(--volt); box-shadow: 0 0 0 3px rgba(198,255,61,.12); }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9ca8' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
+select option { background: var(--panel); }
+input[type=range] { width: 100%; accent-color: var(--volt); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line-2); background: var(--panel-2); border-radius: 11px; padding: 10px 16px; cursor: pointer; font-weight: 600; transition: transform .1s, background .15s, border-color .15s; white-space: nowrap; }
+.btn:hover { border-color: #4a4c58; background: #22232b; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--volt); color: var(--volt-ink); border-color: var(--volt); }
+.btn.primary:hover { background: #d4ff66; }
+.btn.ghost { background: transparent; }
+.btn.danger:hover { border-color: var(--red); color: var(--red); }
+.btn.sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+.btn.icon { padding: 8px; width: 36px; height: 36px; }
+.btn svg { width: 16px; height: 16px; }
+.btn[disabled] { opacity: .5; pointer-events: none; }
+
+.seg { display: flex; background: var(--ink); border: 1px solid var(--line-2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: none; padding: 8px 10px; border-radius: 9px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 13.5px; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg button.on::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--volt); margin-right: 7px; vertical-align: middle; }
+
+/* ---------- live ---------- */
+.stage { display: grid; grid-template-columns: 300px 1fr; gap: 18px; }
+@media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } }
+.onair { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 20px 28px; position: relative; overflow: hidden; }
+.onair::after { content: ""; position: absolute; inset: auto -30% -60% -30%; height: 70%; background: radial-gradient(closest-side, rgba(198,255,61,.12), transparent); pointer-events: none; opacity: 0; transition: opacity .4s; }
+.onair.live::after { opacity: 1; }
+.mic { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 0; cursor: pointer; background: var(--panel-2); color: var(--muted); display: grid; place-items: center; transition: background .2s, color .2s, transform .1s; box-shadow: inset 0 0 0 1px var(--line-2); }
+.mic:active { transform: scale(.97); }
+.mic svg { width: 58px; height: 58px; }
+.mic .ring { position: absolute; inset: -10px; border-radius: 50%; border: 2px solid var(--volt); opacity: 0; transform: scale(var(--lvl, 1)); transition: transform .1s linear, opacity .3s; }
+.mic .ring.r2 { inset: -22px; border-width: 1px; transform: scale(calc(1 + (var(--lvl, 1) - 1) * 1.8)); }
+.onair.live .mic { background: var(--volt); color: var(--volt-ink); box-shadow: 0 0 60px rgba(198,255,61,.25); }
+.onair.live .mic .ring { opacity: .6; } .onair.live .mic .ring.r2 { opacity: .25; }
+.onair.loading .mic { animation: breathe 1.4s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: inset 0 0 0 1px var(--amber), 0 0 30px rgba(255,194,61,.2); } }
+.onair .tag { margin-top: 40px; font: 700 13px var(--mono); letter-spacing: .2em; color: var(--dim); }
+.onair.live .tag { color: var(--volt); }
+.onair .state { margin-top: 6px; color: var(--muted); font-size: 13.5px; min-height: 20px; }
+.onair .meta { margin-top: 16px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--ink); border: 1px solid var(--line-2); font-size: 12.5px; color: var(--muted); }
+.chip.cmd { font-family: var(--mono); color: var(--volt); border-color: rgba(198,255,61,.25); }
+.chip.phrase::before { content: "“"; color: var(--dim); } .chip.phrase::after { content: "”"; color: var(--dim); }
+
+.transcript { min-height: 132px; max-height: 220px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 20px; line-height: 1.35; letter-spacing: -.01em; mask-image: linear-gradient(transparent, #000 40%); }
+.transcript .line { color: var(--muted); } .transcript .line:last-child { color: var(--text); }
+.transcript .partial { color: var(--dim); font-style: italic; }
+.transcript mark { background: var(--pink); color: #fff; border-radius: 4px; padding: 0 4px; }
+.transcript .empty { color: var(--dim); font-size: 15px; }
+.meter { height: 6px; background: var(--ink); border-radius: 99px; overflow: hidden; margin-top: 16px; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--volt), var(--amber) 75%, var(--red)); border-radius: 99px; transition: width .1s linear; }
+
+.feed { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.feed .item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line); animation: slidein .3s ease; }
+@keyframes slidein { from { opacity: 0; transform: translateX(-8px); } }
+.feed .thumb { width: 54px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--panel-2); flex: none; }
+.feed .what { flex: 1; min-width: 0; }
+.feed .what b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed .what span { font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.src { font: 600 10.5px var(--mono); letter-spacing: .08em; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
+.src.voice { background: rgba(198,255,61,.12); color: var(--volt); }
+.src.kick { background: rgba(83,252,24,.12); color: #6dff3a; }
+.src.test { background: rgba(106,168,255,.12); color: var(--blue); }
+.feed .time { font: 11px var(--mono); color: var(--dim); }
+.empty-state { text-align: center; color: var(--dim); padding: 26px 10px; font-size: 14px; }
+
+.setup { border-color: rgba(198,255,61,.35); background: linear-gradient(180deg, rgba(198,255,61,.06), transparent 60%), var(--panel); }
+.steps { display: grid; gap: 12px; counter-reset: s; margin-top: 4px; }
+.step { display: flex; gap: 14px; align-items: flex-start; }
+.step::before { counter-increment: s; content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--volt); color: var(--volt-ink); font: 700 13px var(--mono); display: grid; place-items: center; }
+.step.done::before { content: "✓"; background: var(--panel-2); color: var(--volt); box-shadow: inset 0 0 0 1px var(--line-2); }
+.step div { padding-top: 3px; }
+.urlbox { display: flex; gap: 8px; margin-top: 8px; }
+.urlbox input { font-family: var(--mono); font-size: 13.5px; color: var(--volt); }
+
+/* ---------- memes ---------- */
+.toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+.search { position: relative; flex: 1; min-width: 220px; max-width: 420px; }
+.search input { padding-left: 38px; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; color: var(--dim); }
+.memes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.meme { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.meme:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.meme.off { opacity: .55; }
+.meme.fired { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,77,141,.25), 0 10px 40px rgba(255,77,141,.2); }
+.meme .media { position: relative; aspect-ratio: 16/9; background: repeating-conic-gradient(#14151a 0 25%, #191a20 0 50%) 0 0/20px 20px; display: grid; place-items: center; overflow: hidden; }
+.meme .media img, .meme .media video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.meme .kind { position: absolute; left: 10px; top: 10px; font: 600 10.5px var(--mono); letter-spacing: .08em; padding: 4px 8px; border-radius: 6px; background: rgba(11,12,15,.8); color: var(--muted); backdrop-filter: blur(4px); }
+.meme .play { position: absolute; right: 10px; bottom: 10px; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--volt); color: var(--volt-ink); display: grid; place-items: center; cursor: pointer; opacity: 0; transform: translateY(6px); transition: .2s; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.meme .play svg { width: 18px; height: 18px; margin-left: 2px; }
+.meme:hover .play { opacity: 1; transform: none; }
+.meme .body { padding: 14px 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.meme .title { font-weight: 600; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meme .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.meme .foot { display: flex; align-items: center; gap: 6px; padding: 10px 12px 12px 16px; border-top: 1px solid var(--line); }
+.meme .foot .info { font: 11.5px var(--mono); color: var(--dim); margin-right: auto; }
+.switch { position: relative; width: 38px; height: 22px; flex: none; }
+.switch input { opacity: 0; position: absolute; inset: 0; cursor: pointer; margin: 0; z-index: 1; }
+.switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--line-2); transition: .2s; }
+.switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; }
+.switch input:checked + span { background: var(--volt); }
+.switch input:checked + span::after { transform: translateX(16px); background: var(--volt-ink); }
+.newcard { border: 1.5px dashed var(--line-2); border-radius: var(--r); display: grid; place-items: center; min-height: 250px; color: var(--muted); cursor: pointer; transition: .2s; background: transparent; }
+.newcard:hover { border-color: var(--volt); color: var(--volt); }
+.newcard div { text-align: center; } .newcard svg { width: 34px; height: 34px; }
+
+/* ---------- drawer ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(5,6,8,.6); backdrop-filter: blur(3px); z-index: 20; opacity: 0; pointer-events: none; transition: .25s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(540px, 100vw); background: var(--ink-2); border-left: 1px solid var(--line); z-index: 21; transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.drawer header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+.drawer header h2 { margin: 0; font-size: 19px; }
+.drawer .content { padding: 4px 24px 24px; overflow-y: auto; flex: 1; }
+.drawer footer { padding: 16px 24px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; }
+.drop { margin-top: 18px; border: 1.5px dashed var(--line-2); border-radius: 14px; min-height: 180px; display: grid; place-items: center; text-align: center; cursor: pointer; position: relative; overflow: hidden; transition: .2s; background: repeating-conic-gradient(#121318 0 25%, #16171c 0 50%) 0 0/20px 20px; }
+.drop:hover, .drop.over { border-color: var(--volt); }
+.drop .msg { color: var(--muted); padding: 20px; } .drop .msg b { color: var(--text); display: block; margin: 8px 0 2px; } .drop .msg svg { width: 30px; height: 30px; color: var(--volt); }
+.drop img, .drop video { max-width: 100%; max-height: 300px; display: block; }
+.drop .change { position: absolute; right: 10px; top: 10px; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 12.5px; margin: 12px 0 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; min-height: 46px; background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); cursor: text; transition: border-color .15s, box-shadow .15s; }
+.tags:focus-within { border-color: var(--volt); box-shadow: 0 0 0 3px rgba(198,255,61,.12); }
+.tags .chip { background: var(--panel-2); color: var(--text); padding: 5px 6px 5px 11px; }
+.tags .chip.cmd { color: var(--volt); }
+.tags .chip button { border: 0; background: none; color: var(--dim); cursor: pointer; padding: 0 3px; font-size: 15px; line-height: 1; }
+.tags .chip button:hover { color: var(--red); }
+.tags input { flex: 1; min-width: 140px; border: 0 !important; background: none !important; box-shadow: none !important; padding: 5px 6px; }
+.clip { background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 12px; }
+.clip .row { align-items: flex-end; }
+.clip .btn { margin-top: 8px; width: 100%; }
+
+/* ---------- settings bits ---------- */
+.posgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 260px; aspect-ratio: 16/9; padding: 6px; background: var(--ink); border: 1px solid var(--line-2); border-radius: 12px; }
+.posgrid button { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; cursor: pointer; transition: .15s; }
+.posgrid button:hover { border-color: var(--line-2); background: var(--panel-2); }
+.posgrid button.on { background: var(--volt); border-color: var(--volt); }
+.rand { margin-top: 8px; }
+.anims { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.anims button { border: 1px solid var(--line-2); background: var(--ink); border-radius: 12px; padding: 12px 4px 10px; cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.anims button i { width: 26px; height: 18px; border-radius: 4px; background: var(--muted); display: block; }
+.anims button:hover i { animation: var(--a) 1s ease infinite; }
+.anims button.on { border-color: var(--volt); color: var(--text); } .anims button.on i { background: var(--volt); }
+@keyframes a-pop { 0% { transform: scale(0); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes a-slide { 0% { transform: translateY(14px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes a-drop { 0% { transform: translateY(-14px); } 60% { transform: translateY(3px); } 100% { transform: none; } }
+@keyframes a-shake { 0%,100% { transform: none; } 25% { transform: translateX(-4px) rotate(-5deg); } 75% { transform: translateX(4px) rotate(5deg); } }
+@keyframes a-fade { 0% { opacity: 0; } 100% { opacity: 1; } }
+.kv { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.kv output { font: 600 13px var(--mono); color: var(--volt); }
+.log { margin: 0; background: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font: 12.5px/1.7 var(--mono); color: var(--muted); height: calc(100vh - 220px); min-height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- misc ---------- */
+.toasts { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.toast { background: var(--panel-2); border: 1px solid var(--line-2); padding: 11px 16px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.5); animation: rise .25s ease; max-width: min(560px, 90vw); font-size: 14px; }
+.toast.ok { border-color: rgba(198,255,61,.5); } .toast.bad { border-color: rgba(255,90,90,.6); }
+.offline { position: fixed; inset: 0; z-index: 50; background: rgba(5,6,8,.85); backdrop-filter: blur(6px); display: none; place-items: center; text-align: center; }
+.offline.show { display: grid; }
+.offline .box { max-width: 420px; padding: 30px; } .offline h2 { margin: 16px 0 6px; } .offline p { color: var(--muted); }
+.spinner { width: 38px; height: 38px; border: 3px solid var(--line-2); border-top-color: var(--volt); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+details.adv summary { cursor: pointer; color: var(--muted); font-size: 13.5px; margin-top: 16px; list-style: none; display: flex; align-items: center; gap: 6px; }
+details.adv summary::before { content: "›"; font-size: 18px; transition: transform .2s; }
+details.adv[open] summary::before { transform: rotate(90deg); }
+.welcome { position: fixed; inset: 0; z-index: 45; background: rgba(5,6,8,.8); backdrop-filter: blur(6px); display: none; place-items: center; }
+.welcome.show { display: grid; }
+.welcome .box { width: min(520px, 92vw); background: var(--ink-2); border: 1px solid var(--line); border-radius: 22px; padding: 34px; text-align: center; animation: rise .3s ease; }
+.welcome img { width: 74px; } .welcome h2 { font-size: 26px; margin: 16px 0 6px; letter-spacing: -.02em; } .welcome p { color: var(--muted); margin: 0 0 22px; }
+.welcome .field { text-align: left; }
+
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  aside { position: sticky; top: 0; height: auto; z-index: 10; flex-direction: row; overflow-x: auto; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand span, .brand b, .aside-foot .ver { display: none; } .brand { padding: 0 6px; }
+  .nav span { display: none; } .aside-foot { margin: 0 0 0 auto; flex-direction: row; }
+  main { padding: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><img src="/static/icon.svg" alt=""><div><b>KickMemeScreen</b><span id="ver">v1.0.0</span></div></div>
+    <div class="nav active" data-view="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/></svg><span data-i="nav_live">Live</span></div>
+    <div class="nav" data-view="memes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i="nav_memes">Memes</span><em class="badge" id="memeCount"></em></div>
+    <div class="nav" data-view="kick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span data-i="nav_kick">Kick chat</span></div>
+    <div class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i="nav_settings">Settings</span></div>
+    <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obs">OBS setup</span></div>
+    <div class="nav" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_log">Log</span></div>
+    <div class="aside-foot">
+      <div class="lang"><button data-lang="en">EN</button><button data-lang="tr">TR</button></div>
+      <div class="ver" data-i="local_only">Runs only on this PC</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <h1 id="viewTitle">Live</h1>
+      <span class="pill"><span class="led" id="ledMic"></span><b>MIC</b></span>
+      <span class="pill"><span class="led" id="ledObs"></span><b>OBS</b></span>
+      <span class="pill"><span class="led" id="ledKick"></span><b>KICK</b></span>
+    </div>
+
+    <!-- LIVE -->
+    <section class="view active" id="v-live">
+      <div class="card setup" id="setupCard" style="margin-bottom:18px; display:none">
+        <h2 data-i="setup_title">Almost there — add the screen to OBS</h2>
+        <p class="sub" data-i="setup_sub">Memes appear in OBS through a Browser Source. One-time setup:</p>
+        <div class="steps">
+          <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
+          <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
+            <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div></div></div>
+          <div class="step" id="step3"><div data-ih="step3">This card disappears when the screen connects.</div></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="card onair" id="onair">
+          <button class="mic" id="micBtn" aria-label="Toggle listening">
+            <span class="ring"></span><span class="ring r2"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+          </button>
+          <div class="tag" id="onairTag">OFF AIR</div>
+          <div class="state" id="listenText">—</div>
+          <div class="meta" id="listenMeta"></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="kv"><span class="label" data-i="hearing">What it hears</span><span class="label" id="micName"></span></div>
+            <div class="transcript" id="transcript"><div class="empty" data-i="hear_empty">Start listening and say one of your trigger phrases.</div></div>
+            <div class="meter"><i id="meter"></i></div>
+          </div>
+          <div class="card">
+            <div class="kv" style="margin-bottom:14px"><span class="label" data-i="recent">Recent triggers</span><span class="label" id="recentCount"></span></div>
+            <div class="feed" id="feed"><div class="empty-state" data-i="recent_empty">Nothing yet. Memes you trigger show up here.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMES -->
+    <section class="view" id="v-memes">
+      <div class="toolbar">
+        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="search" data-iph="search"></div>
+        <button class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i="new_meme">New meme</span></button>
+      </div>
+      <div class="memes" id="memes"></div>
+    </section>
+
+    <!-- KICK -->
+    <section class="view" id="v-kick">
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h2 data-i="kick_title">Connect your Kick chat</h2>
+            <p class="sub" data-i="kick_sub">Viewers trigger memes by typing commands like !bruh. Read-only — no login needed.</p>
+            <div class="field"><span class="label" data-i="kick_channel">Channel</span>
+              <div class="row"><input type="text" id="kChannel" placeholder="yourchannel" style="flex:2"><button class="btn primary" id="kBtn" style="flex:1">Connect</button></div>
+            </div>
+            <div class="pill" style="margin-top:14px"><span class="led" id="kLed"></span><span id="kText">—</span></div>
+          </div>
+          <div class="card">
+            <h2 data-i="kick_try">Try a command</h2>
+            <p class="sub" data-i="kick_try_sub">Fires as if a viewer typed it (ignores permissions and the per-viewer cooldown).</p>
+            <div class="row"><input type="text" id="kTest" placeholder="!bruh" class="mono" style="flex:2"><button class="btn" id="kTestBtn" style="flex:1" data-i="send">Send</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 data-i="kick_rules">Rules</h2>
+          <div class="field"><span class="label" data-i="who">Who can trigger</span>
+            <div class="seg" id="segWho"><button data-v="all" data-i="who_all">Everyone</button><button data-v="sub" data-i="who_sub">Subs & VIPs</button><button data-v="mod" data-i="who_mod">Mods</button></div></div>
+          <div class="field"><div class="kv"><span class="label" data-i="user_cd">Per-viewer cooldown</span><output id="oUserCd"></output></div>
+            <input type="range" id="sUserCd" min="0" max="300" step="5"></div>
+          <div class="field"><span class="label" data-i="show_user">Show the viewer's name under the meme</span>
+            <div class="seg" id="segShowUser"><button data-v="1" data-i="yes">Yes</button><button data-v="0" data-i="no">No</button></div></div>
+          <details class="adv"><summary data-i="kick_adv">Can't connect?</summary>
+            <div class="field"><span class="label" data-i="chatroom">Chatroom ID</span><input type="text" id="kChatroom" placeholder="1234567">
+              <div class="hint" data-ih="chatroom_hint">Open <span class="mono">kick.com/api/v2/channels/YOURCHANNEL</span> in a browser and copy the number after <span class="mono">"chatroom":{"id":</span></div></div>
+            <div class="field"><span class="label" data-i="pusher_key">Pusher key (only if Kick changes it)</span><input type="text" id="kKey" class="mono"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings">
+      <div class="grid2">
+        <div class="card">
+          <h2 data-i="speech">Speech recognition</h2>
+          <p class="sub" data-i="speech_sub">Runs offline on your PC. Your voice never leaves it.</p>
+          <div class="field"><span class="label" data-i="speech_lang">Language you speak on stream</span><select id="sLang"></select>
+            <div class="hint" id="langHint"></div></div>
+          <div class="field"><span class="label" data-i="engine">Engine</span>
+            <div class="seg" id="segEngine"><button data-v="vosk">Vosk</button><button data-v="whisper">Whisper</button></div>
+            <div class="hint" id="engineHint"></div></div>
+          <div class="row" id="whisperRow">
+            <div class="field"><span class="label" data-i="w_model">Whisper model</span>
+              <select id="sWModel"><option value="tiny">tiny · 75 MB</option><option value="base">base · 145 MB</option><option value="small">small · 480 MB</option><option value="medium">medium · 1.5 GB</option></select></div>
+            <div class="field"><span class="label" data-i="w_device">Runs on</span>
+              <select id="sWDevice"><option value="cpu" data-i="cpu">CPU</option><option value="cuda" data-i="gpu">NVIDIA GPU</option></select></div>
+          </div>
+          <div class="field"><span class="label" data-i="mic">Microphone</span><select id="sMic"></select></div>
+          <div class="field"><span class="label" data-i="sens">Matching</span>
+            <div class="seg" id="segFuzzy"><button data-v="1" data-i="f_exact">Exact</button><button data-v="0.85" data-i="f_strict">Strict</button><button data-v="0.75" data-i="f_normal">Normal</button><button data-v="0.65" data-i="f_loose">Loose</button></div>
+            <div class="hint" data-i="sens_hint">Looser matching still fires when the recogniser gets a letter or two wrong.</div></div>
+          <div class="field"><div class="kv"><span class="label" data-i="cooldown">Same meme cooldown</span><output id="oCd"></output></div>
+            <input type="range" id="sCd" min="0" max="120" step="1"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2 data-i="look">On-screen look</h2>
+            <div class="row" style="align-items:flex-start">
+              <div class="field"><span class="label" data-i="position">Position</span>
+                <div class="posgrid" id="posgrid"></div>
+                <button class="btn sm rand" id="posRandom" data-i="random">Random spot</button></div>
+              <div class="field"><div class="kv"><span class="label" data-i="size">Size</span><output id="oSize"></output></div>
+                <input type="range" id="sSize" min="10" max="100" step="5"></div>
+            </div>
+            <div class="field"><span class="label" data-i="anim">Entrance</span>
+              <div class="anims" id="anims"></div></div>
+          </div>
+          <div class="card">
+            <h2 data-i="import">Import from the browser version</h2>
+            <p class="sub" data-i="import_sub">Choose the file you exported from the old web page (Export). Memes and settings are copied here.</p>
+            <label class="btn"><input type="file" id="importFile" accept="application/json" hidden><span data-i="choose_file">Choose file…</span></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OBS -->
+    <section class="view" id="v-obs">
+      <div class="grid2">
+        <div class="card">
+          <h2 data-i="obs_title">Add the meme screen to OBS</h2>
+          <p class="sub" data-i="obs_sub">A transparent page: no chroma key, no window capture.</p>
+          <div class="steps">
+            <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
+            <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
+              <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div></div></div>
+            <div class="step"><div data-ih="step_audio">Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.</div></div>
+            <div class="step"><div data-ih="step_top">Keep the source at the top of your scene so memes appear above the game.</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 data-i="obs_status">Status</h2>
+          <div class="pill" style="margin:6px 0 14px"><span class="led" id="obsLed2"></span><span id="obsText2"></span></div>
+          <p class="sub" data-i="obs_test">Send a test meme to check it's working:</p>
+          <button class="btn" id="obsTest" data-i="obs_test_btn">Send random meme</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="view" id="v-log">
+      <div class="toolbar"><button class="btn" id="copyLog" data-i="copy_log">Copy log</button><span class="hint" data-i="log_hint">Attach this when you report a problem.</span></div>
+      <pre class="log" id="log"></pre>
+    </section>
+  </main>
+</div>
+
+<!-- meme editor -->
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true">
+  <header><h2 id="dTitle">New meme</h2><button class="btn icon ghost" id="dClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="content">
+    <div class="drop" id="drop">
+      <input type="file" id="fFile" accept="image/*,video/*" hidden>
+      <div class="msg" id="dropMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b data-i="drop_title">Drop an image, GIF or video</b><span data-i="drop_sub">or click to choose a file</span></div>
+    </div>
+    <div class="or"><span data-i="or_link">or paste a direct link</span></div>
+    <div class="field"><input type="text" id="fUrl" placeholder="https://…/meme.gif"></div>
+    <div class="field"><span class="label" data-i="f_title">Name</span><input type="text" id="fTitle" data-iph="f_title_ph"></div>
+    <div class="field"><span class="label" data-i="f_phrases">Trigger phrases</span>
+      <div class="tags" id="tPhrases"><input type="text" data-iph="f_phrases_ph"></div>
+      <div class="hint" data-i="f_phrases_hint">Press Enter after each phrase. Fires when you say it on stream.</div></div>
+    <div class="field"><span class="label" data-i="f_cmds">Chat commands</span>
+      <div class="tags" id="tCmds"><input type="text" class="mono" placeholder="!bruh"></div>
+      <div class="hint" data-i="f_cmds_hint">Optional. Viewers type these in Kick chat. Add a phrase, a command, or both.</div></div>
+    <div class="row">
+      <div class="field"><div class="kv"><span class="label" data-i="f_dur">Show for</span><output id="oDur"></output></div><input type="range" id="fDur" min="0" max="30" step="0.5"></div>
+      <div class="field" id="volField"><div class="kv"><span class="label" data-i="f_vol">Volume</span><output id="oVol"></output></div><input type="range" id="fVol" min="0" max="100" step="5"></div>
+    </div>
+    <div class="field" id="clipField"><span class="label" data-i="f_clip">Play only part of the video</span>
+      <div class="clip">
+        <div class="row">
+          <div><span class="label" data-i="f_start">Start</span><input type="text" id="fStart" class="mono" placeholder="0:00" style="margin-top:6px"><button class="btn sm" id="setStart" data-i="use_now">Use current time</button></div>
+          <div><span class="label" data-i="f_end">End</span><input type="text" id="fEnd" class="mono" data-iph="end_ph" style="margin-top:6px"><button class="btn sm" id="setEnd" data-i="use_now">Use current time</button></div>
+        </div>
+        <div class="hint" data-i="f_clip_hint">Scrub the preview above, then press “Use current time”. With an end time, “Show for” is ignored.</div>
+      </div>
+    </div>
+  </div>
+  <footer><button class="btn ghost" id="dCancel" data-i="cancel">Cancel</button><button class="btn" id="dTest" data-i="save_test">Save & test</button><button class="btn primary" id="dSave" data-i="save">Save</button></footer>
+</div>
+
+<div class="welcome" id="welcome">
+  <div class="box">
+    <img src="/static/icon.svg" alt="">
+    <h2 data-i="w_title">Welcome to KickMemeScreen</h2>
+    <p data-i="w_sub">Say a phrase on stream — the meme pops up. Pick your languages to start.</p>
+    <div class="field"><span class="label" data-i="w_ui">App language</span><div class="seg" id="wUi"><button data-v="en">English</button><button data-v="tr">Türkçe</button></div></div>
+    <div class="field"><span class="label" data-i="speech_lang">Language you speak on stream</span><select id="wSpeech"></select></div>
+    <button class="btn primary" id="wGo" style="width:100%; margin-top:24px" data-i="w_go">Let's go</button>
+  </div>
+</div>
+
+<div class="offline" id="offline"><div class="box"><div class="spinner"></div><h2 data-i="off_title">Reconnecting…</h2><p data-i="off_sub">The KickMemeScreen window was closed or restarted. Keep it open while you stream.</p></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ================= i18n ================= */
+const I18N = {
+  en: {
+    nav_live: 'Live', nav_memes: 'Memes', nav_kick: 'Kick chat', nav_settings: 'Settings', nav_obs: 'OBS setup', nav_log: 'Log',
+    local_only: 'Runs only on this PC', copy: 'Copy', copied: 'Copied', send: 'Send', yes: 'Yes', no: 'No', cancel: 'Cancel', save: 'Save', save_test: 'Save & test',
+    setup_title: 'Almost there — add the screen to OBS', setup_sub: 'Memes appear in OBS through a Browser Source. One-time setup:',
+    step1: 'In OBS click <b>+</b> under Sources → <b>Browser</b>.',
+    step2: 'Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).',
+    step3: 'This card disappears as soon as OBS connects.',
+    step_audio: 'Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.',
+    step_top: 'Keep the source at the top of your scene so memes appear above the game.',
+    on_air: 'ON AIR', off_air: 'OFF AIR', start_hint: 'Click the mic to start listening', hearing: 'What it hears',
+    hear_empty: 'Start listening and say one of your trigger phrases.', recent: 'Recent triggers', recent_empty: 'Nothing yet. Memes you trigger show up here.',
+    src_voice: 'voice', src_kick: 'kick', src_test: 'test', search: 'Search memes, phrases or commands…', new_meme: 'New meme',
+    empty_memes: 'Add your first meme', empty_memes_sub: 'An image, GIF or video, plus the phrase that triggers it.',
+    no_match: 'No memes match your search.', paused: 'Paused', test: 'Test', edit: 'Edit', del: 'Delete', del_q: 'Delete this meme?',
+    image: 'IMAGE', video: 'VIDEO', link: 'LINK', until_end: 'to the end', sec: 's',
+    kick_title: 'Connect your Kick chat', kick_sub: 'Viewers trigger memes by typing commands like !bruh. Read-only — no login needed.',
+    kick_channel: 'Channel', connect: 'Connect', disconnect: 'Disconnect', kick_try: 'Try a command',
+    kick_try_sub: 'Fires as if a viewer typed it (ignores permissions and the per-viewer cooldown).', kick_rules: 'Rules',
+    who: 'Who can trigger', who_all: 'Everyone', who_sub: 'Subs & VIPs', who_mod: 'Mods', user_cd: 'Per-viewer cooldown',
+    show_user: "Show the viewer's name under the meme", kick_adv: "Can't connect?", chatroom: 'Chatroom ID',
+    chatroom_hint: 'Open <span class="mono">kick.com/api/v2/channels/YOURCHANNEL</span> in a browser and copy the number after <span class="mono">"chatroom":{"id":</span>',
+    pusher_key: 'Pusher key (only if Kick changes it)', cmd_bang: 'Commands start with !, e.g. !bruh', not_fired: "Didn't fire: ",
+    speech: 'Speech recognition', speech_sub: 'Runs offline on your PC. Your voice never leaves it.', speech_lang: 'Language you speak on stream',
+    engine: 'Engine', w_model: 'Whisper model', w_device: 'Runs on', cpu: 'CPU', gpu: 'NVIDIA GPU', mic: 'Microphone', mic_default: 'Default microphone',
+    sens: 'Matching', f_exact: 'Exact', f_strict: 'Strict', f_normal: 'Normal', f_loose: 'Loose',
+    sens_hint: 'Looser matching still fires when the recogniser gets a letter or two wrong.', cooldown: 'Same meme cooldown',
+    vosk_hint: 'Fast and light: reacts while you are still talking. Great while gaming.',
+    whisper_hint: 'Most accurate, but heavier and reacts ~1 s after you finish a sentence. The model downloads once. GPU needs NVIDIA CUDA 12 + cuDNN.',
+    lang_ready: 'Ready — included with the app.', lang_dl: 'The {mb} MB voice model downloads once when you start listening.', lang_whisper_only: 'Vosk has no model for this language — use Whisper.',
+    look: 'On-screen look', position: 'Position', random: 'Random spot', size: 'Size', anim: 'Entrance',
+    an_pop: 'Pop', an_slide: 'Slide', an_drop: 'Drop', an_shake: 'Shake', an_fade: 'Fade',
+    import: 'Import from the browser version', import_sub: 'Choose the file you exported from the old web page (Export). Memes and settings are copied here.',
+    choose_file: 'Choose file…', imported: '{n} memes imported',
+    obs_title: 'Add the meme screen to OBS', obs_sub: 'A transparent page: no chroma key, no window capture.', obs_status: 'Status',
+    obs_on: 'OBS screen connected', obs_off: 'OBS screen not connected', obs_test: "Send a test meme to check it's working:", obs_test_btn: 'Send random meme',
+    no_memes_yet: 'Add a meme first.', copy_log: 'Copy log', log_hint: 'Attach this when you report a problem.',
+    drop_title: 'Drop an image, GIF or video', drop_sub: 'or click to choose a file', change: 'Change', or_link: 'or paste a direct link',
+    f_title: 'Name', f_title_ph: 'e.g. Heard that', f_phrases: 'Trigger phrases', f_phrases_ph: 'Type a phrase and press Enter',
+    f_phrases_hint: 'Press Enter after each phrase. Fires when you say it on stream.', f_cmds: 'Chat commands',
+    f_cmds_hint: 'Optional. Viewers type these in Kick chat. Add a phrase, a command, or both.', f_dur: 'Show for', f_vol: 'Volume',
+    f_clip: 'Play only part of the video', f_start: 'Start', f_end: 'End', end_ph: 'end of video', use_now: 'Use current time',
+    f_clip_hint: 'Scrub the preview above, then press “Use current time”. With an end time, “Show for” is ignored.',
+    new_title: 'New meme', edit_title: 'Edit meme', need_media: 'Add an image, GIF or video (or a direct link).',
+    need_trigger: 'Add at least one trigger phrase or chat command.', page_link: "YouTube/Twitch/TikTok page links can't play. Download the video and add the file.",
+    bad_time: "Couldn't read that time. Example: 1:20", end_after: 'End must be after start.', saved: 'Saved', added: 'Meme added',
+    until_video_end: 'until it ends', mic_hint_dev: 'Using: {name}',
+    w_title: 'Welcome to KickMemeScreen', w_sub: 'Say a phrase on stream — the meme pops up. Pick your languages to start.', w_ui: 'App language', w_go: "Let's go",
+    off_title: 'Reconnecting…', off_sub: 'The KickMemeScreen window was closed or restarted. Keep it open while you stream.',
+    no_screen_toast: "OBS screen isn't connected — see OBS setup.",
+  },
+  tr: {
+    nav_live: 'Canlı', nav_memes: 'Memeler', nav_kick: 'Kick sohbeti', nav_settings: 'Ayarlar', nav_obs: 'OBS kurulumu', nav_log: 'Günlük',
+    local_only: 'Sadece bu bilgisayarda çalışır', copy: 'Kopyala', copied: 'Kopyalandı', send: 'Gönder', yes: 'Evet', no: 'Hayır', cancel: 'Vazgeç', save: 'Kaydet', save_test: 'Kaydet ve dene',
+    setup_title: 'Az kaldı — ekranı OBS\'e ekle', setup_sub: 'Memeler OBS\'te bir Tarayıcı Kaynağı ile görünür. Bir kerelik kurulum:',
+    step1: 'OBS\'te Kaynaklar altındaki <b>+</b> → <b>Tarayıcı</b>.',
+    step2: '“Yerel dosya”yı işaretleme, bu adresi yapıştır. Genişlik/yükseklik yayın çözünürlüğün olsun (örn. 1920 × 1080).',
+    step3: 'OBS bağlanınca bu kart kendiliğinden kaybolur.',
+    step_audio: 'İsteğe bağlı: <b>Sesi OBS üzerinden kontrol et</b>\'i işaretle, video sesleri mikserde görünsün.',
+    step_top: 'Kaynağı sahnede en üstte tut, memeler oyunun üzerinde görünsün.',
+    on_air: 'YAYINDA', off_air: 'KAPALI', start_hint: 'Dinlemeye başlamak için mikrofona tıkla', hearing: 'Ne duyuyor',
+    hear_empty: 'Dinlemeyi başlat ve tetikleyici cümlelerinden birini söyle.', recent: 'Son tetiklenenler', recent_empty: 'Henüz yok. Tetiklenen memeler burada görünür.',
+    src_voice: 'ses', src_kick: 'kick', src_test: 'deneme', search: 'Meme, cümle veya komut ara…', new_meme: 'Yeni meme',
+    empty_memes: 'İlk memeni ekle', empty_memes_sub: 'Bir resim, GIF veya video ve onu tetikleyecek cümle.',
+    no_match: 'Aramana uyan meme yok.', paused: 'Duraklatıldı', test: 'Dene', edit: 'Düzenle', del: 'Sil', del_q: 'Bu meme silinsin mi?',
+    image: 'RESİM', video: 'VİDEO', link: 'LİNK', until_end: 'sona kadar', sec: 'sn',
+    kick_title: 'Kick sohbetini bağla', kick_sub: 'İzleyiciler !bruh gibi komutlar yazarak meme tetikler. Sadece okur, giriş gerekmez.',
+    kick_channel: 'Kanal', connect: 'Bağla', disconnect: 'Bağlantıyı kes', kick_try: 'Komut dene',
+    kick_try_sub: 'Bir izleyici yazmış gibi çalışır (yetki ve kişi başı bekleme dikkate alınmaz).', kick_rules: 'Kurallar',
+    who: 'Kimler tetikleyebilir', who_all: 'Herkes', who_sub: 'Abone ve VIP', who_mod: 'Modlar', user_cd: 'Kişi başı bekleme',
+    show_user: 'İzleyicinin adı memenin altında görünsün', kick_adv: 'Bağlanamıyor musun?', chatroom: 'Sohbet odası ID',
+    chatroom_hint: 'Tarayıcıda <span class="mono">kick.com/api/v2/channels/KANALIN</span> adresini aç, <span class="mono">"chatroom":{"id":</span> sonrasındaki sayıyı kopyala',
+    pusher_key: 'Pusher anahtarı (sadece Kick değiştirirse)', cmd_bang: 'Komutlar ! ile başlar, örn. !bruh', not_fired: 'Tetiklenmedi: ',
+    speech: 'Ses tanıma', speech_sub: 'Bilgisayarında, internetsiz çalışır. Sesin dışarı çıkmaz.', speech_lang: 'Yayında konuştuğun dil',
+    engine: 'Motor', w_model: 'Whisper modeli', w_device: 'Çalıştığı yer', cpu: 'İşlemci', gpu: 'NVIDIA ekran kartı', mic: 'Mikrofon', mic_default: 'Varsayılan mikrofon',
+    sens: 'Eşleşme', f_exact: 'Birebir', f_strict: 'Sıkı', f_normal: 'Normal', f_loose: 'Gevşek',
+    sens_hint: 'Gevşek eşleşme, tanıma bir iki harfi yanlış yazsa da tetikler.', cooldown: 'Aynı meme bekleme süresi',
+    vosk_hint: 'Hızlı ve hafif: sen daha konuşurken yakalar. Oyun oynarken ideal.',
+    whisper_hint: 'En doğrusu ama daha ağır; cümleyi bitirdikten ~1 sn sonra tepki verir. Model bir kez indirilir. Ekran kartı için NVIDIA CUDA 12 + cuDNN gerekir.',
+    lang_ready: 'Hazır — programla birlikte geliyor.', lang_dl: '{mb} MB ses modeli, dinlemeye başlayınca bir kez indirilir.', lang_whisper_only: 'Vosk\'un bu dil için modeli yok — Whisper kullan.',
+    look: 'Ekrandaki görünüm', position: 'Konum', random: 'Rastgele yer', size: 'Boyut', anim: 'Giriş efekti',
+    an_pop: 'Zıpla', an_slide: 'Kay', an_drop: 'Düş', an_shake: 'Salla', an_fade: 'Belir',
+    import: 'Tarayıcı sürümünden taşı', import_sub: 'Eski web sayfasından aldığın dışa aktarma dosyasını seç. Memeler ve ayarlar buraya kopyalanır.',
+    choose_file: 'Dosya seç…', imported: '{n} meme aktarıldı',
+    obs_title: 'Meme ekranını OBS\'e ekle', obs_sub: 'Şeffaf bir sayfa: chroma key ve pencere yakalama gerekmez.', obs_status: 'Durum',
+    obs_on: 'OBS ekranı bağlı', obs_off: 'OBS ekranı bağlı değil', obs_test: 'Çalıştığını görmek için deneme memesi gönder:', obs_test_btn: 'Rastgele meme gönder',
+    no_memes_yet: 'Önce bir meme ekle.', copy_log: 'Günlüğü kopyala', log_hint: 'Sorun bildirirken bunu ekle.',
+    drop_title: 'Resim, GIF veya video bırak', drop_sub: 'ya da dosya seçmek için tıkla', change: 'Değiştir', or_link: 'ya da doğrudan link yapıştır',
+    f_title: 'İsim', f_title_ph: 'örn. Duydum onu', f_phrases: 'Tetikleyici cümleler', f_phrases_ph: 'Cümleyi yaz, Enter\'a bas',
+    f_phrases_hint: 'Her cümleden sonra Enter. Yayında söyleyince tetiklenir.', f_cmds: 'Sohbet komutları',
+    f_cmds_hint: 'İsteğe bağlı. İzleyiciler Kick sohbetine yazar. Cümle, komut ya da ikisi birden.', f_dur: 'Gösterim süresi', f_vol: 'Ses',
+    f_clip: 'Videonun sadece bir kısmını oynat', f_start: 'Başlangıç', f_end: 'Bitiş', end_ph: 'video sonu', use_now: 'Şu anki saniye',
+    f_clip_hint: 'Yukarıdaki önizlemeyi istediğin yere getir, “Şu anki saniye”ye bas. Bitiş varsa gösterim süresi dikkate alınmaz.',
+    new_title: 'Yeni meme', edit_title: 'Memeyi düzenle', need_media: 'Bir resim, GIF veya video ekle (ya da doğrudan link).',
+    need_trigger: 'En az bir tetikleyici cümle veya sohbet komutu ekle.', page_link: 'YouTube/Twitch/TikTok sayfa linkleri oynatılamaz. Videoyu indirip dosya olarak ekle.',
+    bad_time: 'Zaman anlaşılamadı. Örnek: 1:20', end_after: 'Bitiş, başlangıçtan sonra olmalı.', saved: 'Kaydedildi', added: 'Meme eklendi',
+    until_video_end: 'bitene kadar', mic_hint_dev: 'Kullanılan: {name}',
+    w_title: 'KickMemeScreen\'e hoş geldin', w_sub: 'Yayında bir cümle söyle, meme ekrana gelsin. Başlamak için dilleri seç.', w_ui: 'Program dili', w_go: 'Başlayalım',
+    off_title: 'Yeniden bağlanılıyor…', off_sub: 'KickMemeScreen penceresi kapandı veya yeniden başladı. Yayın boyunca açık tut.',
+    no_screen_toast: 'OBS ekranı bağlı değil — OBS kurulumuna bak.',
+  },
+};
+let LANG = 'en';
+const t = (k, vars) => { let s = (I18N[LANG] || I18N.en)[k] ?? I18N.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
+  document.querySelectorAll('[data-ih]').forEach(el => el.innerHTML = t(el.dataset.ih));
+  document.querySelectorAll('[data-iph]').forEach(el => el.placeholder = t(el.dataset.iph));
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('viewTitle').textContent = t('nav_' + currentView);
+}
+
+/* ================= helpers ================= */
+const $ = (id) => document.getElementById(id);
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (v != null) e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const svg = (name) => { const d = document.createElement('span'); d.style.display = 'contents'; d.innerHTML = ICON[name]; return d; };
+function toast(msg, kind = '') {
+  const el = h('div', { class: 'toast ' + kind }, msg); $('toasts').append(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, 3600);
+}
+async function api(path, body, method = 'POST') {
+  const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+const setSetting = (patch) => api('/api/settings', patch).catch(e => toast(e.message, 'bad'));
+function parseTime(s) { s = String(s ?? '').trim().replace(',', '.'); if (!s) return 0; const p = s.split(':'); if (p.length > 3 || p.some(x => x === '' || isNaN(x))) return NaN; return p.reduce((a, x) => a * 60 + parseFloat(x), 0); }
+function fmtTime(sec) { const m = Math.floor(sec / 60), s = +(sec % 60).toFixed(1); return m + ':' + String(s).padStart(s % 1 ? 4 : 2, '0'); }
+const memeName = (m) => m.title || (m.phrases && m.phrases[0]) || (m.commands && m.commands[0]) || m.name || 'Meme';
+
+/* ================= navigation ================= */
+let currentView = 'live';
+function show(view) {
+  currentView = view;
+  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + view));
+  $('viewTitle').textContent = t('nav_' + view);
+  history.replaceState(null, '', '#' + view);
+}
+document.querySelectorAll('.nav').forEach(n => n.onclick = () => show(n.dataset.view));
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; applyLang(); render(); setSetting({ uiLang: LANG }); });
+
+/* ================= state & render ================= */
+let S = null;
+function seg(id, value, onPick) {
+  const el = $(id);
+  el.querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(b.dataset.v) === String(value)); b.onclick = () => onPick(b.dataset.v); });
+}
+function range(id, out, value, fmt, onSet) {
+  const el = $(id); if (document.activeElement !== el) el.value = value; $(out).textContent = fmt(el.value);
+  el.oninput = () => $(out).textContent = fmt(el.value); el.onchange = () => onSet(parseFloat(el.value));
+}
+function render() {
+  if (!S) return;
+  const s = S.settings;
+  // status LEDs
+  const listening = S.listen.state === 'on', loading = S.listen.state === 'wait';
+  $('ledMic').className = 'led ' + (S.listen.state || '');
+  $('ledObs').className = 'led ' + (S.screens ? 'on' : 'err');
+  $('ledKick').className = 'led ' + (s.kickAuto ? (S.kick.state || '') : '');
+  // live
+  $('onair').classList.toggle('live', listening); $('onair').classList.toggle('loading', loading);
+  $('onairTag').textContent = listening ? t('on_air') : t('off_air');
+  $('listenText').textContent = S.listen.state ? S.listen.text : t('start_hint');
+  const lang = S.langs.find(l => l.code === s.speechLang);
+  $('listenMeta').replaceChildren(
+    h('span', { class: 'chip' }, lang ? lang.name : '—'),
+    h('span', { class: 'chip' }, s.engine === 'whisper' ? 'Whisper · ' + s.whisperModel : 'Vosk'));
+  const dev = S.devices.find(d => d.index === s.micDevice) || S.devices.find(d => d.default);
+  $('micName').textContent = dev ? dev.name.slice(0, 40) : '';
+  $('setupCard').style.display = S.screens ? 'none' : '';
+  renderFeed();
+  // memes
+  $('memeCount').textContent = S.memes.length || '';
+  renderMemes();
+  // kick
+  const kc = $('kChannel'); if (document.activeElement !== kc) kc.value = s.kickChannel || '';
+  if (document.activeElement !== $('kChatroom')) $('kChatroom').value = s.kickChatroom || '';
+  if (document.activeElement !== $('kKey')) $('kKey').value = s.kickCustomKey || '';
+  $('kBtn').textContent = s.kickAuto ? t('disconnect') : t('connect');
+  $('kBtn').className = 'btn ' + (s.kickAuto ? '' : 'primary');
+  $('kLed').className = 'led ' + (s.kickAuto ? S.kick.state : ''); $('kText').textContent = S.kick.text;
+  seg('segWho', s.kickWho, v => setSetting({ kickWho: v }));
+  seg('segShowUser', s.kickShowUser, v => setSetting({ kickShowUser: v }));
+  range('sUserCd', 'oUserCd', s.kickUserCooldown, v => v + ' ' + t('sec'), v => setSetting({ kickUserCooldown: v }));
+  // settings
+  const sl = $('sLang');
+  if (!sl.options.length) for (const l of S.langs) sl.append(h('option', { value: l.code }, l.name));
+  sl.value = s.speechLang || 'en';
+  $('langHint').textContent = !lang ? '' : !lang.vosk ? t('lang_whisper_only') : lang.voskReady ? t('lang_ready') : t('lang_dl', { mb: lang.voskMB });
+  seg('segEngine', s.engine, v => setSetting({ engine: v }));
+  $('engineHint').textContent = s.engine === 'whisper' ? t('whisper_hint') : t('vosk_hint');
+  $('whisperRow').style.display = s.engine === 'whisper' ? '' : 'none';
+  $('sWModel').value = s.whisperModel; $('sWDevice').value = s.whisperDevice;
+  const mic = $('sMic');
+  mic.replaceChildren(h('option', { value: '' }, t('mic_default')), ...S.devices.map(d => h('option', { value: d.index }, d.name)));
+  mic.value = s.micDevice == null ? '' : String(s.micDevice);
+  seg('segFuzzy', s.fuzzy, v => setSetting({ fuzzy: parseFloat(v) }));
+  range('sCd', 'oCd', s.cooldown, v => v + ' ' + t('sec'), v => setSetting({ cooldown: v }));
+  renderPos(s.position);
+  range('sSize', 'oSize', s.size, v => v + '%', v => setSetting({ size: v }));
+  renderAnims(s.animation);
+  // obs
+  $('obsLed2').className = 'led ' + (S.screens ? 'on' : 'err'); $('obsText2').textContent = S.screens ? t('obs_on') : t('obs_off');
+  $('ver').textContent = 'v' + S.version;
+}
+
+const POS = ['tl', 'tc', 'tr', 'cl', 'center', 'cr', 'bl', 'bc', 'br'];
+function renderPos(cur) {
+  const g = $('posgrid'); if (!g.children.length) for (const p of POS) g.append(h('button', { 'data-p': p, 'aria-label': p, onclick: () => setSetting({ position: p }) }));
+  g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === cur));
+  $('posRandom').classList.toggle('primary', cur === 'random');
+}
+$('posRandom').onclick = () => setSetting({ position: 'random' });
+const ANIMS = ['pop', 'slide', 'drop', 'shake', 'fade'];
+function renderAnims(cur) {
+  const g = $('anims');
+  g.replaceChildren(...ANIMS.map(a => { const b = h('button', { onclick: () => setSetting({ animation: a }) }, h('i'), t('an_' + a)); b.style.setProperty('--a', 'a-' + a); b.classList.toggle('on', a === cur); return b; }));
+}
+
+/* ---------- memes grid ---------- */
+let flashId = null;
+function renderMemes() {
+  const q = $('search').value.trim().toLocaleLowerCase();
+  const grid = $('memes');
+  const list = S.memes.filter(m => !q || [m.title, m.name, ...(m.phrases || []), ...(m.commands || [])].join(' ').toLocaleLowerCase().includes(q));
+  const cards = list.map(m => {
+    const media = m.type === 'video'
+      ? h('video', { src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata', playsinline: '' })
+      : h('img', { src: m.src, alt: '', loading: 'lazy' });
+    if (m.type === 'video') { media.muted = true; media.onmouseenter = () => media.play().catch(() => {}); media.onmouseleave = () => { media.pause(); }; }
+    const play = h('button', { class: 'play', title: t('test'), onclick: () => testMeme(m.id) }); play.innerHTML = ICON.play;
+    const sw = h('label', { class: 'switch', title: t('paused') }, h('input', { type: 'checkbox' }), h('span'));
+    sw.firstChild.checked = m.enabled !== false;
+    sw.firstChild.onchange = (e) => api('/api/memes/' + m.id, { enabled: e.target.checked }, 'PATCH');
+    const eb = h('button', { class: 'btn icon sm ghost', title: t('edit'), onclick: () => openEditor(m) }); eb.innerHTML = ICON.edit;
+    const db = h('button', { class: 'btn icon sm ghost danger', title: t('del'), onclick: async () => { if (confirm(t('del_q'))) await api('/api/memes/' + m.id, null, 'DELETE'); } }); db.innerHTML = ICON.trash;
+    const dur = m.type === 'video' && m.end ? fmtTime(m.start || 0) + '–' + fmtTime(m.end)
+      : m.type === 'video' && !m.duration ? t('until_video_end') : (m.duration || 4) + ' ' + t('sec');
+    return h('div', { class: 'meme' + (m.enabled === false ? ' off' : '') + (m.id === flashId ? ' fired' : ''), 'data-id': m.id },
+      h('div', { class: 'media' }, media, h('span', { class: 'kind' }, m.src.startsWith('/') ? t(m.type) : t('link')), play),
+      h('div', { class: 'body' },
+        h('div', { class: 'title' }, memeName(m)),
+        h('div', { class: 'chips' }, ...(m.phrases || []).map(p => h('span', { class: 'chip phrase' }, p)), ...(m.commands || []).map(c => h('span', { class: 'chip cmd' }, c)))),
+      h('div', { class: 'foot' }, h('span', { class: 'info' }, dur), sw, eb, db));
+  });
+  if (!S.memes.length) {
+    grid.replaceChildren(h('div', { class: 'newcard', onclick: () => openEditor() }, h('div', {}, svg('plus'), h('h3', {}, t('empty_memes')), h('div', { class: 'hint' }, t('empty_memes_sub')))));
+  } else if (!list.length) {
+    grid.replaceChildren(h('div', { class: 'empty-state' }, t('no_match')));
+  } else {
+    grid.replaceChildren(...cards, h('div', { class: 'newcard', onclick: () => openEditor() }, h('div', {}, svg('plus'), h('div', {}, t('new_meme')))));
+  }
+}
+$('search').oninput = renderMemes;
+$('newBtn').onclick = () => openEditor();
+async function testMeme(id) { const r = await api(`/api/memes/${id}/test`); if (!r.screens) toast(t('no_screen_toast'), 'bad'); }
+
+/* ---------- live feed & transcript ---------- */
+function renderFeed() {
+  const f = $('feed');
+  $('recentCount').textContent = S.history.length ? S.history.length : '';
+  if (!S.history.length) { f.replaceChildren(h('div', { class: 'empty-state' }, t('recent_empty'))); return; }
+  f.replaceChildren(...S.history.slice().reverse().slice(0, 12).map(it => {
+    const m = S.memes.find(x => x.id === it.id) || { src: '', type: 'image' };
+    const th = m.type === 'video' ? h('video', { class: 'thumb', src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata' }) : h('img', { class: 'thumb', src: m.src, alt: '' });
+    return h('div', { class: 'item' }, th,
+      h('div', { class: 'what' }, h('b', {}, memeName(m)), h('span', {}, it.by ? '@' + it.by + (it.text ? ' · ' + it.text : '') : (it.text || ''))),
+      h('span', { class: 'src ' + it.source }, t('src_' + it.source)), h('span', { class: 'time' }, it.time));
+  }));
+}
+let lines = [], partial = '';
+function highlight(text) {
+  // mark trigger phrases inside the transcript line
+  const span = h('span'); let html = text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const phrases = S.memes.flatMap(m => m.phrases || []).filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const p of phrases) { const re = new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'); html = html.replace(re, '<mark>$&</mark>'); }
+  span.innerHTML = html; return span;
+}
+function renderTranscript() {
+  const el = $('transcript');
+  if (!lines.length && !partial) return;
+  el.replaceChildren(...lines.map(l => h('div', { class: 'line' }, highlight(l))), ...(partial ? [h('div', { class: 'line partial' }, highlight(partial))] : []));
+}
+$('micBtn').onclick = () => api('/api/listen', { on: !S.listen.running }).catch(e => toast(e.message, 'bad'));
+
+/* ---------- kick ---------- */
+$('kBtn').onclick = () => {
+  const body = S.settings.kickAuto ? { connect: false } : { connect: true, kickChannel: $('kChannel').value, kickChatroom: $('kChatroom').value, kickCustomKey: $('kKey').value };
+  api('/api/kick', body).catch(e => toast(e.message, 'bad'));
+};
+$('kChannel').onkeydown = (e) => { if (e.key === 'Enter' && !S.settings.kickAuto) $('kBtn').click(); };
+$('kTestBtn').onclick = async () => {
+  const msg = $('kTest').value.trim(); if (!msg.startsWith('!')) return toast(t('cmd_bang'), 'bad');
+  const r = await api('/api/kick/test', { msg }); if (!r.ok) toast(t('not_fired') + r.reason, 'bad');
+};
+$('kTest').onkeydown = (e) => { if (e.key === 'Enter') $('kTestBtn').click(); };
+
+/* ---------- settings ---------- */
+$('sLang').onchange = () => setSetting({ speechLang: $('sLang').value });
+$('sWModel').onchange = () => setSetting({ whisperModel: $('sWModel').value });
+$('sWDevice').onchange = () => setSetting({ whisperDevice: $('sWDevice').value });
+$('sMic').onchange = () => setSetting({ micDevice: $('sMic').value === '' ? null : parseInt($('sMic').value, 10) });
+$('importFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const r = await api('/api/import', JSON.parse(await f.text())); toast(t('imported', { n: r.count }), 'ok'); } catch (err) { toast(err.message, 'bad'); }
+  e.target.value = '';
+};
+document.querySelectorAll('.screenUrl').forEach(i => i.value = location.origin + '/screen');
+document.querySelectorAll('.copyUrl').forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(location.origin + '/screen'); b.textContent = t('copied'); setTimeout(() => b.textContent = t('copy'), 1500); }
+  catch (_) { b.previousElementSibling.select(); }
+});
+$('obsTest').onclick = () => { const on = S.memes.filter(m => m.enabled !== false); if (!on.length) return toast(t('no_memes_yet'), 'bad'); testMeme(on[Math.floor(Math.random() * on.length)].id); };
+$('copyLog').onclick = async () => { try { await navigator.clipboard.writeText($('log').textContent); toast(t('copied'), 'ok'); } catch (_) {} };
+
+/* ================= meme editor ================= */
+let editing = null, pickedFile = null, previewUrl = null, phrases = [], cmds = [];
+function tagInput(boxId, get, set, normalize) {
+  const box = $(boxId), input = box.querySelector('input');
+  const draw = () => { box.querySelectorAll('.chip').forEach(c => c.remove()); for (const v of get()) { const x = h('button', { type: 'button', 'aria-label': 'remove', onclick: () => { set(get().filter(y => y !== v)); draw(); } }, '×'); box.insertBefore(h('span', { class: 'chip' + (boxId === 'tCmds' ? ' cmd' : '') }, v, x), input); } };
+  const add = () => { const v = normalize(input.value); if (v && !get().includes(v)) set([...get(), v]); input.value = ''; draw(); };
+  input.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } else if (e.key === 'Backspace' && !input.value && get().length) { set(get().slice(0, -1)); draw(); } };
+  input.onblur = add; box.onclick = () => input.focus();
+  return { draw, flush: add };
+}
+const tagP = tagInput('tPhrases', () => phrases, v => phrases = v, v => v.trim());
+const tagC = tagInput('tCmds', () => cmds, v => cmds = v, v => { v = v.trim().toLocaleLowerCase().replace(/\s+/g, ''); return v ? (v.startsWith('!') ? v : '!' + v) : ''; });
+
+function setPreview(src, type) {
+  const d = $('drop'); d.querySelectorAll('img,video,.change').forEach(e => e.remove());
+  $('dropMsg').style.display = src ? 'none' : '';
+  const isVideo = type === 'video';
+  $('clipField').style.display = isVideo ? '' : 'none'; $('volField').style.display = isVideo ? '' : 'none';
+  if (!src) return;
+  const el = isVideo ? h('video', { src, controls: '', playsinline: '', id: 'pv' }) : h('img', { src, alt: '' });
+  const ch = h('button', { class: 'btn sm change', type: 'button', onclick: (e) => { e.stopPropagation(); $('fFile').click(); } }, t('change'));
+  d.append(el, ch);
+}
+function openEditor(m = null) {
+  editing = m; pickedFile = null; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null;
+  $('dTitle').textContent = m ? t('edit_title') : t('new_title');
+  $('fTitle').value = m?.title || ''; $('fUrl').value = m && !m.src.startsWith('/') ? m.src : '';
+  phrases = [...(m?.phrases || [])]; cmds = [...(m?.commands || [])]; tagP.draw(); tagC.draw();
+  $('fDur').value = m?.duration ?? 4; $('fVol').value = m?.volume ?? 80;
+  $('fStart').value = m?.start ? fmtTime(m.start) : ''; $('fEnd').value = m?.end ? fmtTime(m.end) : '';
+  updRanges(); setPreview(m?.src || '', m?.type || 'image');
+  $('drawer').classList.add('open'); $('scrim').classList.add('open');
+  setTimeout(() => (m ? $('fTitle') : $('drop')).focus(), 50);
+}
+function closeEditor() { $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); const v = $('pv'); if (v) v.pause(); }
+function updRanges() {
+  const d = parseFloat($('fDur').value); $('oDur').textContent = d ? d + ' ' + t('sec') : t('until_end'); $('oVol').textContent = $('fVol').value + '%';
+}
+$('fDur').oninput = updRanges; $('fVol').oninput = updRanges;
+$('dClose').onclick = closeEditor; $('dCancel').onclick = closeEditor; $('scrim').onclick = closeEditor;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditor(); });
+const drop = $('drop');
+drop.tabIndex = 0;
+drop.onclick = (e) => { if (!e.target.closest('video')) $('fFile').click(); };
+drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fFile').click(); } };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
+$('fFile').onchange = (e) => { if (e.target.files[0]) pick(e.target.files[0]); };
+function pick(file) {
+  pickedFile = file; $('fUrl').value = '';
+  if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(file);
+  setPreview(previewUrl, file.type.startsWith('video') ? 'video' : 'image');
+  if (!$('fTitle').value) $('fTitle').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+}
+$('fUrl').onchange = () => { const u = $('fUrl').value.trim(); if (u) { pickedFile = null; setPreview(u, /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) ? 'video' : 'image'); } };
+$('setStart').onclick = () => { const v = $('pv'); if (v) $('fStart').value = fmtTime(v.currentTime); };
+$('setEnd').onclick = () => { const v = $('pv'); if (v) $('fEnd').value = fmtTime(v.currentTime); };
+
+async function saveMeme(andTest) {
+  tagP.flush(); tagC.flush();
+  const url = $('fUrl').value.trim();
+  if (!editing && !pickedFile && !url) return toast(t('need_media'), 'bad');
+  if (!phrases.length && !cmds.length) return toast(t('need_trigger'), 'bad');
+  if (url && /youtube\.com|youtu\.be|twitch\.tv|tiktok\.com|instagram\.com/i.test(url)) return toast(t('page_link'), 'bad');
+  const start = parseTime($('fStart').value), end = parseTime($('fEnd').value);
+  if (Number.isNaN(start) || Number.isNaN(end)) return toast(t('bad_time'), 'bad');
+  if (start && end && end <= start) return toast(t('end_after'), 'bad');
+  const data = { id: editing?.id, title: $('fTitle').value.trim(), phrases, commands: cmds, duration: parseFloat($('fDur').value) || 0,
+    volume: parseInt($('fVol').value, 10), start, end, url: pickedFile ? '' : (url !== (editing?.src || '') ? url : '') };
+  const fd = new FormData(); fd.append('data', JSON.stringify(data)); if (pickedFile) fd.append('file', pickedFile);
+  for (const b of ['dSave', 'dTest']) $(b).disabled = true;
+  try {
+    const r = await fetch('/api/memes', { method: 'POST', body: fd }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    toast(editing ? t('saved') : t('added'), 'ok'); closeEditor();
+    if (andTest) setTimeout(() => testMeme(j.id), 300);
+  } catch (e) { toast(e.message, 'bad'); }
+  for (const b of ['dSave', 'dTest']) $(b).disabled = false;
+}
+$('dSave').onclick = () => saveMeme(false);
+$('dTest').onclick = () => saveMeme(true);
+
+/* ================= welcome (first run) ================= */
+function welcome() {
+  const guess = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  let ui = guess === 'tr' ? 'tr' : 'en';
+  const sel = $('wSpeech'); sel.replaceChildren(...S.langs.map(l => h('option', { value: l.code }, l.name)));
+  sel.value = S.langs.some(l => l.code === guess) ? guess : 'en';
+  const paint = () => { LANG = ui; applyLang(); seg('wUi', ui, v => { ui = v; paint(); }); };
+  paint(); $('welcome').classList.add('show');
+  $('wGo').onclick = async () => { await setSetting({ uiLang: ui, speechLang: sel.value }); $('welcome').classList.remove('show'); };
+}
+
+/* ================= live connection ================= */
+function onMsg(msg) {
+  switch (msg.type) {
+    case 'state': {
+      const first = !S; S = msg.state;
+      if (S.settings.uiLang && S.settings.uiLang !== LANG) { LANG = S.settings.uiLang; applyLang(); }
+      if (first && !S.settings.uiLang) welcome();
+      if (first) $('log').textContent = S.logs.join('\n');
+      render(); break;
+    }
+    case 'listen': S.listen = { state: msg.state, text: msg.text, running: msg.running || msg.state === 'on' || msg.state === 'wait' }; render(); break;
+    case 'kick': S.kick = { state: msg.state, text: msg.text }; render(); break;
+    case 'level': {
+      const v = Math.min(1, msg.value * 7); $('meter').style.width = (v * 100) + '%';
+      $('micBtn').style.setProperty('--lvl', 1 + Math.min(Math.sqrt(Math.max(v, 0)) * 1.6, 1) * .14); break;
+    }
+    case 'transcript':
+      if (msg.final) { lines = [...lines, msg.text].slice(-4); partial = ''; } else partial = msg.text;
+      renderTranscript(); break;
+    case 'log': { const l = $('log'); const atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 30; l.textContent += (l.textContent ? '\n' : '') + msg.line; if (atEnd) l.scrollTop = l.scrollHeight; break; }
+    case 'warn': toast(msg.msg, 'bad'); break;
+    case 'fired':
+      S.history = [...S.history, msg.item].slice(-30); flashId = msg.item.id; renderFeed(); renderMemes();
+      setTimeout(() => { flashId = null; document.querySelectorAll('.meme.fired').forEach(c => c.classList.remove('fired')); }, 1600);
+      break;
+  }
+}
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws?role=panel`);
+  ws.onopen = () => $('offline').classList.remove('show');
+  ws.onmessage = (ev) => onMsg(JSON.parse(ev.data));
+  ws.onclose = () => { $('offline').classList.add('show'); setTimeout(connect, 2000); };
+}
+LANG = (navigator.language || 'en').startsWith('tr') ? 'tr' : 'en';
+applyLang();
+if (location.hash && $('v-' + location.hash.slice(1))) show(location.hash.slice(1));
+connect();
+</script>
+</body>
+</html>

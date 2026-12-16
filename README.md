@@ -1,0 +1,159 @@
+<div align="center">
+
+<img src="docs/icon.png" width="96" alt="KickMemeScreen icon">
+
+# KickMemeScreen
+
+**Say it on stream, and the meme pops up.**<br>
+KickMemeScreen listens to your mic and shows the matching meme in OBS the moment you say a trigger phrase. Viewers can fire memes too, with chat commands like `!bruh` in Kick chat.
+
+[![Download](https://img.shields.io/github/v/release/Anilmert0606/KickMemeScreen?label=Download%20for%20Windows&style=for-the-badge&color=c6ff3d&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/releases/latest)
+
+[![Build](https://img.shields.io/github/actions/workflow/status/Anilmert0606/KickMemeScreen/build.yml?label=build&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/actions/workflows/build.yml)
+[![Downloads](https://img.shields.io/github/downloads/Anilmert0606/KickMemeScreen/total?labelColor=0b0c0f&color=ff4d8d)](https://github.com/Anilmert0606/KickMemeScreen/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c6ff3d?labelColor=0b0c0f)](LICENSE)
+![Offline speech](https://img.shields.io/badge/speech-100%25%20offline-c6ff3d?labelColor=0b0c0f)
+
+**English** · [Türkçe](#türkçe)
+
+<img src="docs/overlay.png" alt="A meme popping up on stream" width="820">
+
+</div>
+
+---
+
+## What it does
+
+<img src="docs/live.png" alt="Live view: what it hears, highlighted trigger phrases, recent triggers" width="100%">
+
+- 🎙️ **Voice triggers.** Say *"I heard that"* and the *I heard that* meme appears. Speech recognition runs **on your PC**, and your voice is never uploaded.
+- 💬 **Kick chat commands.** Viewers type `!bruh` and the meme plays. You can limit this to everyone, subs and VIPs, or mods, with a per-viewer cooldown. It only reads chat, so you don't log in.
+- 🖼️ **Images, GIFs and videos.** Upload a file or paste a link. For long videos you can **play only a part** (for example 1:20 to 1:25).
+- 🎬 **Made for OBS.** Add one Browser Source with a transparent background. You don't need a chroma key or window capture.
+- 🌍 **18 speech languages.** English, Türkçe, Español, Deutsch, Français, Português, Italiano, Русский, Українська, Polski, Nederlands, العربية, فارسی, हिन्दी, 日本語, 한국어, 中文 and Tiếng Việt. The app interface is in English and Turkish.
+- ⚡ **Two engines.** **Vosk** is light and reacts while you're still talking. **Whisper** is more accurate and can run on an NVIDIA GPU.
+- 🎛️ **Controls.** Matching strictness, cooldowns, 9 screen positions or a random spot, size, 5 entrance animations, and per-meme volume and duration.
+
+| Your memes | Add or edit a meme |
+|---|---|
+| <img src="docs/memes.png" alt="Meme library"> | <img src="docs/editor.png" alt="Meme editor with clip range"> |
+| **Settings** | **Kick chat** |
+| <img src="docs/settings.png" alt="Settings"> | <img src="docs/kick.png" alt="Kick chat connection"> |
+
+## How it works
+
+```mermaid
+flowchart LR
+    Mic[🎙️ Your mic] --> STT["Speech-to-text<br/>Vosk / Whisper<br/>(offline, on your PC)"]
+    Chat[💬 Kick chat<br/>!commands] --> App
+    STT -- "“I heard that”" --> App[KickMemeScreen]
+    App -- matching meme --> Screen["localhost:8765/screen<br/>(OBS Browser Source)"]
+    Screen --> Stream[📺 Your stream]
+    Panel[⚙️ Control panel<br/>localhost:8765] <--> App
+```
+
+## Get started (Windows)
+
+1. Download **`KickMemeScreen-Windows.zip`** from [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest).
+2. Unzip it anywhere, for example to `Documents\KickMemeScreen`, and run **`KickMemeScreen.exe`**. The control panel opens in your browser.
+3. Pick your language, click **New meme**, add an image or video, and type the phrases that should trigger it.
+4. In **OBS**, go to **Sources → + → Browser**, untick *Local file*, and enter:
+   ```
+   http://localhost:8765/screen
+   ```
+   Set the width and height to your canvas size (for example 1920 × 1080). To hear video memes in OBS, tick **Control audio via OBS**.
+5. Click the mic and say your phrase. 🎉
+
+> Keep the black console window open while you stream. You can minimise it.<br>
+> Turkish and English speech models are included. Other languages download once (about 40–90 MB) when you first pick them.
+
+<details>
+<summary><b>Whisper on an NVIDIA GPU</b></summary>
+
+Choose **Whisper** and set the device to **GPU (CUDA)** in Settings. The GPU needs CUDA 12 and cuDNN 9 installed. If they're missing, the app falls back to CPU by itself. On CPU, the `base` or `small` models are a good balance.
+</details>
+
+<details>
+<summary><b>Run from source (Windows, macOS, Linux)</b></summary>
+
+```bash
+git clone https://github.com/Anilmert0606/KickMemeScreen
+cd KickMemeScreen
+python -m pip install -r requirements.txt   # Python 3.10+
+python app.py
+```
+On Linux, install PortAudio first: `sudo apt install libportaudio2`. Speech models download into `data/models/` on first use.
+</details>
+
+## Is it safe?
+
+New `.exe` files from the internet deserve suspicion, so here is how you can check this one yourself instead of trusting me:
+
+| | |
+|---|---|
+| 📖 **Open source** | Every line is in this repo. The whole app is [`app.py`](app.py) and two HTML files in [`web/`](web/). |
+| 🏗️ **Built by GitHub, not on my PC** | Release files are built by [this public workflow](.github/workflows/build.yml) on GitHub's servers. Every run and its full log are in the [Actions tab](https://github.com/Anilmert0606/KickMemeScreen/actions). |
+| 🔏 **Signed build provenance** | Each release zip has a [GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) linking it to the exact commit and workflow run. To check it: `gh attestation verify KickMemeScreen-Windows.zip --repo Anilmert0606/KickMemeScreen` |
+| #️⃣ **SHA-256 checksums** | Each release lists the zip's hash and includes `SHA256SUMS.txt`. In PowerShell, compare it with `Get-FileHash KickMemeScreen-Windows.zip`. |
+| 🛡️ **VirusTotal** | Each release links to its VirusTotal scan. You can also upload the zip yourself at [virustotal.com](https://www.virustotal.com). |
+| 🔒 **Local only** | The server listens on `127.0.0.1`, so other devices can't reach it. Speech never leaves your PC. The only network requests are reading Kick chat (if you connect it) and downloading speech models once (from alphacephei.com or huggingface.co). |
+
+> **About warnings.** Windows SmartScreen may show *"Windows protected your PC"* because the app is new and not code-signed (a certificate costs hundreds of dollars a year). Click **More info → Run anyway**. Apps packaged with PyInstaller sometimes get 1–3 generic detections on VirusTotal from heuristic engines. These are known false positives. If you'd rather not run the `.exe`, [run it from source](#get-started-windows) with Python.
+
+## FAQ
+
+**The meme sound plays, but I can't see the picture.** Some phone videos use HEVC (H.265), which OBS's browser can't decode. Convert the video to H.264 MP4 or WebM.
+
+**It doesn't catch my phrase.** In Settings, set **Matching** to *Loose*, or switch to **Whisper**. Short and distinctive phrases work best. Check **What it hears** on the Live page to see what the recogniser understood.
+
+**Does it work with Twitch or YouTube?** Voice triggers work with any platform, because they use your mic and OBS. Chat commands currently support Kick.
+
+**Where is my data?** It's in the `data/` folder next to the app. To move or back up everything, copy that folder.
+
+## Credits
+
+[Vosk](https://alphacephei.com/vosk/) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper) · [aiohttp](https://github.com/aio-libs/aiohttp) · [sounddevice](https://github.com/spatialaudio/python-sounddevice) · Space Grotesk & JetBrains Mono fonts (SIL OFL).<br>
+KickMemeScreen is an independent project and is **not affiliated with or endorsed by Kick**.
+
+MIT © Anilmert0606
+
+---
+
+<div align="center">
+
+## Türkçe
+
+</div>
+
+**Yayında söyle, meme ekrana gelsin.** KickMemeScreen mikrofonunu dinler. Ayarladığın bir cümleyi söylediğinde, ona bağlı meme anında OBS'te çıkar. İzleyiciler de Kick sohbetine `!bruh` gibi komutlar yazarak meme gösterebilir.
+
+<img src="docs/live-tr.png" alt="Türkçe arayüz" width="100%">
+
+### Özellikler
+- 🎙️ **Sesle tetikleme.** *"O küfürü duydum"* dediğinde ilgili meme gelir. Ses tanıma **senin bilgisayarında** çalışır, sesin internete gönderilmez.
+- 💬 **Kick sohbet komutları.** Kimin tetikleyebileceğini seçebilirsin (herkes, abone ve VIP'ler ya da moderatörler). İzleyici başına bekleme süresi var. Giriş yapman gerekmez.
+- 🖼️ **Resim, GIF ve video.** Dosya yükleyebilir ya da link yapıştırabilirsin. Uzun bir videonun **sadece bir kısmını** (örneğin 1:20–1:25) oynatabilirsin.
+- 🎬 **OBS'e tek Tarayıcı Kaynağı** olarak eklenir. Arka planı şeffaftır, yeşil perde gerekmez.
+- 🌍 **18 dilde ses tanıma.** Arayüz İngilizce ve Türkçe. Ses tanıma için iki motor var: hızlı **Vosk** ve daha isabetli **Whisper**.
+
+### Kurulum
+1. [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest) sayfasından **`KickMemeScreen-Windows.zip`** dosyasını indir.
+2. Zip'i bir klasöre çıkar ve **`KickMemeScreen.exe`** dosyasını çalıştır. Ayar paneli tarayıcıda açılır.
+3. Dili seç. **Yeni meme**'ye tıkla, resim veya video ekle ve tetikleyici cümleleri yaz.
+4. **OBS**'te **Kaynaklar → + → Tarayıcı** yolunu izle. *Yerel dosya* seçeneğini kapat ve adres olarak `http://localhost:8765/screen` yaz. Boyutu yayın çözünürlüğüne göre ayarla (örneğin 1920 × 1080).
+5. Mikrofona tıkla ve cümleni söyle. 🎉
+
+> Yayın boyunca siyah konsol penceresini açık tut, küçültebilirsin. Türkçe ve İngilizce ses modelleri programla birlikte gelir.
+
+### Virüs var mı?
+Kendin kontrol edebilirsin:
+- **Açık kaynak.** Kodun tamamı bu repoda.
+- **GitHub derliyor.** `.exe` benim bilgisayarımda değil, GitHub'ın sunucularında [herkese açık bir iş akışıyla](.github/workflows/build.yml) derleniyor. Her derlemenin kaydı [Actions](https://github.com/Anilmert0606/KickMemeScreen/actions) sekmesinde.
+- **İmzalı kaynak kanıtı.** `gh attestation verify KickMemeScreen-Windows.zip --repo Anilmert0606/KickMemeScreen` komutu, dosyanın bu repodan derlendiğini doğrular.
+- **SHA-256.** Her sürüm sayfasında dosyanın özeti var. PowerShell'de `Get-FileHash KickMemeScreen-Windows.zip` ile karşılaştırabilirsin.
+- **VirusTotal.** Her sürüm sayfasında tarama raporunun linki var.
+- **Sadece bu bilgisayarda.** Sunucu yalnızca `127.0.0.1` adresinde çalışır, ses dışarı çıkmaz.
+
+> Windows *"Bilgisayarınız korundu"* uyarısı verebilir. Bunun nedeni programın yeni olması ve ücretli bir kod imzasının olmaması. **Ek bilgi → Yine de çalıştır** ile açabilirsin. PyInstaller ile paketlenen programlarda birkaç antivirüs motoru yanlış alarm verebilir. İstersen programı Python ile kaynaktan da çalıştırabilirsin.
+
+KickMemeScreen bağımsız bir projedir. **Kick ile bir bağlantısı yoktur.**

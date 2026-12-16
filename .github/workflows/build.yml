@@ -1,0 +1,160 @@
+name: Build
+
+# Every push builds and tests the Windows app.
+# Pushing a tag like v1.0.0 also publishes a GitHub Release with:
+#   - KickMemeScreen-Windows.zip (built here, from this exact commit)
+#   - SHA256SUMS.txt
+#   - a signed build provenance attestation (gh attestation verify)
+#   - a VirusTotal report link (if the VT_API_KEY secret is set)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write      # create the release
+  id-token: write      # sign the build attestation
+  attestations: write  # store the build attestation
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.22.3
+
+      - name: Download speech models (Turkish + English, bundled)
+        shell: pwsh
+        run: |
+          $models = @{ "tr" = "vosk-model-small-tr-0.3"; "en" = "vosk-model-small-en-us-0.15" }
+          foreach ($lang in $models.Keys) {
+            $name = $models[$lang]
+            New-Item -ItemType Directory -Force "vosk/$lang" | Out-Null
+            Invoke-WebRequest "https://alphacephei.com/vosk/models/$name.zip" -OutFile "$name.zip"
+            Expand-Archive "$name.zip" -DestinationPath "vosk/$lang"
+            Remove-Item "$name.zip"
+          }
+
+      - name: Build
+        run: >
+          pyinstaller --noconfirm --onedir --name KickMemeScreen
+          --icon assets/icon.ico
+          --add-data "web;web" --add-data "vosk;vosk"
+          --collect-all vosk --collect-all faster_whisper --collect-all ctranslate2
+          --collect-all sounddevice --collect-data tokenizers
+          app.py
+
+      - name: Self-test (models, Whisper, audio, web files)
+        run: dist\KickMemeScreen\KickMemeScreen.exe --selftest
+
+      - name: Start-up test (server answers)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\KickMemeScreen\KickMemeScreen.exe -ArgumentList "--no-browser" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+            Start-Sleep 1
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:8765/screen -UseBasicParsing).StatusCode -eq 200 } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep 1
+          Remove-Item -Recurse -Force dist\KickMemeScreen\data -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "The app did not start" }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item README.txt, LICENSE dist\KickMemeScreen\
+          7z a -tzip -mx=5 KickMemeScreen-Windows.zip .\dist\KickMemeScreen | Out-Null
+          $zip = (Get-FileHash KickMemeScreen-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          $exe = (Get-FileHash dist\KickMemeScreen\KickMemeScreen.exe -Algorithm SHA256).Hash.ToLower()
+          "$zip  KickMemeScreen-Windows.zip`n$exe  KickMemeScreen.exe" | Out-File -Encoding ascii -NoNewline SHA256SUMS.txt
+          Copy-Item dist\KickMemeScreen\KickMemeScreen.exe KickMemeScreen.exe
+          Get-Content SHA256SUMS.txt
+          "{0:N0} MB" -f ((Get-Item KickMemeScreen-Windows.zip).Length / 1MB)
+
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            KickMemeScreen-Windows.zip
+            KickMemeScreen.exe
+
+      - name: Scan on VirusTotal
+        id: vt
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          if [ -z "$VT_API_KEY" ]; then echo "No VT_API_KEY secret, skipping."; exit 0; fi
+          upload() {   # large files need a one-time upload URL
+            url=$(curl -fsS -H "x-apikey: $VT_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | python -c "import json,sys;print(json.load(sys.stdin)['data'])")
+            curl -fsS -H "x-apikey: $VT_API_KEY" -F "file=@$1" "$url" > /dev/null && echo "uploaded $1"
+          }
+          upload KickMemeScreen-Windows.zip || echo "zip upload failed"
+          upload KickMemeScreen.exe || echo "exe upload failed"
+          echo "zip=$(sha256sum KickMemeScreen-Windows.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "exe=$(sha256sum KickMemeScreen.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the build (for non-release runs)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: KickMemeScreen-Windows
+          path: |
+            KickMemeScreen-Windows.zip
+            SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_ZIP: ${{ steps.vt.outputs.zip }}
+          VT_EXE: ${{ steps.vt.outputs.exe }}
+        run: |
+          {
+            echo "## Download"
+            echo "**[KickMemeScreen-Windows.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/KickMemeScreen-Windows.zip)** — unzip anywhere, run \`KickMemeScreen.exe\`. No install, no account."
+            echo
+            echo "Speech models for Turkish and English are included; other languages download once on first use."
+            echo
+            echo "## Verify it"
+            echo "This file was built by GitHub Actions from commit \`${GITHUB_SHA::7}\` — not on anyone's PC. [Build log](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo
+            echo "**SHA-256**"
+            echo '```'
+            cat SHA256SUMS.txt; echo
+            echo '```'
+            echo "**Signed provenance** (proves the zip came from this repo's workflow):"
+            echo '```'
+            echo "gh attestation verify KickMemeScreen-Windows.zip --repo ${GITHUB_REPOSITORY}"
+            echo '```'
+            if [ -n "$VT_ZIP" ]; then
+              echo "**VirusTotal:** [zip report](https://www.virustotal.com/gui/file/${VT_ZIP}) · [exe report](https://www.virustotal.com/gui/file/${VT_EXE}) (results appear a few minutes after release)"
+              echo
+            fi
+            echo "> Windows SmartScreen may say *\"Windows protected your PC\"* because the app is new and not code-signed. Click **More info → Run anyway**. A few antivirus engines flag every PyInstaller app by pattern; the full source is in this repo."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" KickMemeScreen-Windows.zip SHA256SUMS.txt \
+            --title "KickMemeScreen ${GITHUB_REF_NAME}" --notes-file notes.md
