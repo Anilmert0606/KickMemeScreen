@@ -9,6 +9,10 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 
 [![Download](https://img.shields.io/github/v/release/Anilmert0606/KickMemeScreen?label=Download%20for%20Windows&style=for-the-badge&color=c6ff3d&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/releases/latest)
 
+[![Scanned on VirusTotal](https://img.shields.io/badge/VirusTotal-scanned%20every%20release-394EFF?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/releases/latest#verify-it)
+[![Built by GitHub Actions](https://img.shields.io/badge/built%20by-GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/actions/workflows/build.yml)
+[![Signed provenance](https://img.shields.io/badge/build-signed%20provenance-c6ff3d?style=for-the-badge&logo=sigstore&logoColor=white&labelColor=0b0c0f)](#is-it-safe)
+
 [![Build](https://img.shields.io/github/actions/workflow/status/Anilmert0606/KickMemeScreen/build.yml?label=build&labelColor=0b0c0f)](https://github.com/Anilmert0606/KickMemeScreen/actions/workflows/build.yml)
 [![Downloads](https://img.shields.io/github/downloads/Anilmert0606/KickMemeScreen/total?labelColor=0b0c0f&color=ff4d8d)](https://github.com/Anilmert0606/KickMemeScreen/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c6ff3d?labelColor=0b0c0f)](LICENSE)
@@ -95,7 +99,7 @@ New `.exe` files from the internet deserve suspicion, so here is how you can che
 | 🏗️ **Built by GitHub, not on my PC** | Release files are built by [this public workflow](.github/workflows/build.yml) on GitHub's servers. Every run and its full log are in the [Actions tab](https://github.com/Anilmert0606/KickMemeScreen/actions). |
 | 🔏 **Signed build provenance** | Each release zip has a [GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) linking it to the exact commit and workflow run. To check it: `gh attestation verify KickMemeScreen-Windows.zip --repo Anilmert0606/KickMemeScreen` |
 | #️⃣ **SHA-256 checksums** | Each release lists the zip's hash and includes `SHA256SUMS.txt`. In PowerShell, compare it with `Get-FileHash KickMemeScreen-Windows.zip`. |
-| 🛡️ **VirusTotal** | Each release links to its VirusTotal scan. You can also upload the zip yourself at [virustotal.com](https://www.virustotal.com). |
+| 🛡️ **VirusTotal** | Every release is uploaded to VirusTotal automatically and its notes link to the reports (see *Verify it* on the [latest release](https://github.com/Anilmert0606/KickMemeScreen/releases/latest)). You can also upload the zip yourself at [virustotal.com](https://www.virustotal.com). |
 | 🔒 **Local only** | The server listens on `127.0.0.1`, so other devices can't reach it. Speech never leaves your PC. The only network requests are reading Kick chat (if you connect it) and downloading speech models once (from alphacephei.com or huggingface.co). |
 
 > **About warnings.** Windows SmartScreen may show *"Windows protected your PC"* because the app is new and not code-signed (a certificate costs hundreds of dollars a year). Click **More info → Run anyway**. Apps packaged with PyInstaller sometimes get 1–3 generic detections on VirusTotal from heuristic engines. These are known false positives. If you'd rather not run the `.exe`, [run it from source](#get-started-windows) with Python.
@@ -151,7 +155,7 @@ Kendin kontrol edebilirsin:
 - **GitHub derliyor.** `.exe` benim bilgisayarımda değil, GitHub'ın sunucularında [herkese açık bir iş akışıyla](.github/workflows/build.yml) derleniyor. Her derlemenin kaydı [Actions](https://github.com/Anilmert0606/KickMemeScreen/actions) sekmesinde.
 - **İmzalı kaynak kanıtı.** `gh attestation verify KickMemeScreen-Windows.zip --repo Anilmert0606/KickMemeScreen` komutu, dosyanın bu repodan derlendiğini doğrular.
 - **SHA-256.** Her sürüm sayfasında dosyanın özeti var. PowerShell'de `Get-FileHash KickMemeScreen-Windows.zip` ile karşılaştırabilirsin.
-- **VirusTotal.** Her sürüm sayfasında tarama raporunun linki var.
+- **VirusTotal.** Her sürüm VirusTotal'a otomatik yüklenir. Rapor linkleri [son sürümün](https://github.com/Anilmert0606/KickMemeScreen/releases/latest) sayfasında, *Verify it* bölümünde.
 - **Sadece bu bilgisayarda.** Sunucu yalnızca `127.0.0.1` adresinde çalışır, ses dışarı çıkmaz.
 
 > Windows *"Bilgisayarınız korundu"* uyarısı verebilir. Bunun nedeni programın yeni olması ve ücretli bir kod imzasının olmaması. **Ek bilgi → Yine de çalıştır** ile açabilirsin. PyInstaller ile paketlenen programlarda birkaç antivirüs motoru yanlış alarm verebilir. İstersen programı Python ile kaynaktan da çalıştırabilirsin.
