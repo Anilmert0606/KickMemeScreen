@@ -1,7 +1,8 @@
 name: Build
 
 # Every push builds and tests the Windows app.
-# Pushing a tag like v1.0.0 also publishes a GitHub Release with:
+# When main has a new VERSION in app.py (no release for it yet), the workflow
+# tags v<VERSION> and publishes a GitHub Release with:
 #   - KickMemeScreen-Windows.zip (built here, from this exact commit)
 #   - SHA256SUMS.txt
 #   - a signed build provenance attestation (gh attestation verify)
@@ -10,7 +11,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -28,6 +28,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Is this a new version?
+        id: ver
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app.py)
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "$GITHUB_REF" = "refs/heads/main" ] \
+             && ! gh release view "v$v" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "Will publish v$v"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$v: build only"
+          fi
 
       - uses: actions/setup-python@v5
         with:
@@ -100,7 +115,7 @@ jobs:
 
       - name: Scan on VirusTotal
         id: vt
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.release == 'true'
         shell: bash
         env:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
@@ -116,7 +131,7 @@ jobs:
           echo "exe=$(sha256sum KickMemeScreen.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Keep the build (for non-release runs)
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+        if: steps.ver.outputs.release != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: KickMemeScreen-Windows
@@ -126,16 +141,17 @@ jobs:
           retention-days: 14
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.release == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           VT_ZIP: ${{ steps.vt.outputs.zip }}
           VT_EXE: ${{ steps.vt.outputs.exe }}
+          TAG: ${{ steps.ver.outputs.tag }}
         run: |
           {
             echo "## Download"
-            echo "**[KickMemeScreen-Windows.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/KickMemeScreen-Windows.zip)** — unzip anywhere, run \`KickMemeScreen.exe\`. No install, no account."
+            echo "**[KickMemeScreen-Windows.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/KickMemeScreen-Windows.zip)** — unzip anywhere, run \`KickMemeScreen.exe\`. No install, no account."
             echo
             echo "Speech models for Turkish and English are included; other languages download once on first use."
             echo
@@ -156,5 +172,5 @@ jobs:
             fi
             echo "> Windows SmartScreen may say *\"Windows protected your PC\"* because the app is new and not code-signed. Click **More info → Run anyway**. A few antivirus engines flag every PyInstaller app by pattern; the full source is in this repo."
           } > notes.md
-          gh release create "$GITHUB_REF_NAME" KickMemeScreen-Windows.zip SHA256SUMS.txt \
-            --title "KickMemeScreen ${GITHUB_REF_NAME}" --notes-file notes.md
+          gh release create "$TAG" KickMemeScreen-Windows.zip SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "KickMemeScreen $TAG" --notes-file notes.md --latest
