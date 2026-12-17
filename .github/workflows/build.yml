@@ -122,7 +122,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          Copy-Item README.txt, LICENSE dist\KickMemeScreen\
+          Copy-Item README.txt, LICENSE, NOTICE.md dist\KickMemeScreen\
           7z a -tzip -mx=5 KickMemeScreen-Windows.zip .\dist\KickMemeScreen | Out-Null
           $zip = (Get-FileHash KickMemeScreen-Windows.zip -Algorithm SHA256).Hash.ToLower()
           $exe = (Get-FileHash dist\KickMemeScreen\KickMemeScreen.exe -Algorithm SHA256).Hash.ToLower()
@@ -176,6 +176,8 @@ jobs:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           {
+            NEW=$(awk -v v="## ${TAG#v}" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+            if [ -n "$NEW" ]; then echo "## What's new"; echo "$NEW"; echo; fi
             echo "## Download"
             echo "**[KickMemeScreen-Windows.zip](https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/KickMemeScreen-Windows.zip)** — unzip anywhere, run \`KickMemeScreen.exe\`. No install, no account."
             echo

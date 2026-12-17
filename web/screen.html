@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- KickMemeScreen © 2026 Anilmert0606 · https://github.com/Anilmert0606/KickMemeScreen · GPL-3.0 with additional terms (see NOTICE.md) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -8,24 +9,44 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent;
     font-family: "Space Grotesk", system-ui, sans-serif; }
   #stage { position: fixed; inset: 0; pointer-events: none; }
-  .meme { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 10px;
-    transform: translate(-50%, -50%); }
+  .meme { position: absolute; transform: translate(-50%, -50%); }
+  .fx { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .meme img, .meme video { display: block; border-radius: 14px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
   .meme .by { font-weight: 700; font-size: 26px; color: #0b0c0f; background: #c6ff3d; padding: 6px 16px 7px;
     border-radius: 999px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); letter-spacing: -.01em; }
-  .meme.a-pop   { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
-  .meme.a-slide { animation: slide .45s cubic-bezier(.2,.9,.3,1.1); }
-  .meme.a-drop  { animation: drop .6s cubic-bezier(.3,1.5,.5,1); }
-  .meme.a-shake { animation: pop .3s ease, shake .5s .3s ease; }
-  .meme.a-fade  { animation: fade .5s ease; }
-  .meme.out { animation: out .35s ease forwards; }
-  @keyframes pop   { from { transform: translate(-50%, -50%) scale(0); } }
-  @keyframes slide { from { transform: translate(-50%, calc(-50% + 60vh)); } }
-  @keyframes drop  { from { transform: translate(-50%, calc(-50% - 60vh)); } }
-  @keyframes fade  { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
-  @keyframes shake { 20% { transform: translate(-52%, -50%) rotate(-4deg); } 40% { transform: translate(-48%, -50%) rotate(4deg); }
-                     60% { transform: translate(-51%, -50%) rotate(-2deg); } 80% { transform: translate(-49%, -50%) rotate(2deg); } }
-  @keyframes out   { to { transform: translate(-50%, -50%) scale(.7); opacity: 0; } }
+  /* entrances */
+  .in-pop   { animation: in-pop .45s cubic-bezier(.2,1.6,.4,1); }
+  .in-slide { animation: in-slide .5s cubic-bezier(.2,.9,.3,1.1); }
+  .in-drop  { animation: in-drop .65s cubic-bezier(.3,1.5,.5,1); }
+  .in-left  { animation: in-left .5s cubic-bezier(.2,.9,.3,1.1); }
+  .in-right { animation: in-right .5s cubic-bezier(.2,.9,.3,1.1); }
+  .in-zoom  { animation: in-zoom .45s cubic-bezier(.2,.8,.3,1); }
+  .in-spin  { animation: in-spin .6s cubic-bezier(.2,.9,.3,1.05); }
+  .in-shake { animation: in-pop .3s ease, shake .5s .3s ease; }
+  .in-fade  { animation: in-fade .5s ease; }
+  @keyframes in-pop   { from { transform: scale(0); } }
+  @keyframes in-slide { from { transform: translateY(70vh); } }
+  @keyframes in-drop  { from { transform: translateY(-70vh); } }
+  @keyframes in-left  { from { transform: translateX(-80vw); } }
+  @keyframes in-right { from { transform: translateX(80vw); } }
+  @keyframes in-zoom  { from { transform: scale(2.4); opacity: 0; } }
+  @keyframes in-spin  { from { transform: rotate(-540deg) scale(0); } }
+  @keyframes in-fade  { from { opacity: 0; transform: scale(.96); } }
+  @keyframes shake { 20% { transform: translateX(-2%) rotate(-4deg); } 40% { transform: translateX(2%) rotate(4deg); }
+                     60% { transform: translateX(-1%) rotate(-2deg); } 80% { transform: translateX(1%) rotate(2deg); } }
+  /* exits */
+  .fx.out { animation-duration: .4s; animation-fill-mode: forwards; animation-timing-function: cubic-bezier(.5,0,.8,.4); }
+  .out-shrink { animation-name: out-shrink; } .out-fade { animation-name: out-fade; } .out-drop { animation-name: out-drop; }
+  .out-rise { animation-name: out-rise; } .out-left { animation-name: out-left; } .out-right { animation-name: out-right; }
+  .out-zoom { animation-name: out-zoom; } .out-spin { animation-name: out-spin; }
+  @keyframes out-shrink { to { transform: scale(.7); opacity: 0; } }
+  @keyframes out-fade   { to { opacity: 0; } }
+  @keyframes out-drop   { to { transform: translateY(80vh) rotate(8deg); } }
+  @keyframes out-rise   { to { transform: translateY(-80vh); } }
+  @keyframes out-left   { to { transform: translateX(-90vw); } }
+  @keyframes out-right  { to { transform: translateX(90vw); } }
+  @keyframes out-zoom   { to { transform: scale(2.2); opacity: 0; } }
+  @keyframes out-spin   { to { transform: rotate(540deg) scale(0); } }
   #offline { position: fixed; left: 24px; top: 24px; background: #15161c; color: #ecedf0; border: 2px solid #ff5a5a;
     border-radius: 14px; padding: 14px 18px; font-size: 18px; display: none; }
 </style>
@@ -39,27 +60,50 @@ const TXT = {
   tr: { offline: 'KickMemeScreen\'e ulaşılamıyor. Program açık mı?', audio_only: '“{name}” videosunun sadece sesi çalınabiliyor. MP4 (H.264) veya WebM olarak kaydet.' },
 };
 const stage = document.getElementById('stage');
-let view = { position: 'center', size: 50, kickShowUser: '1', animation: 'pop', uiLang: null };
+let view = { position: 'center', posX: 50, posY: 50, size: 50, kickShowUser: '1', animation: 'pop', exitAnimation: 'shrink', uiLang: null };
 const tx = (k, name) => (TXT[view.uiLang] || TXT.en)[k].replace('{name}', name || 'video');
 
-function placeFor(pos) {
+function placeFor(m) {
+  // a meme can have its own position; otherwise the one from Settings
+  const own = m.position === 'custom';
+  const pos = own ? 'custom' : view.position;
+  if (pos === 'custom') return own ? [m.posX ?? 50, m.posY ?? 50] : [view.posX ?? 50, view.posY ?? 50];
   const p = view.size / 2 * 0.6 + 4, lo = p, hi = 100 - p;
   const map = { tl: [lo, lo], tc: [50, lo], tr: [hi, lo], cl: [lo, 50], center: [50, 50], cr: [hi, 50], bl: [lo, hi], bc: [50, hi], br: [hi, hi] };
   if (pos === 'random') return [lo + Math.random() * (hi - lo), lo + Math.random() * (hi - lo)];
   return map[pos] || [50, 50];
 }
-function makeBox(media, by) {
-  const box = document.createElement('div');
-  box.className = 'meme a-' + (view.animation || 'pop');
+function makeBox(media, m, by) {
+  const box = document.createElement('div'), fx = document.createElement('div');
+  box.className = 'meme';
+  fx.className = 'fx in-' + (m.animation || view.animation || 'pop');
   media.style.maxWidth = view.size + 'vw';
   media.style.maxHeight = view.size + 'vh';
-  box.append(media);
+  fx.append(media);
   if (by && view.kickShowUser === '1') {
-    const tag = document.createElement('div'); tag.className = 'by'; tag.textContent = '@' + by; box.append(tag);
+    const tag = document.createElement('div'); tag.className = 'by'; tag.textContent = '@' + by; fx.append(tag);
   }
-  const [x, y] = placeFor(view.position);
+  box.append(fx);
+  const [x, y] = placeFor(m);
+  // keep the whole meme on screen, also when it was dragged close to an edge
+  const fit = () => {
+    const W = innerWidth, H = innerHeight, w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.min(Math.max(x / 100 * W, Math.min(w / 2, W / 2)), Math.max(W - w / 2, W / 2)) + 'px';
+    box.style.top = Math.min(Math.max(y / 100 * H, Math.min(h / 2, H / 2)), Math.max(H - h / 2, H / 2)) + 'px';
+  };
   box.style.left = x + '%'; box.style.top = y + '%';
+  box.fit = fit;
+  media.addEventListener(media.tagName === 'IMG' ? 'load' : 'loadedmetadata', fit);
+  box.leave = (done) => {
+    fx.className = 'fx out out-' + (m.exitAnimation || view.exitAnimation || 'shrink');
+    setTimeout(() => { done && done(); box.remove(); }, 420);
+  };
   return box;
+}
+function playSound(m) {
+  if (!m.soundSrc) return;
+  const a = new Audio(m.soundSrc); a.volume = (m.soundVolume ?? 80) / 100;
+  a.play().catch(() => {});
 }
 function checkVideoTrack(el, m) {
   el.addEventListener('playing', () => setTimeout(() => {
@@ -70,11 +114,11 @@ function showMeme(m, by) {
   if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by);
   const el = document.createElement(m.type === 'video' ? 'video' : 'img');
   el.src = m.src;
-  const box = makeBox(el, by);
+  const box = makeBox(el, m, by);
+  let gone = false;
   const remove = () => {
-    if (box.classList.contains('out')) return;
-    box.classList.add('out');
-    setTimeout(() => { if (el.pause) el.pause(); box.remove(); }, 400);
+    if (gone) return; gone = true;
+    box.leave(() => { if (el.pause) el.pause(); });
   };
   if (m.type === 'video') {
     checkVideoTrack(el, m);
@@ -83,24 +127,25 @@ function showMeme(m, by) {
     if (!m.duration) el.onended = remove;
   }
   if (m.duration > 0 || m.type !== 'video') setTimeout(remove, (m.duration || 4) * 1000);
-  stage.appendChild(box);
+  stage.appendChild(box); box.fit();
+  playSound(m);
 }
 function showVideoClip(m, by) {
   const el = document.createElement('video');
   el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100;
   checkVideoTrack(el, m);
-  const box = makeBox(el, by);
+  const box = makeBox(el, m, by);
   const start = m.start || 0;
   let shown = false, removed = false;
   const remove = () => {
     if (removed) return; removed = true;
     if (!shown) { el.removeAttribute('src'); el.load(); return; }
-    box.classList.add('out');
-    setTimeout(() => { el.pause(); box.remove(); }, 400);
+    box.leave(() => el.pause());
   };
   const reveal = () => {
     if (shown || removed) return; shown = true;
-    stage.appendChild(box);
+    stage.appendChild(box); box.fit();
+    playSound(m);
     el.play().catch(() => { el.muted = true; el.play(); });
     if (!m.end && m.duration > 0) setTimeout(remove, m.duration * 1000);
   };

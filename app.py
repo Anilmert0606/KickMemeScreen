@@ -1,4 +1,9 @@
-"""KickMemeScreen — voice and Kick-chat triggered meme overlay for OBS.
+"""KickMemeScreen — voice and chat triggered meme overlay for OBS.
+
+Copyright (C) 2026 Anilmert0606 — https://github.com/Anilmert0606/KickMemeScreen
+Licensed under the GNU GPL v3 with additional terms (keep the credit, use another
+name for modified versions): see LICENSE and NOTICE.md.
+SPDX-License-Identifier: GPL-3.0-only
 
 Listens to your microphone (Vosk or Whisper, offline), matches what you say
 and what viewers type in Kick chat against your memes, and shows the meme in
@@ -11,6 +16,7 @@ import base64
 import json
 import os
 import queue
+import random
 import re
 import shutil
 import sys
@@ -30,7 +36,8 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).parent if FROZEN else Path(__file__).parent
@@ -39,6 +46,7 @@ DATA = APP_DIR / "data"
 MEMES_DIR = DATA / "memes"
 MODELS_DIR = DATA / "models"
 SETTINGS_FILE = DATA / "settings.json"
+STATS_FILE = DATA / "stats.json"
 SAMPLE_RATE = 16000
 
 # Speech languages. "vosk" is the small offline Vosk model (None = Whisper only).
@@ -77,6 +85,9 @@ DEFAULTS = {
     "position": "center",
     "size": 50,
     "animation": "pop",
+    "exitAnimation": "shrink",
+    "posX": 50,
+    "posY": 50,
     "kickChannel": "",
     "kickChatroom": "",
     "kickCustomKey": "",
@@ -84,8 +95,14 @@ DEFAULTS = {
     "kickWho": "all",
     "kickUserCooldown": 30,
     "kickShowUser": "1",
+    "twitchChannel": "",
+    "twitchAuto": False,
+    "youtubeChannel": "",
+    "youtubeAuto": False,
+    "updateCheck": True,
 }
-VIEW_KEYS = ("position", "size", "kickShowUser", "animation", "uiLang")
+VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang")
+PLATFORMS = ("kick", "twitch", "youtube")
 
 # ---------------------------------------------------------------- messages
 MSG = {
@@ -110,7 +127,17 @@ MSG = {
         "log_voice": "Voice: “{text}” → {name}", "log_screen_on": "OBS screen connected",
         "log_screen_off": "OBS screen disconnected", "screen_warn": "OBS screen: {msg}",
         "e_nodata": "No data received", "e_nofile": "Choose a file or paste a link",
-        "e_nochannel": "Enter your Kick channel name",
+        "e_nochannel": "Enter the channel name",
+        "chat_off": "Not connected", "chat_conn": "Connecting…", "chat_on": "Connected · {name}",
+        "chat_retry": "Connection lost, reconnecting…", "chat_fail": "Can't connect — see the log.",
+        "log_chat_joined": "{p}: joined the chat of {name}", "log_chat_conn_err": "{p} connection error: {err}",
+        "log_chat_fired": "{p}: {user} → {cmd}",
+        "tw_404": "Twitch channel not found. Check the name.",
+        "yt_search": "Looking for the live stream…", "yt_notlive": "{name} isn't live right now. Checking again every minute…",
+        "yt_nochat": "This stream has no live chat (it may be off or not live yet). Checking again every minute…",
+        "yt_bad": "Paste your channel (youtube.com/@name) or the stream link.",
+        "log_hotkey": "Shortcut {key} → {name}", "hotkey_taken": "Shortcut {key} is already used by another program. Pick another one.",
+        "log_update": "New version available: {v}",
     },
     "tr": {
         "off": "Kapalı", "loading": "Ses modeli yükleniyor…", "listening": "Dinliyor · {engine}",
@@ -133,7 +160,17 @@ MSG = {
         "log_voice": "Ses: “{text}” → {name}", "log_screen_on": "OBS ekranı bağlandı",
         "log_screen_off": "OBS ekranı ayrıldı", "screen_warn": "OBS ekranı: {msg}",
         "e_nodata": "Veri gelmedi", "e_nofile": "Bir dosya seç veya link yapıştır",
-        "e_nochannel": "Kick kanal adını yaz",
+        "e_nochannel": "Kanal adını yaz",
+        "chat_off": "Bağlı değil", "chat_conn": "Bağlanıyor…", "chat_on": "Bağlı · {name}",
+        "chat_retry": "Bağlantı koptu, yeniden bağlanıyor…", "chat_fail": "Bağlanılamıyor — günlüğe bak.",
+        "log_chat_joined": "{p}: {name} sohbetine katılındı", "log_chat_conn_err": "{p} bağlantı hatası: {err}",
+        "log_chat_fired": "{p}: {user} → {cmd}",
+        "tw_404": "Twitch kanalı bulunamadı. Adı kontrol et.",
+        "yt_search": "Canlı yayın aranıyor…", "yt_notlive": "{name} şu an yayında değil. Her dakika tekrar bakılıyor…",
+        "yt_nochat": "Bu yayının canlı sohbeti yok (kapalı ya da henüz başlamamış olabilir). Her dakika tekrar bakılıyor…",
+        "yt_bad": "Kanalını (youtube.com/@ad) ya da yayın linkini yapıştır.",
+        "log_hotkey": "Kısayol {key} → {name}", "hotkey_taken": "{key} kısayolunu başka bir program kullanıyor. Başka bir tuş seç.",
+        "log_update": "Yeni sürüm var: {v}",
     },
 }
 
@@ -191,8 +228,10 @@ class Store:
     @staticmethod
     def public(m):
         src = m.get("url") or (f"/memes/{m['file']}" if m.get("file") else "")
-        keys = ("id", "title", "phrases", "commands", "type", "duration", "volume", "start", "end", "name", "ver", "enabled")
-        return {k: m.get(k) for k in keys} | {"src": src, "enabled": m.get("enabled", True)}
+        keys = ("id", "title", "phrases", "commands", "type", "duration", "volume", "start", "end", "name", "ver", "enabled",
+                "hotkey", "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName")
+        return {k: m.get(k) for k in keys} | {"src": src, "enabled": m.get("enabled", True),
+                                              "soundSrc": f"/memes/{m['sound']}" if m.get("sound") else ""}
 
 
 # ---------------------------------------------------------------- matching
@@ -437,37 +476,63 @@ class Listener:
         return loop
 
 
-# ---------------------------------------------------------------- Kick chat
+# ---------------------------------------------------------------- chat (Kick, Twitch, YouTube)
 KICK_KEYS = [("34bf7a0ff419a2a775b9", "us2"), ("32cbd69e4b950bf97679", "us2")]
 BROWSER_HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                                  "Chrome/131.0 Safari/537.36", "Accept": "application/json"}
 
 
-class Kick:
-    """Read-only Kick chat client (Kick's chat is served over Pusher; no login needed)."""
+class ChatClient:
+    """A read-only chat connection. Every message goes to App.on_chat(), which applies the shared rules."""
+    platform = label = ""
 
     def __init__(self, app):
         self.app = app
         self.task = None
-        self.user_last = {}
+
+    @property
+    def channel(self):
+        return str(self.app.store.settings.get(self.platform + "Channel") or "").strip()
 
     def status(self, state, key, **kw):
-        self.app.kick_state = (state, key, kw)
-        self.app.emit({"type": "kick", "state": state, "text": self.app.t(key, **kw)})
+        self.app.chat_state[self.platform] = (state, key, kw)
+        self.app.emit({"type": "chat", "platform": self.platform, "state": state, "text": self.app.t(key, **kw)})
 
     def connect(self):
         self.disconnect()
-        self.task = asyncio.ensure_future(self._run())
+        self.task = asyncio.ensure_future(self._guard())
 
     def disconnect(self):
         if self.task:
             self.task.cancel()
             self.task = None
-        self.status("", "kick_off")
+        self.status("", "chat_off")
+
+    async def _guard(self):
+        try:
+            await self._run()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            self.app.log("log_chat_conn_err", {"p": self.label, "err": repr(e)})
+            self.status("err", "chat_fail")
+
+    def message(self, user, content, roles):
+        if self.app.args.chat_debug:
+            print(f"[{self.platform}] {user} {sorted(roles)}: {content[:120]}")
+        self.app.on_chat(self.platform, user, content, roles)
+
+    async def _run(self):
+        raise NotImplementedError
+
+
+class Kick(ChatClient):
+    """Kick's chat is served over Pusher; no login needed."""
+    platform, label = "kick", "Kick"
 
     async def _run(self):
         s, log = self.app.store.settings, self.app.log
-        slug = s["kickChannel"]
+        slug = self.channel
         log("log_kick_channel", {"slug": slug})
         self.status("wait", "kick_search")
         async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
@@ -493,7 +558,7 @@ class Kick:
         idx = fails = 0
         while True:
             key, cluster = keys[idx % len(keys)]
-            self.status("wait", "kick_conn")
+            self.status("wait", "chat_conn")
             rejected = False
             try:
                 async with ClientSession(trust_env=True) as wsh, wsh.ws_connect(
@@ -515,8 +580,8 @@ class Kick:
                                                 "data": {"auth": "", "channel": f"chatrooms.{room}.v2"}})
                         elif name == "pusher_internal:subscription_succeeded":
                             fails = 0
-                            self.status("on", "kick_on", slug=slug)
-                            log("log_kick_joined")
+                            self.status("on", "chat_on", name=slug)
+                            log("log_chat_joined", {"p": self.label, "name": slug})
                         elif name == "pusher:ping":
                             await ws.send_json({"event": "pusher:pong", "data": {}})
                         elif name == "pusher:error":
@@ -525,49 +590,378 @@ class Kick:
                                 rejected = True     # app key retired: try the next one
                         elif name == "App\\Events\\ChatMessageEvent" and isinstance(data, dict):
                             sender = data.get("sender") or {}
-                            self.handle(sender.get("username") or sender.get("slug") or "?", data.get("content") or "",
-                                        (sender.get("identity") or {}).get("badges") or [])
+                            types = {(b.get("type") or "").lower() for b in (sender.get("identity") or {}).get("badges") or []}
+                            roles = set()
+                            if types & {"broadcaster", "moderator", "staff"}:
+                                roles.add("mod")
+                            if types & {"subscriber", "founder", "vip", "og"}:
+                                roles.add("sub")
+                            self.message(sender.get("username") or sender.get("slug") or "?", data.get("content") or "", roles)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                log("log_kick_conn_err", {"err": str(e)})
+                log("log_chat_conn_err", {"p": self.label, "err": str(e)})
             idx += rejected
             fails += 1
             too_many = fails >= len(keys) * 2
-            self.status("err" if too_many else "wait", "kick_fail" if too_many else "kick_retry")
+            self.status("err" if too_many else "wait", "chat_fail" if too_many else "chat_retry")
             await asyncio.sleep(30 if too_many else 3)
 
-    def can_trigger(self, badges):
-        who = self.app.store.settings["kickWho"]
-        if who == "all":
-            return True
-        types = [(b.get("type") or "").lower() for b in badges]
-        mod = any(t in ("broadcaster", "moderator", "staff") for t in types)
-        return mod if who == "mod" else mod or any(t in ("subscriber", "founder", "vip", "og") for t in types)
 
-    def handle(self, user, content, badges, test=False):
-        """Returns None when the meme fired, otherwise a translated reason."""
-        first = (content.strip().split() or [""])[0].lower()
-        if not first.startswith("!"):
+def twitch_channel(raw):
+    raw = re.sub(r"^(https?://)?(www\.|m\.)?twitch\.tv/", "", raw.strip(), flags=re.I)
+    return raw.split("/")[0].split("?")[0].lstrip("#@").lower()
+
+
+def parse_irc(line):
+    """'@tags :prefix COMMAND params :trailing' → (tags, prefix, command, trailing)."""
+    tags = {}
+    if line.startswith("@"):
+        raw, _, line = line[1:].partition(" ")
+        for kv in raw.split(";"):
+            k, _, v = kv.partition("=")
+            tags[k] = v
+    prefix = ""
+    if line.startswith(":"):
+        prefix, _, line = line[1:].partition(" ")
+    cmd, _, rest = line.partition(" ")
+    trailing = rest[1:] if rest.startswith(":") else rest.partition(" :")[2]
+    return tags, prefix, cmd, trailing
+
+
+class Twitch(ChatClient):
+    """Twitch chat over its public IRC websocket, as an anonymous read-only viewer."""
+    platform, label = "twitch", "Twitch"
+
+    async def _run(self):
+        ch = twitch_channel(self.channel)
+        fails = 0
+        while True:
+            self.status("wait", "chat_conn")
+            joined = False
+            try:
+                async with ClientSession(trust_env=True) as http, http.ws_connect(
+                        "wss://irc-ws.chat.twitch.tv:443", timeout=15) as ws:
+                    for line in ("CAP REQ :twitch.tv/tags twitch.tv/commands", "PASS SCHMOOPIIE",
+                                 f"NICK justinfan{random.randint(10000, 99999)}", f"JOIN #{ch}"):
+                        await ws.send_str(line)
+                    started = time.time()
+                    while True:
+                        wait = max(1.0, 12 - (time.time() - started)) if not joined else 400
+                        try:
+                            msg = await ws.receive(timeout=wait)
+                        except asyncio.TimeoutError:
+                            if not joined:
+                                self.status("err", "tw_404")
+                                return
+                            break       # Twitch pings every ~5 min; silence means the link died
+                        if msg.type != WSMsgType.TEXT:
+                            break
+                        for line in msg.data.split("\r\n"):
+                            if not line:
+                                continue
+                            if line.startswith("PING"):
+                                await ws.send_str("PONG" + line[4:])
+                                continue
+                            tags, prefix, cmd, text = parse_irc(line)
+                            if cmd == "ROOMSTATE" and not joined:
+                                joined, fails = True, 0
+                                self.status("on", "chat_on", name=ch)
+                                self.app.log("log_chat_joined", {"p": self.label, "name": ch})
+                            elif cmd == "PRIVMSG":
+                                badges = {b.split("/")[0] for b in tags.get("badges", "").split(",") if b}
+                                roles = set()
+                                if badges & {"broadcaster", "moderator", "staff", "admin", "global_mod"} or tags.get("mod") == "1":
+                                    roles.add("mod")
+                                if badges & {"subscriber", "founder", "vip"}:
+                                    roles.add("sub")
+                                user = tags.get("display-name") or prefix.split("!")[0]
+                                self.message(user, text, roles)
+                            elif cmd == "RECONNECT":
+                                break
+                        else:
+                            continue
+                        break
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                self.app.log("log_chat_conn_err", {"p": self.label, "err": str(e)})
+            fails += 1
+            self.status("wait" if fails < 5 else "err", "chat_retry" if fails < 5 else "chat_fail")
+            await asyncio.sleep(3 if fails < 5 else 30)
+
+
+YT_HEADERS = {**BROWSER_HEADERS, "Accept": "text/html,application/xhtml+xml,*/*", "Accept-Language": "en-US,en;q=0.9",
+              "Cookie": "CONSENT=YES+cb; SOCS=CAI"}
+
+
+def youtube_target(raw):
+    """Returns ('video', id) or ('channel', path) for whatever the streamer pasted, or (None, None)."""
+    raw = raw.strip()
+    m = re.search(r"(?:[?&]v=|youtu\.be/|/live/|/embed/)([\w-]{11})", raw)
+    if m:
+        return "video", m.group(1)
+    m = re.search(r"youtube\.com/(@[^/?#\s]+|channel/UC[\w-]{22}|c/[^/?#\s]+|user/[^/?#\s]+)", raw, re.I)
+    if m:
+        return "channel", m.group(1)
+    if re.fullmatch(r"UC[\w-]{22}", raw):
+        return "channel", "channel/" + raw
+    name = raw.lstrip("@")
+    return ("channel", "@" + name) if re.fullmatch(r"[\w.\-]{2,100}", name) else (None, None)
+
+
+def _dig(obj, *path):
+    for k in path:
+        try:
+            obj = obj[k]
+        except (KeyError, IndexError, TypeError):
             return None
-        t = self.app.t
-        m = next((m for m in self.app.store.memes if first in (m.get("commands") or [])), None)
-        if not m:
-            return t("why_nomeme")
-        if not m.get("enabled", True):
-            return t("why_disabled")
-        if not self.can_trigger(badges):
-            return t("why_perm")
-        s, now, u = self.app.store.settings, time.time(), user.lower()
-        if not test and now - self.user_last.get(u, 0) < float(s["kickUserCooldown"]):
-            return t("why_user_cd")
-        if now - self.app.last_fired.get(m["id"], 0) < float(s["cooldown"]):
-            return t("why_meme_cd")
-        if not test:
-            self.user_last[u] = now
-        self.app.log("log_kick_fired", {"user": user, "cmd": first})
-        self.app.trigger(m, user, source="test" if test else "kick", text=first, phrase=first)
+    return obj
+
+
+class YouTube(ChatClient):
+    """Reads a YouTube live chat the way the chat pop-out does (no API key or login).
+    With a channel it waits for the channel to go live and follows each new stream."""
+    platform, label = "youtube", "YouTube"
+
+    @staticmethod
+    def _live_id(html):
+        """The video ID of a live stream on a channel page: the canonical link of /live, or the
+        nearest video ID before a LIVE badge when the channel has several streams at once."""
+        m = re.search(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"', html)
+        if m:
+            return m.group(1)
+        for badge in re.finditer(r'"style":"LIVE"|BADGE_STYLE_TYPE_LIVE_NOW|"overlayBadgeStyle":"LIVE', html):
+            ids = re.findall(r'"(?:videoId|contentId)":"([\w-]{11})"', html[max(0, badge.start() - 30000):badge.start()])
+            if ids:
+                return ids[-1]
         return None
+
+    async def _find_live(self, http, kind, ident):
+        if kind == "video":
+            return ident
+        for tab in ("live", "streams"):
+            async with http.get(f"https://www.youtube.com/{ident}/{tab}", headers=YT_HEADERS) as r:
+                vid = self._live_id(await r.text())
+            if vid:
+                return vid
+        return None
+
+    @staticmethod
+    def _initial_data(html):
+        m = re.search(r'(?:window\["ytInitialData"\]|var ytInitialData|ytInitialData)\s*=\s*', html)
+        if not m:
+            return {}
+        try:
+            return json.JSONDecoder().raw_decode(html, m.end())[0]
+        except ValueError:
+            return {}
+
+    async def _open_chat(self, http, vid):
+        async with http.get(f"https://www.youtube.com/live_chat?is_popout=1&v={vid}", headers=YT_HEADERS) as r:
+            html = await r.text()
+        ver = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html) or re.search(r'"clientVersion":"([^"]+)"', html)
+        key = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', html)
+        chat = _dig(self._initial_data(html), "contents", "liveChatRenderer") or {}
+        # prefer "Live chat" (every message) over the default "Top chat", which hides some
+        items = _dig(chat, "header", "liveChatHeaderRenderer", "viewSelector", "sortFilterSubMenuRenderer", "subMenuItems") or []
+        cont = _dig(items[-1], "continuation", "reloadContinuationData", "continuation") if items else None
+        if not cont:
+            for c in chat.get("continuations") or []:
+                cont = next((v.get("continuation") for v in c.values() if isinstance(v, dict) and v.get("continuation")), None)
+                if cont:
+                    break
+        return cont, (ver.group(1) if ver else "2.20250101.00.00"), (key.group(1) if key else None)
+
+    async def _run(self):
+        kind, ident = youtube_target(self.channel)
+        if not kind:
+            self.status("err", "yt_bad")
+            return
+        shown = ident if kind == "channel" else self.channel
+        while True:
+            self.status("wait", "yt_search")
+            try:
+                async with ClientSession(timeout=ClientTimeout(total=20), trust_env=True) as http:
+                    vid = await self._find_live(http, kind, ident)
+                    if not vid:
+                        self.status("wait", "yt_notlive", name=shown)
+                        await asyncio.sleep(60)
+                        continue
+                    cont, ver, key = await self._open_chat(http, vid)
+                    if not cont:
+                        self.status("wait", "yt_nochat")
+                        await asyncio.sleep(60)
+                        continue
+                    url = "https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?prettyPrint=false" + (f"&key={key}" if key else "")
+                    ctx = {"client": {"clientName": "WEB", "clientVersion": ver, "hl": "en", "gl": "US"}}
+                    first = True
+                    while cont:
+                        async with http.post(url, json={"context": ctx, "continuation": cont},
+                                             headers={**BROWSER_HEADERS, "Origin": "https://www.youtube.com"}) as r:
+                            j = await r.json(content_type=None) if r.status == 200 else {}
+                        lcc = _dig(j, "continuationContents", "liveChatContinuation")
+                        if not lcc:
+                            break
+                        if first:
+                            self.status("on", "chat_on", name=shown)
+                            self.app.log("log_chat_joined", {"p": self.label, "name": shown})
+                        for a in ([] if first else lcc.get("actions") or []):   # the first batch is old messages
+                            r_ = _dig(a, "addChatItemAction", "item", "liveChatTextMessageRenderer")
+                            if not r_:
+                                continue
+                            text = "".join(x.get("text") or ((_dig(x, "emoji", "shortcuts") or [""])[0])
+                                           for x in _dig(r_, "message", "runs") or [])
+                            roles = set()
+                            for b in r_.get("authorBadges") or []:
+                                br = b.get("liveChatAuthorBadgeRenderer") or {}
+                                if _dig(br, "icon", "iconType") in ("OWNER", "MODERATOR"):
+                                    roles.add("mod")
+                                elif br.get("customThumbnail"):
+                                    roles.add("sub")     # channel member
+                            self.message(_dig(r_, "authorName", "simpleText") or "?", text, roles)
+                        first = False
+                        nxt = next((v for c in (lcc.get("continuations") or [])[:1] for v in c.values() if isinstance(v, dict)), {})
+                        cont = nxt.get("continuation")
+                        await asyncio.sleep(min(max((nxt.get("timeoutMs") or 3000) / 1000, 1.0), 6.0))
+                # the stream ended or the chat closed: look for the next one
+                self.status("wait", "yt_notlive", name=shown)
+                await asyncio.sleep(30 if kind == "channel" else 60)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                self.app.log("log_chat_conn_err", {"p": self.label, "err": str(e)})
+                self.status("wait", "chat_retry")
+                await asyncio.sleep(15)
+
+
+CHAT_CLASSES = {"kick": Kick, "twitch": Twitch, "youtube": YouTube}
+
+
+# ---------------------------------------------------------------- global shortcuts (Windows)
+HOTKEY_MODS = {"CTRL": 0x2, "ALT": 0x1, "SHIFT": 0x4, "WIN": 0x8}
+HOTKEY_KEYS = {**{chr(c): c for c in range(0x41, 0x5B)}, **{str(d): 0x30 + d for d in range(10)},
+               **{f"F{n}": 0x6F + n for n in range(1, 25)}, **{f"NUM{d}": 0x60 + d for d in range(10)},
+               "NUM*": 0x6A, "NUM+": 0x6B, "NUM-": 0x6D, "NUM.": 0x6E, "NUM/": 0x6F,
+               "SPACE": 0x20, "PAGEUP": 0x21, "PAGEDOWN": 0x22, "END": 0x23, "HOME": 0x24, "LEFT": 0x25, "UP": 0x26,
+               "RIGHT": 0x27, "DOWN": 0x28, "INSERT": 0x2D, "DELETE": 0x2E, "PAUSE": 0x13, "SCROLLLOCK": 0x91}
+
+
+def parse_hotkey(text):
+    """'Ctrl+Shift+1' → (modifiers, virtual key), or None."""
+    parts = [p.strip().upper() for p in str(text or "").split("+") if p.strip()]
+    if not parts or parts[-1] not in HOTKEY_KEYS or any(p not in HOTKEY_MODS for p in parts[:-1]):
+        return None
+    mods = 0
+    for p in parts[:-1]:
+        mods |= HOTKEY_MODS[p]
+    return mods, HOTKEY_KEYS[parts[-1]]
+
+
+class Hotkeys:
+    """System-wide shortcuts through Windows' RegisterHotKey: they work while a game has focus,
+    need no admin rights and do not read any other keys."""
+    supported = sys.platform == "win32"
+
+    def __init__(self, app):
+        self.app = app
+        self.thread = None
+        self.tid = None
+
+    def apply(self):
+        if not self.supported:
+            return
+        self.stop()
+        binds = {}
+        for m in self.app.store.memes:
+            hk = parse_hotkey(m.get("hotkey")) if m.get("enabled", True) else None
+            if hk and hk not in binds:
+                binds[hk] = m["id"]
+        if binds:
+            ready = threading.Event()
+            self.thread = threading.Thread(target=self._loop, args=(binds, ready), daemon=True)
+            self.thread.start()
+            ready.wait(3)
+
+    def stop(self):
+        if self.thread and self.tid:
+            import ctypes
+            ctypes.windll.user32.PostThreadMessageW(self.tid, 0x0012, 0, 0)    # WM_QUIT
+            self.thread.join(2)
+        self.thread = self.tid = None
+
+    def _loop(self, binds, ready):
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        msg = wintypes.MSG()
+        user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)     # creates this thread's message queue
+        self.tid = ctypes.windll.kernel32.GetCurrentThreadId()
+        ids, taken = {}, []
+        for i, ((mods, vk), mid) in enumerate(binds.items(), 1):
+            if user32.RegisterHotKey(None, i, mods | 0x4000, vk):    # 0x4000: no auto-repeat
+                ids[i] = mid
+            else:
+                taken.append(mid)
+        ready.set()
+        for mid in taken:
+            self.app.call(self.app.hotkey_taken, mid)
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == 0x0312 and msg.wParam in ids:     # WM_HOTKEY
+                self.app.call(self.app.on_hotkey, ids[msg.wParam])
+        for i in ids:
+            user32.UnregisterHotKey(None, i)
+
+
+# ---------------------------------------------------------------- stats
+class Stats:
+    """How often each meme fired and who triggered the most: this stream (since the app opened) and all time."""
+
+    def __init__(self):
+        self.all = self._empty()
+        try:
+            if STATS_FILE.exists():
+                self.all.update(json.loads(STATS_FILE.read_text("utf-8")))
+        except Exception as e:
+            print("stats.json could not be read:", e)
+        self.session = self._empty()
+
+    @staticmethod
+    def _empty():
+        return {"since": time.time(), "memes": {}, "viewers": {}, "sources": {}}
+
+    def add(self, mid, source, by):
+        for s in (self.all, self.session):
+            s["memes"][mid] = s["memes"].get(mid, 0) + 1
+            s["sources"][source] = s["sources"].get(source, 0) + 1
+            if by:
+                k = f"{source}:{by}"
+                s["viewers"][k] = s["viewers"].get(k, 0) + 1
+        if len(self.all["viewers"]) > 5000:      # keep the file small
+            top = sorted(self.all["viewers"].items(), key=lambda kv: -kv[1])[:2000]
+            self.all["viewers"] = dict(top)
+        self.save()
+
+    def reset(self, scope):
+        if scope in ("all", "both"):
+            self.all = self._empty()
+            self.save()
+        if scope in ("session", "both"):
+            self.session = self._empty()
+
+    def save(self):
+        tmp = STATS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.all, ensure_ascii=False), "utf-8")
+        os.replace(tmp, STATS_FILE)
+
+    def public(self):
+        def cut(s):
+            return {**s, "viewers": dict(sorted(s["viewers"].items(), key=lambda kv: -kv[1])[:50])}
+        return {"session": cut(self.session), "all": cut(self.all)}
+
+
+def version_tuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
 
 # ---------------------------------------------------------------- app
@@ -578,11 +972,15 @@ class App:
         self.loop = None
         self.panels, self.screens = set(), set()
         self.listener = Listener(self)
-        self.kick = Kick(self)
+        self.chats = {p: CHAT_CLASSES[p](self) for p in PLATFORMS}
+        self.chat_state = {p: ("", "chat_off", {}) for p in PLATFORMS}
+        self.user_last = {}
+        self.hotkeys = Hotkeys(self)
+        self.stats = Stats()
+        self.update = None
         self.last_fired = {}
         self.fired_keys = set()
         self.listen_state = ("", "off", {})
-        self.kick_state = ("", "kick_off", {})
         self.logs = []          # (time, key, params)
         self.history = []       # recent triggers
 
@@ -654,27 +1052,77 @@ class App:
         if len(self.fired_keys) > 2000:
             self.fired_keys.clear()
 
+    def can_trigger(self, roles):
+        who = self.store.settings["kickWho"]
+        return who == "all" or "mod" in roles or (who == "sub" and "sub" in roles)
+
+    def on_chat(self, platform, user, content, roles, test=False):
+        """A chat message from any platform. Returns None when a meme fired (or the message
+        was not a command), otherwise a translated reason."""
+        first = (content.strip().split() or [""])[0].lower()
+        if not first.startswith("!"):
+            return None
+        t = self.t
+        m = next((m for m in self.store.memes if first in (m.get("commands") or [])), None)
+        if not m:
+            return t("why_nomeme")
+        if not m.get("enabled", True):
+            return t("why_disabled")
+        if not self.can_trigger(roles):
+            return t("why_perm")
+        s, now, u = self.store.settings, time.time(), f"{platform}:{user.lower()}"
+        if not test and now - self.user_last.get(u, 0) < float(s["kickUserCooldown"]):
+            return t("why_user_cd")
+        if now - self.last_fired.get(m["id"], 0) < float(s["cooldown"]):
+            return t("why_meme_cd")
+        if not test:
+            self.user_last[u] = now
+            if len(self.user_last) > 5000:
+                self.user_last = {k: v for k, v in self.user_last.items() if now - v < 600}
+        self.log("log_chat_fired", {"p": self.chats[platform].label, "user": user, "cmd": first})
+        self.trigger(m, user, source="test" if test else platform, text=first, phrase=first)
+        return None
+
+    def on_hotkey(self, mid):
+        m = self.store.get(mid)
+        if m and m.get("enabled", True):
+            self.log("log_hotkey", {"key": m.get("hotkey"), "name": m.get("title") or m.get("name") or "meme"})
+            self.trigger(m, source="hotkey", text=m.get("hotkey") or "", phrase=m.get("hotkey"))
+
+    def hotkey_taken(self, mid):
+        m = self.store.get(mid) or {}
+        self.log("hotkey_taken", {"key": m.get("hotkey")})
+        self.emit({"type": "warn", "msg": self.t("hotkey_taken", key=m.get("hotkey"))})
+
+    def memes_changed(self):
+        self.store.save()
+        self.hotkeys.apply()
+        self.broadcast_state()
+
     def trigger(self, m, by=None, source="test", text="", phrase=None):
         self.last_fired[m["id"]] = time.time()
+        if source != "test":
+            self.stats.add(m["id"], source, by)
         if not self.screens:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
         self.emit({"type": "show", "meme": Store.public(m), "by": by, "view": self.view()}, self.screens)
         item = {"id": m["id"], "time": time.strftime("%H:%M:%S"), "source": source, "by": by, "text": text,
                 "phrase": phrase}
         self.history = (self.history + [item])[-30:]
-        self.emit({"type": "fired", "item": item})
+        self.emit({"type": "fired", "item": item, "stats": self.stats.public() if source != "test" else None})
 
     def state(self):
         try:
             devices, audio_ok = list_mics(), True
         except Exception:
             devices, audio_ok = [], bool(self.args.wav)
-        ls, ks = self.listen_state, self.kick_state
+        ls = self.listen_state
         return {
             "version": VERSION, "settings": self.store.settings,
             "memes": [Store.public(m) for m in self.store.memes],
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
-            "kick": {"state": ks[0], "text": self.t(ks[1], **ks[2])},
+            "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
+            "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
             "langs": [{"code": c, "name": v[0], "vosk": bool(v[1]),
@@ -685,6 +1133,25 @@ class App:
     def broadcast_state(self):
         self.emit({"type": "state", "state": self.state()})
         self.emit({"type": "view", "view": self.view()}, self.screens)
+
+    async def check_updates(self):
+        await asyncio.sleep(5)
+        while True:
+            if self.store.settings.get("updateCheck", True) and not self.args.wav:
+                try:
+                    async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
+                        async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                            headers={"User-Agent": f"{APP_NAME}/{VERSION}",
+                                                     "Accept": "application/vnd.github+json"}) as r:
+                            j = await r.json() if r.status == 200 else {}
+                    tag = str(j.get("tag_name") or "")
+                    if tag and version_tuple(tag) > version_tuple(VERSION) and (self.update or {}).get("version") != tag.lstrip("v"):
+                        self.update = {"version": tag.lstrip("v"), "url": j.get("html_url") or f"https://github.com/{REPO}/releases/latest"}
+                        self.log("log_update", {"v": self.update["version"]})
+                        self.broadcast_state()
+                except Exception:
+                    pass        # offline or rate-limited: try again later
+            await asyncio.sleep(6 * 3600)
 
     async def restart_listener(self):
         if self.listener.running:
@@ -786,25 +1253,38 @@ def build_web(app: App):
     @routes.post("/api/memes")
     async def save_meme(request):
         reader = await request.multipart()
-        meta, upload = None, None
+        meta, upload, sound = None, None, None
         async for part in reader:
             if part.name == "data":
                 meta = json.loads(await part.text())
-            elif part.name == "file" and part.filename:
+            elif part.name in ("file", "sound") and part.filename:
                 ext = Path(part.filename).suffix.lower()[:8] or ".bin"
                 tmp = MEMES_DIR / f"upload-{uuid.uuid4().hex}{ext}"
                 with open(tmp, "wb") as f:
                     while chunk := await part.read_chunk(1 << 16):
                         f.write(chunk)
-                upload = (tmp, part.filename, ext)
+                if part.name == "file":
+                    upload = (tmp, part.filename, ext)
+                else:
+                    sound = (tmp, part.filename, ext)
         if meta is None:
             return web.json_response({"error": app.t("e_nodata")}, status=400)
         existing = app.store.get(meta.get("id")) if meta.get("id") else None
         m = dict(existing) if existing else {"id": uuid.uuid4().hex, "created": time.time(), "enabled": True}
-        for k in ("title", "phrases", "commands", "duration", "volume", "start", "end", "enabled"):
+        for k in ("title", "phrases", "commands", "duration", "volume", "start", "end", "enabled", "hotkey",
+                  "animation", "exitAnimation", "position", "posX", "posY", "soundVolume"):
             if k in meta:
                 m[k] = meta[k]
         m["ver"] = int(time.time() * 1000)
+        if sound or meta.get("removeSound"):
+            if m.get("sound"):
+                (MEMES_DIR / m["sound"]).unlink(missing_ok=True)
+            m["sound"] = None
+        if sound:
+            tmp, fname, ext = sound
+            m["sound"] = f"{m['id']}-{m['ver']}-sfx{ext}"
+            m["soundName"] = fname[:80]
+            os.replace(tmp, MEMES_DIR / m["sound"])
         if upload:
             tmp, fname, ext = upload
             if existing and existing.get("file"):
@@ -825,8 +1305,7 @@ def build_web(app: App):
             app.store.memes[app.store.memes.index(existing)] = m
         else:
             app.store.memes.append(m)
-        app.store.save()
-        app.broadcast_state()
+        app.memes_changed()
         return web.json_response({"ok": True, "id": m["id"]})
 
     @routes.patch("/api/memes/{id}")
@@ -836,19 +1315,18 @@ def build_web(app: App):
             body = await request.json()
             if "enabled" in body:
                 m["enabled"] = bool(body["enabled"])
-            app.store.save()
-            app.broadcast_state()
+            app.memes_changed()
         return web.json_response({"ok": bool(m)})
 
     @routes.delete("/api/memes/{id}")
     async def delete_meme(request):
         m = app.store.get(request.match_info["id"])
         if m:
-            if m.get("file"):
-                (MEMES_DIR / m["file"]).unlink(missing_ok=True)
+            for k in ("file", "sound"):
+                if m.get(k):
+                    (MEMES_DIR / m[k]).unlink(missing_ok=True)
             app.store.memes.remove(m)
-            app.store.save()
-            app.broadcast_state()
+            app.memes_changed()
         return web.json_response({"ok": True})
 
     @routes.post("/api/memes/{id}/test")
@@ -858,31 +1336,52 @@ def build_web(app: App):
             app.trigger(m, source="test")
         return web.json_response({"ok": bool(m), "screens": len(app.screens)})
 
-    @routes.post("/api/kick")
-    async def kick_ctl(request):
+    @routes.post("/api/chat/{platform}")
+    async def chat_ctl(request):
+        platform = request.match_info["platform"]
+        if platform not in PLATFORMS:
+            raise web.HTTPNotFound()
         body = await request.json()
-        s = app.store.settings
+        s, client = app.store.settings, app.chats[platform]
         if body.get("connect"):
-            for k in ("kickChannel", "kickChatroom", "kickCustomKey"):
-                if k in body:
-                    s[k] = str(body[k]).strip()
-            s["kickChannel"] = re.sub(r"^(https?://)?(www\.)?kick\.com/", "", s["kickChannel"], flags=re.I) \
-                .split("/")[0].split("?")[0].lower()
-            if not s["kickChannel"]:
+            if platform == "kick":
+                for k in ("kickChatroom", "kickCustomKey"):
+                    if k in body:
+                        s[k] = str(body[k]).strip()
+                body["channel"] = re.sub(r"^(https?://)?(www\.)?kick\.com/", "", str(body.get("channel", "")).strip(),
+                                         flags=re.I).split("/")[0].split("?")[0].lower()
+            elif platform == "twitch":
+                body["channel"] = twitch_channel(str(body.get("channel", "")))
+            s[platform + "Channel"] = str(body.get("channel", "")).strip()
+            if not s[platform + "Channel"]:
                 return web.json_response({"error": app.t("e_nochannel")}, status=400)
-            s["kickAuto"] = True
-            app.kick.connect()
+            s[platform + "Auto"] = True
+            client.connect()
         else:
-            s["kickAuto"] = False
-            app.kick.disconnect()
+            s[platform + "Auto"] = False
+            client.disconnect()
         app.store.save()
         app.broadcast_state()
         return web.json_response({"ok": True})
 
-    @routes.post("/api/kick/test")
-    async def kick_test(request):
-        reason = app.kick.handle("test", (await request.json()).get("msg", ""), [{"type": "broadcaster"}], test=True)
+    @routes.post("/api/chat-test")
+    async def chat_test(request):
+        reason = app.on_chat("kick", "test", (await request.json()).get("msg", ""), {"mod"}, test=True)
         return web.json_response({"ok": reason is None, "reason": reason})
+
+    @routes.post("/api/stats/reset")
+    async def stats_reset(request):
+        app.stats.reset((await request.json()).get("scope", "session"))
+        app.broadcast_state()
+        return web.json_response({"ok": True})
+
+    @routes.post("/api/open")
+    async def open_link(request):
+        """Opens a release page in the real web browser (links can't leave the app window)."""
+        url = str((await request.json()).get("url", ""))
+        if url.startswith(f"https://github.com/{REPO}/"):
+            webbrowser.open(url)
+        return web.json_response({"ok": True})
 
     @routes.post("/api/import")
     async def import_browser_export(request):
@@ -917,8 +1416,7 @@ def build_web(app: App):
                 app.store.memes.remove(prev)
             app.store.memes.append(m)
             n += 1
-        app.store.save()
-        app.broadcast_state()
+        app.memes_changed()
         return web.json_response({"ok": True, "count": n})
 
     wa = web.Application(client_max_size=1024 ** 3)
@@ -956,8 +1454,11 @@ async def main(args, ready=None):
     print(bar)
     if app.store.settings.get("listenAuto") and app.store.settings.get("speechLang"):
         app.listener.start()
-    if app.store.settings.get("kickAuto") and app.store.settings.get("kickChannel"):
-        app.kick.connect()
+    for p, client in app.chats.items():
+        if app.store.settings.get(p + "Auto") and app.store.settings.get(p + "Channel"):
+            client.connect()
+    app.hotkeys.apply()
+    asyncio.ensure_future(app.check_updates())
     if args.browser:
         webbrowser.open(f"http://localhost:{PORT}")
     await asyncio.Event().wait()
@@ -993,6 +1494,7 @@ def run_window(args):
     app = ready.get("app")
     if app is not None:
         app.listener.stop()
+        app.hotkeys.stop()
 
 
 def selftest():
@@ -1016,6 +1518,11 @@ def selftest():
     for f in ("panel.html", "screen.html", "fonts.css", "icon.svg"):
         assert (RES_DIR / "web" / f).exists(), f"missing web/{f}"
     assert norm("O KÜFÜRÜ duydum!") == "o kufuru duydum" and matches("bu arada o kufur duydum", "o kufuru duydum", 0.75)
+    assert parse_hotkey("Ctrl+Shift+1") == (0x6, 0x31) and parse_hotkey("F9") == (0, 0x78) and parse_hotkey("Ctrl+?") is None
+    assert youtube_target("https://www.youtube.com/@LofiGirl/streams") == ("channel", "@LofiGirl")
+    assert youtube_target("https://youtu.be/jfKfPfyJRdk") == ("video", "jfKfPfyJRdk")
+    assert twitch_channel("https://www.twitch.tv/SomeOne?x=1") == "someone"
+    print("chat & shortcuts ok")
     print("SELFTEST OK")
 
 
@@ -1036,6 +1543,7 @@ if __name__ == "__main__":
     p.add_argument("--no-browser", action="store_true", help="run only the server, with no window (testing)")
     p.add_argument("--browser", action="store_true", help="open the panel in your web browser instead of a window")
     p.add_argument("--selftest", action="store_true", help="load every component and exit")
+    p.add_argument("--chat-debug", action="store_true", help="print every chat message (testing)")
     p.add_argument("--version", action="version", version=f"{APP_NAME} {VERSION}")
     a = p.parse_args()
     if a.selftest:

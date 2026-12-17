@@ -34,3 +34,9 @@ To update, unzip the new version and copy your "data" folder into it.
 Yayın boyunca KickMemeScreen'i kapatma, küçültebilirsin.
 Memelerin ve ayarların programın yanındaki "data" klasöründe.
 Güncellerken yeni sürümü çıkar ve eski "data" klasörünü içine kopyala.
+
+----------------------------------------------------------------
+KickMemeScreen (c) 2026 Anilmert0606 - GPL-3.0 with additional terms.
+Keep the credit; modified versions need another name. See LICENSE and NOTICE.md.
+Telif (c) 2026 Anilmert0606 - Krediyi koru; değiştirilmiş sürümler başka isim kullanmalı.
+Official downloads / Resmi indirmeler: https://github.com/Anilmert0606/KickMemeScreen/releases
