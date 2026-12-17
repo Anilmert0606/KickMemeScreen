@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -2107,16 +2107,22 @@ QUIT_TEXT = {
 }
 
 
-def run_window(args):
+def start_server(args, ready):
+    """Runs the server in a background thread and waits until it is up (or found busy)."""
+    t = threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True)
+    ready["thread"] = t
+    t.start()
+    if not ready["event"].wait(30):
+        raise RuntimeError("server did not start")
+
+
+def run_window(args, ready):
     """Desktop mode: the server runs in the background and the panel opens in the
     program's own window (Windows' built-in WebView2), not in a web browser."""
 
     import webview
 
-    ready = {"event": threading.Event()}
-    threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True).start()
-    if not ready["event"].wait(30):
-        raise RuntimeError("server did not start")
+    start_server(args, ready)
     lang = "en"
     try:
         lang = json.loads(SETTINGS_FILE.read_text("utf-8"))["settings"].get("uiLang") or "en"
@@ -2189,11 +2195,24 @@ if __name__ == "__main__":
         selftest()
         sys.exit(0)
     if not a.no_browser and not a.browser:
+        ready = {"event": threading.Event()}
         try:
-            run_window(a)
+            run_window(a, ready)
             os._exit(0)
         except Exception as e:  # no WebView2 / GUI available: fall back to the web browser
+            import traceback
             print(f"Window could not open ({e!r}); using the web browser instead.")
+            traceback.print_exc()
+            t = ready.get("thread")
+            if t is not None and t.is_alive():
+                # the server is already running in the background: keep it, just show the panel in the browser
+                # (starting a second one would find the port busy and the program would quit under the open page)
+                webbrowser.open(f"http://localhost:{PORT}")
+                try:
+                    t.join()
+                except KeyboardInterrupt:
+                    pass
+                os._exit(0)
             a.browser = True
     try:
         asyncio.run(main(a))

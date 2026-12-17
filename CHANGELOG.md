@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.1
+- Fixed: when the app's own window could not open, the panel opened in the web browser and the app then closed by itself ("Reconnecting…"). Now the app keeps running, and the reason the window failed is written to the log.
+
 ## 1.4.0
 - **Stream preview and rehearsal mode.** The Live page shows what viewers see. Turn on rehearsal mode to try memes in the preview only: nothing goes on stream and nothing is counted in your stats.
 - **Add many memes at once.** Pick or drop several files. Each becomes a meme, with a trigger phrase made from its file name.
