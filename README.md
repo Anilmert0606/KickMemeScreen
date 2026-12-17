@@ -133,7 +133,7 @@ MIT © Anilmert0606
 
 **Yayında söyle, meme ekrana gelsin.** KickMemeScreen mikrofonunu dinler. Ayarladığın bir cümleyi söylediğinde, ona bağlı meme anında OBS'te çıkar. İzleyiciler de Kick sohbetine `!bruh` gibi komutlar yazarak meme gösterebilir.
 
-<img src="docs/examples.png" alt="Cümleyi söyle, meme ekrana gelsin" width="100%">
+<img src="docs/examples-tr.png" alt="Cümleyi söyle, meme ekrana gelsin" width="100%">
 
 <img src="docs/live-tr.png" alt="Türkçe arayüz" width="100%">
 

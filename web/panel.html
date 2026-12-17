@@ -773,7 +773,7 @@ function renderFeed() {
       h('div', { class: 'said', title: it.text || '' }, q, it.by ? h('small', {}, '@' + it.by) : ''),
       arrow.firstChild,
       h('div', { class: 'shows' }, th, h('b', {}, memeName(m))),
-      h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source }, t('src_' + it.source)), h('span', { class: 'time' }, it.time)));
+      h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source, lang: 'en' }, t('src_' + it.source)), h('span', { class: 'time' }, it.time)));
   }));
 }
 let lines = [], partial = '';
