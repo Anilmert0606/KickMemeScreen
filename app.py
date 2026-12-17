@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.4.3"
+VERSION = "1.4.4"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -2245,6 +2245,44 @@ def unblock_own_files():
         print(f"Unblocked {n} files downloaded from the internet.")
 
 
+def replace_older_instance(url):
+    """When another copy is already running and it is an older version (for example one left running
+    in the background before an update was unpacked over it), close it so this version takes over.
+    Returns True when the port is free again."""
+    if sys.platform != "win32":
+        return False
+    try:
+        with urlopen(f"{url}/api/state", timeout=5) as r:
+            other = json.load(r).get("version") or "0"
+    except Exception:
+        return False
+    if other == VERSION:
+        return False
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=15,
+                             creationflags=no_window).stdout
+        pids = {ln.split()[-1] for ln in out.splitlines()
+                if f"127.0.0.1:{PORT} " in ln and "LISTEN" in ln.upper() and ln.split()[-1].isdigit()}
+        for pid in pids - {str(os.getpid())}:
+            info = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True,
+                                  text=True, timeout=15, creationflags=no_window).stdout
+            if "kickmemescreen" in info.lower():         # only ever close KickMemeScreen itself
+                print(f"Closing an older KickMemeScreen ({other}, process {pid}) that was still running.")
+                subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True, timeout=15, creationflags=no_window)
+    except Exception as e:
+        print(f"Could not close the older copy: {e!r}")
+        return False
+    for _ in range(40):                                   # wait until the port is free
+        try:
+            with urlopen(f"{url}/api/state", timeout=1):
+                pass
+        except Exception:
+            return True
+        time.sleep(0.25)
+    return False
+
+
 def start_server(args, ready):
     """Runs the server in a background thread and waits until it is up (or found busy)."""
     t = threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True)
@@ -2340,6 +2378,13 @@ if __name__ == "__main__":
             print(f"Server could not start ({e!r})")
             os._exit(1)
         url = f"http://localhost:{PORT}"
+        if ready.get("busy") and replace_older_instance(url):
+            ready = {"event": threading.Event()}
+            try:
+                start_server(a, ready)
+            except Exception as e:
+                print(f"Server could not start ({e!r})")
+                os._exit(1)
         if ready.get("busy"):                           # already running: just show it
             try:
                 with urlopen(f"{url}/api/state", timeout=5) as r:

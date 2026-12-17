@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.4
+- Fixed: after unpacking an update over the app while an older copy was still running in the background (for example one that had fallen back to the web browser), the two versions got mixed: new memes didn't show in the list and memes couldn't be deleted until the app was restarted. Now the new version closes the older copy by itself and takes over.
+
 ## 1.4.3
 - Fixed: the app window didn't open ("Failed to resolve Python.Runtime.Loader.Initialize") when the zip was unpacked with Windows Explorer. Windows marks downloaded files as "from the internet" and refused to load the window's parts; the app now unblocks its own files.
 - **Hear the memes yourself.** The app plays meme sounds on your PC too, so you hear them while streaming (on by default; Settings → turn it off if viewers hear an echo).
