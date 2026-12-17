@@ -84,6 +84,14 @@ jobs:
           Get-Content dist\KickMemeScreen\data\kickmemescreen.log
           if ($p.ExitCode -ne 0) { throw "selftest failed ($($p.ExitCode))" }
 
+      - name: Mark the files as downloaded from the internet (like unzipping with Windows Explorer)
+        shell: pwsh
+        run: |
+          # Explorer gives every unzipped file a Zone.Identifier mark; the window must still open
+          # (not the .exe itself: Windows would first ask "run this file?", which the user answers once)
+          Get-ChildItem dist\KickMemeScreen -Recurse -File | Where-Object Name -ne "KickMemeScreen.exe" | ForEach-Object {
+            Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
+
       - name: Start-up test (opens its window, server answers)
         shell: pwsh
         run: |

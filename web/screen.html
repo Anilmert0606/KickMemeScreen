@@ -11,6 +11,15 @@
   #stage { position: fixed; inset: 0; pointer-events: none; }
   .meme { position: absolute; transform: translate(-50%, -50%); }
   .fx { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  /* "fill the screen" size mode */
+  .meme.full { left: 0 !important; top: 0 !important; transform: none; width: 100vw; height: 100vh; }
+  .meme.full .fx { position: relative; width: 100%; height: 100%; }
+  .meme.full img, .meme.full video { width: 100vw; height: 100vh; object-fit: contain; border-radius: 0; filter: none; position: relative; }
+  /* nothing is cut off: the empty sides show a blurred copy of the picture (or a dark backdrop for videos) */
+  .meme.full .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(40px) brightness(.55); transform: scale(1.15); }
+  .meme.full div.bg { background: #0b0c0f; filter: none; transform: none; }
+  .meme.full.cover img, .meme.full.cover video { object-fit: cover; }
+  .meme.full .by { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); }
   .meme img, .meme video { display: block; border-radius: 14px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
   .meme .by { font-weight: 700; font-size: 26px; color: #0b0c0f; background: #c6ff3d; padding: 6px 16px 7px;
     border-radius: 999px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); letter-spacing: -.01em; }
@@ -84,7 +93,8 @@ const stage = document.getElementById('stage');
 let view = { position: 'center', posX: 50, posY: 50, size: 50, kickShowUser: '1', animation: 'pop', exitAnimation: 'shrink', uiLang: null, queueMode: 'queue' };
 const tx = (k, name) => ((TXT[view.uiLang] || TXT.en)[k] || TXT.en[k]).replace('{name}', name || 'video').replace('{n}', name);
 // the preview inside the app stays silent unless you are rehearsing (OBS already plays the sound)
-const muted = () => PREVIEW && !view.rehearsal;
+// the app's preview is silent, unless the streamer wants to hear memes on this PC (hearLocal) or is rehearsing
+const muted = () => PREVIEW && !view.rehearsal && view.hearLocal === false;
 
 function placeFor(m) {
   // a meme can have its own position; otherwise the one from Settings
@@ -96,12 +106,32 @@ function placeFor(m) {
   if (pos === 'random') return [lo + Math.random() * (hi - lo), lo + Math.random() * (hi - lo)];
   return map[pos] || [50, 50];
 }
+const fillMode = (v) => v === true || v === 'fit' ? 'fit' : v === 'cover' ? 'cover' : '';
+function coverSpot(m) {
+  if (m.position === 'custom') return [m.posX ?? 50, m.posY ?? 50];
+  if (view.position === 'custom') return [view.posX ?? 50, view.posY ?? 50];
+  if (view.position === 'random') return [Math.random() * 100, Math.random() * 100];
+  const map = { tl: [0, 0], tc: [50, 0], tr: [100, 0], cl: [0, 50], center: [50, 50], cr: [100, 50], bl: [0, 100], bc: [50, 100], br: [100, 100] };
+  return map[view.position] || [50, 50];
+}
 function makeBox(media, m, by) {
   const box = document.createElement('div'), fx = document.createElement('div');
   box.className = 'meme';
   fx.className = 'fx in-' + (m.animation || view.animation || 'pop');
-  media.style.maxWidth = view.size + 'vw';
-  media.style.maxHeight = view.size + 'vh';
+  // fill the screen: "fit" shows all of it with blurred sides, "cover" covers the whole screen and crops
+  // (its position then picks which part stays visible)
+  const mode = fillMode(m.fill) || fillMode(view.fill), full = !!mode;
+  if (mode === 'cover') {
+    box.classList.add('full', 'cover');
+    const [px, py] = coverSpot(m);
+    media.style.objectPosition = px + '% ' + py + '%';
+  } else if (full) {
+    box.classList.add('full');
+    const bg = media.tagName === 'IMG' ? document.createElement('img') : document.createElement('div');
+    bg.className = 'bg'; if (bg.tagName === 'IMG') { bg.src = media.src; bg.alt = ''; }
+    fx.append(bg);
+  }
+  else { media.style.maxWidth = view.size + 'vw'; media.style.maxHeight = view.size + 'vh'; }
   fx.append(media);
   if (by && view.kickShowUser === '1') {
     const tag = document.createElement('div'); tag.className = 'by'; tag.textContent = '@' + by; fx.append(tag);
@@ -110,6 +140,7 @@ function makeBox(media, m, by) {
   const [x, y] = placeFor(m);
   // keep the whole meme on screen, also when it was dragged close to an edge
   const fit = () => {
+    if (full) return;
     const W = innerWidth, H = innerHeight, w = box.offsetWidth, h = box.offsetHeight;
     box.style.left = Math.min(Math.max(x / 100 * W, Math.min(w / 2, W / 2)), Math.max(W - w / 2, W / 2)) + 'px';
     box.style.top = Math.min(Math.max(y / 100 * H, Math.min(h / 2, H / 2)), Math.max(H - h / 2, H / 2)) + 'px';

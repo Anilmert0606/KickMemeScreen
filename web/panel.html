@@ -73,6 +73,7 @@ main { min-width: 0; padding: 22px 32px 60px; }
 .hint { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
 .row { display: flex; gap: 12px; } .row > * { flex: 1; min-width: 0; }
 
+.secret { -webkit-text-security: disc; }
 input[type=text], input[type=password], input[type=number], textarea, select {
   width: 100%; background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
 input:focus, textarea:focus, select:focus { border-color: var(--volt); box-shadow: 0 0 0 3px rgba(198,255,61,.12); }
@@ -430,7 +431,7 @@ details.manual > summary + * { margin-top: 14px; }
         <div>
           <div class="card">
             <div class="kv" style="margin-bottom:10px"><span class="label" data-i="pv_title">Stream preview</span><span class="label" id="pvState"></span></div>
-            <div class="preview" id="pvBox"><iframe id="pvFrame" title="preview" tabindex="-1"></iframe><span class="lbl" data-i="pv_lbl">WHAT VIEWERS SEE</span></div>
+            <div class="preview" id="pvBox"><iframe id="pvFrame" title="preview" tabindex="-1" allow="autoplay"></iframe><span class="lbl" data-i="pv_lbl">WHAT VIEWERS SEE</span></div>
             <div class="reh-row"><label class="switch"><input type="checkbox" id="rehSw"><span></span></label>
               <div class="hint"><b data-i="reh">Rehearsal mode</b> · <span data-i="reh_hint">Try your memes here without them showing on stream.</span></div></div>
           </div>
@@ -534,8 +535,11 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="row" style="margin-top:12px; align-items:center">
               <div style="flex:none"><div class="posmini" id="posgrid"></div></div>
               <div><button class="btn sm" id="posRandom" data-i="random">Random spot</button></div>
-              <div style="flex:2"><div class="kv"><span class="label" data-i="size">Size</span><output id="oSize"></output></div><input type="range" id="sSize" min="10" max="100" step="5"></div>
+              <div style="flex:2" id="sizeBox"><div class="kv"><span class="label" data-i="size">Size</span><output id="oSize"></output></div><input type="range" id="sSize" min="10" max="100" step="5"></div>
             </div>
+            <div class="field"><span class="label" data-i="size_mode">Size mode</span>
+              <div class="seg" id="segFill"><button data-v="" data-i="size_normal">Normal</button><button data-v="fit" data-i="size_fit">Fill, blurred sides</button><button data-v="cover" data-i="size_cover">Fill, crop</button></div>
+              <div class="hint" data-i="size_fill_hint"></div></div>
           </div>
           <div>
             <div class="field" style="margin-top:0"><span class="label" data-i="anim">Entrance</span><div class="anims" id="anims"></div></div>
@@ -543,6 +547,9 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="field"><span class="label" data-i="queue">When memes come at the same time</span>
               <div class="seg" id="segQueue"><button data-v="queue" data-i="queue_on">One after another</button><button data-v="together" data-i="queue_off">All at once</button></div>
               <div class="hint" data-i="queue_hint">One after another: the next meme waits until the current one is gone.</div></div>
+            <div class="field"><span class="label" data-i="hear">Hear meme sounds on this PC</span>
+              <div class="seg" id="segHear"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
+              <div class="hint" data-i="hear_hint">The app plays the sounds for you too. If viewers hear a meme sound twice (an echo), turn this off.</div></div>
           </div>
         </div>
       </div>
@@ -598,7 +605,7 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="step"><div data-ih="obs_auto_1">In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</div></div>
             <div class="step"><div><span data-ih="obs_auto_2">If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.</span>
               <div class="row" style="margin-top:10px">
-                <div class="field" style="margin:0; flex:3"><span class="label" data-i="obs_pw">Server password</span><div class="pw"><input type="password" id="obsPw" autocomplete="off" data-iph="obs_pw_ph"><button class="btn sm" id="obsPwShow" type="button" aria-label="show">👁</button></div></div>
+                <div class="field" style="margin:0; flex:3"><span class="label" data-i="obs_pw">Server password</span><div class="pw"><input type="text" class="secret" id="obsPw" autocomplete="off" autocapitalize="off" spellcheck="false" data-iph="obs_pw_ph"><button class="btn sm" id="obsPwShow" type="button" aria-label="show">👁</button></div></div>
                 <div class="field" style="margin:0; flex:1"><span class="label" data-i="obs_port">Port</span><input type="text" id="obsPort" class="mono" inputmode="numeric"></div>
               </div></div></div>
             <div class="step"><div><button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button></div></div>
@@ -687,6 +694,8 @@ details.manual > summary + * { margin-top: 14px; }
       <div class="field"><span class="label" data-i="position">Position</span>
         <div class="seg" id="segOwnPos"><button data-v="" data-i="def_settings">As in Settings</button><button data-v="custom" data-i="own_pos">Own spot</button></div>
         <div class="stagebox" id="ownStage" style="margin-top:10px"></div></div>
+      <div class="field"><span class="label" data-i="size_mode">Size mode</span>
+        <div class="seg" id="segOwnFill"><button data-v="" data-i="def_settings">As in Settings</button><button data-v="fit" data-i="size_fit">Fill, blurred sides</button><button data-v="cover" data-i="size_cover">Fill, crop</button></div></div>
     </details>
   </div>
   <footer><button class="btn ghost" id="dCancel" data-i="cancel">Cancel</button><button class="btn" id="dTest" data-i="save_test">Save & test</button><button class="btn primary" id="dSave" data-i="save">Save</button></footer>
@@ -995,6 +1004,14 @@ const I18N = {
     win_failed: "<b>The app window couldn't open</b> ({err}). The panel works here in the browser. Keep this tab open while you stream.",
     win_open_title: "KickMemeScreen is open in its own window",
     win_open_sub: "Everything is ready. You can close this browser tab.",
+    hear: "Hear meme sounds on this PC",
+    hear_hint: "The app plays meme sounds for you too, so you hear them while you stream. If viewers hear a sound twice (an echo), turn this off.",
+    size_mode: "Size mode",
+    size_normal: "Normal",
+    size_fill_hint: "Fill, blurred sides: the whole meme is shown as big as possible; if it isn't the shape of your screen, the sides show a blurred copy. Fill, crop: the meme covers the whole screen and the edges are cut; drag it to choose which part stays visible.",
+    size_fit: "Fill, blurred sides",
+    size_cover: "Fill, crop",
+    drag_tip_cover: "Drag to choose which part stays visible",
   },
   tr: {
     nav_live: "Canlı",
@@ -1280,6 +1297,14 @@ const I18N = {
     win_failed: "<b>Programın penceresi açılamadı</b> ({err}). Panel burada, tarayıcıda çalışıyor. Yayın boyunca bu sekmeyi açık tut.",
     win_open_title: "KickMemeScreen kendi penceresinde açıldı",
     win_open_sub: "Her şey hazır. Bu tarayıcı sekmesini kapatabilirsin.",
+    hear: "Meme seslerini bu bilgisayarda ben de duyayım",
+    hear_hint: "Program meme seslerini sana da çalar, yayın yaparken duyarsın. İzleyiciler bir sesi iki kez (yankılı) duyuyorsa bunu kapat.",
+    size_mode: "Boyut modu",
+    size_normal: "Normal",
+    size_fill_hint: "Doldur, kenarlar bulanık: memenin tamamı olabildiğince büyük gösterilir; ekranla aynı oranda değilse kenarlarda bulanık hâli görünür. Doldur, kırp: meme ekranı tamamen kaplar, taşan kenarları kesilir; hangi kısmın görüneceğini sürükleyerek seçersin.",
+    size_fit: "Doldur, kenarlar bulanık",
+    size_cover: "Doldur, kırp",
+    drag_tip_cover: "Hangi kısmı görünsün, sürükleyerek seç",
   },
   es: {
     nav_live: "En vivo",
@@ -1565,6 +1590,14 @@ const I18N = {
     win_failed: "<b>No se pudo abrir la ventana de la app</b> ({err}). El panel funciona aquí en el navegador. Deja esta pestaña abierta durante el directo.",
     win_open_title: "KickMemeScreen está abierto en su propia ventana",
     win_open_sub: "Todo listo. Puedes cerrar esta pestaña del navegador.",
+    hear: "Escuchar los sonidos de los memes en este PC",
+    hear_hint: "La app también te reproduce los sonidos, así los oyes mientras transmites. Si los espectadores oyen un sonido dos veces (eco), desactívalo.",
+    size_mode: "Modo de tamaño",
+    size_normal: "Normal",
+    size_fill_hint: "Llenar, lados borrosos: el meme se ve entero y lo más grande posible; si no tiene la forma de tu pantalla, los lados muestran una copia borrosa. Llenar, recortar: el meme cubre toda la pantalla y se recortan los bordes; arrástralo para elegir qué parte se ve.",
+    size_fit: "Llenar, lados borrosos",
+    size_cover: "Llenar, recortar",
+    drag_tip_cover: "Arrastra para elegir qué parte se ve",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1850,6 +1883,14 @@ const I18N = {
     win_failed: "<b>A janela do app não abriu</b> ({err}). O painel funciona aqui no navegador. Deixe esta aba aberta durante a live.",
     win_open_title: "O KickMemeScreen está aberto na própria janela",
     win_open_sub: "Tudo pronto. Pode fechar esta aba do navegador.",
+    hear: "Ouvir os sons dos memes neste PC",
+    hear_hint: "O app também toca os sons para você, assim você ouve durante a live. Se os espectadores ouvirem um som duas vezes (eco), desative.",
+    size_mode: "Modo de tamanho",
+    size_normal: "Normal",
+    size_fill_hint: "Preencher, laterais desfocadas: o meme aparece inteiro e o maior possível; se não tiver o formato da tela, as laterais mostram uma cópia desfocada. Preencher, cortar: o meme cobre a tela toda e as bordas são cortadas; arraste para escolher qual parte aparece.",
+    size_fit: "Preencher, laterais desfocadas",
+    size_cover: "Preencher, cortar",
+    drag_tip_cover: "Arraste para escolher qual parte aparece",
   },
 };
 let LANG = 'en';
@@ -1973,6 +2014,10 @@ function render() {
   renderLook(s);
   seg('segUpdate', String(s.updateCheck !== false), v => setSetting({ updateCheck: v === 'true' }));
   seg('segQueue', s.queueMode || 'queue', v => setSetting({ queueMode: v }));
+  const fm = fillMode(s.fill);
+  seg('segFill', fm, v => setSetting({ fill: v || false }));
+  $('sizeBox').style.opacity = fm ? .4 : 1; $('posgrid').style.opacity = fm === 'fit' ? .4 : 1;
+  seg('segHear', String(s.hearLocal !== false), v => setSetting({ hearLocal: v === 'true' }));
   const reh = !!s.rehearsal;
   $('rehSw').checked = reh; $('pillReh').style.display = reh ? '' : 'none'; $('rehBar').classList.toggle('show', reh);
   $('pvBox').classList.toggle('reh', reh); $('pvState').textContent = reh ? t('reh_on') : '';
@@ -2009,7 +2054,9 @@ function makeStage(el, opts) {
   const move = (e) => {
     const r = el.getBoundingClientRect();
     let x = Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), y = Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100));
-    x = Math.min(Math.max(x, (st.w || 0) / 2), 100 - (st.w || 0) / 2); y = Math.min(Math.max(y, (st.h || 0) / 2), 100 - (st.h || 0) / 2);
+    // in "fill, crop" mode the spot picks which part of the meme stays visible: any spot is fine
+    const cw = st.mode === 'cover' ? 0 : (st.w || 0), ch = st.mode === 'cover' ? 0 : (st.h || 0);
+    x = Math.min(Math.max(x, cw / 2), 100 - cw / 2); y = Math.min(Math.max(y, ch / 2), 100 - ch / 2);
     const snapX = Math.abs(x - 50) < 2.5, snapY = Math.abs(y - 50) < 3;
     if (snapX) x = 50; if (snapY) y = 50;
     el.querySelector('.guide.v').classList.toggle('show', snapX); el.querySelector('.guide.h').classList.toggle('show', snapY);
@@ -2023,6 +2070,12 @@ function makeStage(el, opts) {
   };
   return st;
 }
+const fillMode = (v) => v === true || v === 'fit' ? 'fit' : v === 'cover' ? 'cover' : '';
+function coverSpotOf(c) {
+  if (c.pos === 'custom') return [c.x ?? 50, c.y ?? 50];
+  const map = { tl: [0, 0], tc: [50, 0], tr: [100, 0], cl: [0, 50], center: [50, 50], cr: [100, 50], bl: [0, 100], bc: [50, 100], br: [100, 100] };
+  return map[c.pos] || [50, 50];
+}
 function drawStage(st) {
   if (!st || !S) return;
   const size = parseFloat($('sSize').value) || S.settings.size, c = st.cur || st.get();
@@ -2031,18 +2084,23 @@ function drawStage(st) {
   const ar = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 16 / 9;
   // fit inside size% of the width and size% of the height, like the overlay
   let w = size, hh = size * (16 / 9) / ar; if (hh > size) { hh = size; w = size * ar / (16 / 9); }
+  const full = st.fill ? st.fill() : ''; st.mode = full;
+  if (full) { w = 100; hh = 100; }
+  img.style.objectFit = full === 'cover' ? 'cover' : '';
+  img.style.objectPosition = full === 'cover' ? coverSpotOf(c).map(v => v + '%').join(' ') : '';
   st.w = w; st.h = hh;
-  let [x, y] = placeOf(c.pos, c.x, c.y, size);
+  let [x, y] = full ? [50, 50] : placeOf(c.pos, c.x, c.y, size);
   x = Math.min(Math.max(x, w / 2), 100 - w / 2); y = Math.min(Math.max(y, hh / 2), 100 - hh / 2);   // stays on screen
   Object.assign(st.thing.style, { left: x + '%', top: y + '%', width: w + '%', height: hh + '%' });
   img.onload = () => drawStage(st);
-  st.el.querySelector('.coords').textContent = c.pos === 'custom' ? `x ${Math.round(x)}% · y ${Math.round(y)}%` : '';
-  st.el.querySelector('.tip').textContent = st.disabled ? '' : t('drag_tip');
+  const [cx, cy] = full === 'cover' ? coverSpotOf(c) : [x, y];
+  st.el.querySelector('.coords').textContent = c.pos === 'custom' ? `x ${Math.round(cx)}% · y ${Math.round(cy)}%` : '';
+  st.el.querySelector('.tip').textContent = st.disabled || full === 'fit' ? '' : t(full === 'cover' ? 'drag_tip_cover' : 'drag_tip');
   st.el.style.opacity = st.disabled ? .45 : 1;
 }
 const sampleSrc = () => { const m = S.memes.find(x => x.type === 'image' && x.src); return m ? m.src : '/static/icon.svg'; };
 const mainStage = makeStage($('stage'), {
-  get: () => ({ pos: S.settings.position, x: S.settings.posX, y: S.settings.posY }), src: sampleSrc,
+  get: () => ({ pos: S.settings.position, x: S.settings.posX, y: S.settings.posY }), src: sampleSrc, fill: () => fillMode(S.settings.fill),
   onSet: (c) => { mainStage.cur = null; S.settings.position = 'custom'; S.settings.posX = c.x; S.settings.posY = c.y; setSetting({ position: 'custom', posX: c.x, posY: c.y }); },
 });
 function renderLook(s) {
@@ -2167,7 +2225,7 @@ $('updateNotes').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if 
 
 /* ---------- OBS one-click ---------- */
 $('obsPw').oninput = () => $('obsPw').dataset.touched = '1';
-$('obsPwShow').onclick = () => { $('obsPw').type = $('obsPw').type === 'password' ? 'text' : 'password'; };
+$('obsPwShow').onclick = () => $('obsPw').classList.toggle('secret');
 document.querySelectorAll('.obsAuto').forEach(b => b.onclick = async () => {
   const body = { port: parseInt($('obsPort').value, 10) || 4455 };
   if ($('obsPw').dataset.touched || currentView === 'obs') body.password = $('obsPw').value.trim();
@@ -2370,8 +2428,8 @@ function openEditor(m = null) {
   hotkey = m?.hotkey || ''; $('fHotkey').value = hotkey; $('fHotkey').classList.remove('rec');
   $('hkHint').textContent = S.hotkeys ? t('hk_hint') : t('hk_win_only');
   fillAnimSelect($('fAnim'), ANIMS, 'an_', m?.animation || ''); fillAnimSelect($('fAnimOut'), EXITS, 'ex_', m?.exitAnimation || '');
-  ownLook = { pos: m?.position === 'custom' ? 'custom' : '', x: m?.posX ?? 50, y: m?.posY ?? 50 }; ownStage.cur = null;
-  $('ownLook').open = !!(m?.animation || m?.exitAnimation || m?.position === 'custom');
+  ownLook = { pos: m?.position === 'custom' ? 'custom' : '', x: m?.posX ?? 50, y: m?.posY ?? 50, fill: fillMode(m?.fill) }; ownStage.cur = null;
+  $('ownLook').open = !!(m?.animation || m?.exitAnimation || m?.position === 'custom' || m?.fill);
   updRanges(); setPreview(m?.src || '', m?.type || 'image'); drawSfx(); drawOwnLook();
   $('drawer').classList.add('open'); $('scrim').classList.add('open');
   setTimeout(() => (m ? $('fTitle') : $('drop')).focus(), 50);
@@ -2437,13 +2495,15 @@ function fillAnimSelect(sel, list, label, cur) {
   sel.replaceChildren(h('option', { value: '' }, t('def_anim')), ...list.map(a => h('option', { value: a }, t(label + a)))); sel.value = cur;
 }
 const ownStage = makeStage($('ownStage'), {
+  fill: () => fillMode(ownLook.fill) || fillMode(S.settings.fill),
   get: () => ownLook.pos === 'custom' ? { pos: 'custom', x: ownLook.x, y: ownLook.y } : { pos: S.settings.position === 'random' ? 'center' : S.settings.position, x: S.settings.posX, y: S.settings.posY },
   src: () => (pickedFile && !pickedFile.type.startsWith('video') ? previewUrl : '') || (editing && editing.type !== 'video' ? editing.src : '') || ($('fUrl').value.trim() && !/\.(mp4|webm|mov|m4v)/i.test($('fUrl').value) ? $('fUrl').value.trim() : '') || '/static/icon.svg',
-  onSet: (c) => { ownStage.cur = null; ownLook = { pos: 'custom', x: c.x, y: c.y }; drawOwnLook(); },
+  onSet: (c) => { ownStage.cur = null; ownLook = { pos: 'custom', x: c.x, y: c.y, fill: ownLook.fill }; drawOwnLook(); },
 });
 function drawOwnLook() {
   seg('segOwnPos', ownLook.pos, v => { ownLook.pos = v; ownStage.cur = null; drawOwnLook(); });
-  const parts = [$('fAnim').value && t('an_' + $('fAnim').value), $('fAnimOut').value && t('ex_' + $('fAnimOut').value), ownLook.pos && t('own_pos')].filter(Boolean);
+  seg('segOwnFill', ownLook.fill || '', v => { ownLook.fill = v; drawOwnLook(); });
+  const parts = [$('fAnim').value && t('an_' + $('fAnim').value), $('fAnimOut').value && t('ex_' + $('fAnimOut').value), ownLook.pos && t('own_pos'), ownLook.fill && t('size_' + ownLook.fill)].filter(Boolean);
   $('ownLookSum').textContent = parts.join(' · ');
   drawStage(ownStage);
 }
@@ -2482,7 +2542,7 @@ async function saveMeme(andTest) {
   const data = { id: editing?.id, title: $('fTitle').value.trim(), phrases, commands: cmds, duration: parseFloat($('fDur').value) || 0,
     volume: parseInt($('fVol').value, 10), start, end, url: pickedFile ? '' : (url !== (editing?.src || '') ? url : ''),
     hotkey, soundVolume: parseInt($('fSVol').value, 10), removeSound: removeSound && !soundFile,
-    animation: $('fAnim').value, exitAnimation: $('fAnimOut').value, position: ownLook.pos, posX: ownLook.x, posY: ownLook.y };
+    animation: $('fAnim').value, exitAnimation: $('fAnimOut').value, position: ownLook.pos, posX: ownLook.x, posY: ownLook.y, fill: ownLook.fill || '' };
   const fd = new FormData(); fd.append('data', JSON.stringify(data)); if (pickedFile) fd.append('file', pickedFile); if (soundFile) fd.append('sound', soundFile);
   for (const b of ['dSave', 'dTest']) $(b).disabled = true;
   try {

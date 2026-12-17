@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.4.2"
+VERSION = "1.4.3"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -110,10 +110,12 @@ DEFAULTS = {
     "obsPort": 4455,
     "obsPassword": "",
     "obsScene": "",              # the scene "Add to OBS automatically" last added the screen to
+    "fill": False,               # False, "fit" (whole meme, blurred sides) or "cover" (fills and crops)
+    "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
 }
-VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal")
+VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal", "hearLocal", "fill")
 PLATFORMS = ("kick", "twitch", "youtube")
 
 # ---------------------------------------------------------------- messages
@@ -157,7 +159,7 @@ MSG = {
         "upd_e": "Update failed: {err}. Nothing was changed.", "log_upd_start": "Updating to {v}…",
         'obs_e_conn': "Can't reach OBS. Open OBS, go to Tools → WebSocket Server Settings and tick “Enable WebSocket server” (port {port}).",
         "obs_e_pw": "OBS asks for a password. Copy it from Tools → WebSocket Server Settings → Show Connect Info.",
-        "obs_e_badpw": "Wrong OBS password. Copy it again from Tools → WebSocket Server Settings → Show Connect Info.",
+        "obs_e_badpw": "OBS said the password is wrong. In OBS: Tools → WebSocket Server Settings → Show Connect Info → copy the password, paste it here. If you changed the password there, click Apply in OBS first.",
         "obs_e_req": "OBS said no: {err}", "obs_e_old": "This OBS is too old. Update to OBS 28 or newer.",
         "log_obs_added": "OBS: added the meme screen to the scene “{scene}”",
         "log_obs_updated": "OBS: the meme screen in “{scene}” is set up", 'pack_bad': "This isn't a KickMemeScreen meme pack.",
@@ -203,7 +205,7 @@ MSG = {
         "upd_e": "Güncelleme başarısız: {err}. Hiçbir şey değişmedi.", "log_upd_start": "{v} sürümüne güncelleniyor…",
         'obs_e_conn': "OBS'e ulaşılamıyor. OBS'i aç, Araçlar → WebSocket Sunucu Ayarları'ndan “WebSocket sunucusunu etkinleştir”i işaretle (port {port}).",
         'obs_e_pw': "OBS şifre istiyor. Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster'den kopyala.",
-        'obs_e_badpw': "OBS şifresi yanlış. Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster'den tekrar kopyala.",
+        'obs_e_badpw': "OBS şifrenin yanlış olduğunu söyledi. OBS'te: Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster → şifreyi kopyala, buraya yapıştır. Şifreyi orada değiştirdiysen önce OBS'te Uygula'ya bas.",
         "obs_e_req": "OBS kabul etmedi: {err}", "obs_e_old": "Bu OBS çok eski. OBS 28 veya daha yenisine güncelle.",
         "log_obs_added": "OBS: meme ekranı “{scene}” sahnesine eklendi",
         "log_obs_updated": "OBS: “{scene}” sahnesindeki meme ekranı ayarlandı",
@@ -247,7 +249,7 @@ MSG = {
         "upd_e": "La actualización falló: {err}. No se cambió nada.", "log_upd_start": "Actualizando a {v}…",
         "obs_e_conn": "No se puede conectar con OBS. Abre OBS, ve a Herramientas → Configuración del servidor WebSocket y marca “Habilitar servidor WebSocket” (puerto {port}).",
         "obs_e_pw": "OBS pide una contraseña. Cópiala de Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión.",
-        "obs_e_badpw": "Contraseña de OBS incorrecta. Cópiala otra vez de Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión.",
+        "obs_e_badpw": "OBS dice que la contraseña es incorrecta. En OBS: Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión → copia la contraseña y pégala aquí. Si la cambiaste ahí, primero pulsa Aplicar en OBS.",
         "obs_e_req": "OBS lo rechazó: {err}", "obs_e_old": "Este OBS es demasiado antiguo. Actualiza a OBS 28 o posterior.",
         "log_obs_added": "OBS: se añadió la pantalla de memes a la escena “{scene}”",
         "log_obs_updated": "OBS: la pantalla de memes en “{scene}” está lista",
@@ -291,7 +293,7 @@ MSG = {
         "upd_e": "A atualização falhou: {err}. Nada foi alterado.", "log_upd_start": "Atualizando para {v}…",
         "obs_e_conn": "Não foi possível conectar ao OBS. Abra o OBS, vá em Ferramentas → Configurações do servidor WebSocket e marque “Ativar servidor WebSocket” (porta {port}).",
         "obs_e_pw": "O OBS pede uma senha. Copie em Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
-        "obs_e_badpw": "Senha do OBS errada. Copie de novo em Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
+        "obs_e_badpw": "O OBS disse que a senha está errada. No OBS: Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão → copie a senha e cole aqui. Se você mudou a senha lá, clique primeiro em Aplicar no OBS.",
         "obs_e_req": "O OBS recusou: {err}", "obs_e_old": "Este OBS é antigo demais. Atualize para o OBS 28 ou mais novo.",
         "log_obs_added": "OBS: a tela de memes foi adicionada à cena “{scene}”",
         "log_obs_updated": "OBS: a tela de memes na cena “{scene}” está pronta",
@@ -355,7 +357,7 @@ class Store:
     def public(m):
         src = m.get("url") or (f"/memes/{m['file']}" if m.get("file") else "")
         keys = ("id", "title", "phrases", "commands", "type", "duration", "volume", "start", "end", "name", "ver", "enabled",
-                "hotkey", "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName")
+                "hotkey", "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "fill")
         return {k: m.get(k) for k in keys} | {"src": src, "enabled": m.get("enabled", True),
                                               "soundSrc": f"/memes/{m['sound']}" if m.get("sound") else ""}
 
@@ -1091,7 +1093,7 @@ PACK_EXT = ".kmspack"
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif", ".apng")
 AUDIO_EXT = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba")
 PACK_KEYS = ("title", "phrases", "commands", "duration", "volume", "start", "end", "hotkey", "animation",
-             "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "name", "url")
+             "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "name", "url", "fill")
 
 
 class PackError(Exception):
@@ -1126,6 +1128,8 @@ def clean_pack_meme(e):
             m[k] = e[k]
     if e.get("position") == "custom":
         m["position"] = "custom"
+    if e.get("fill") in (True, "fit", "cover"):
+        m["fill"] = e["fill"]
     if isinstance(e.get("hotkey"), str) and parse_hotkey(e["hotkey"]):
         m["hotkey"] = e["hotkey"]
     if isinstance(e.get("soundName"), str):
@@ -1264,7 +1268,7 @@ class ObsError(Exception):
         self.key, self.kw = key, kw
 
 
-async def obs_add_source(port, password, url):
+async def obs_add_source(port, password, url, hear_local=True):
     """Adds the meme screen to the current OBS scene as a Browser Source with the canvas
     size, on top of everything, or fixes it up if it is already there."""
     async with ClientSession(timeout=ClientTimeout(total=20)) as http:
@@ -1318,15 +1322,20 @@ async def obs_add_source(port, password, url):
             sc = need(await req("GetCurrentProgramScene"))
             scene = sc.get("sceneName") or sc.get("currentProgramSceneName")
             settings = {"url": url, "width": w, "height": h, "is_local_file": False, "reroute_audio": True}
+
+            async def set_monitor():
+                # the app plays the sounds for the streamer itself (hearLocal); otherwise OBS's monitoring does it
+                mode = "NONE" if hear_local else "MONITOR_AND_OUTPUT"
+                await req("SetInputAudioMonitorType", inputName=OBS_SOURCE, monitorType="OBS_MONITORING_TYPE_" + mode)
             ok, code, d, why = await req("CreateInput", sceneName=scene, inputName=OBS_SOURCE, inputKind="browser_source",
                                          inputSettings=settings, sceneItemEnabled=True)
             if ok:
                 created, item = True, d.get("sceneItemId")
-                # video memes go through the OBS mixer; keep hearing them on your headphones too
-                await req("SetInputAudioMonitorType", inputName=OBS_SOURCE, monitorType="OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT")
+                await set_monitor()
             elif code == 601:      # a source with this name already exists: point it at the screen again
                 created = False
                 need(await req("SetInputSettings", inputName=OBS_SOURCE, inputSettings=settings, overlay=True))
+                await set_monitor()
                 ok, _, d, _ = await req("GetSceneItemId", sceneName=scene, sourceName=OBS_SOURCE)
                 if ok:
                     item = d.get("sceneItemId")
@@ -1824,9 +1833,11 @@ def build_web(app: App):
         existing = app.store.get(meta.get("id")) if meta.get("id") else None
         m = dict(existing) if existing else {"id": uuid.uuid4().hex, "created": time.time(), "enabled": True}
         for k in ("title", "phrases", "commands", "duration", "volume", "start", "end", "enabled", "hotkey",
-                  "animation", "exitAnimation", "position", "posX", "posY", "soundVolume"):
+                  "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "fill"):
             if k in meta:
                 m[k] = meta[k]
+        if m.get("fill") not in (True, "fit", "cover"):
+            m.pop("fill", None)
         m["ver"] = int(time.time() * 1000)
         if sound or meta.get("removeSound"):
             if m.get("sound"):
@@ -1963,7 +1974,7 @@ def build_web(app: App):
             s["obsPassword"] = str(body["password"])
         app.store.save()
         try:
-            r = await obs_add_source(s["obsPort"], s["obsPassword"], f"http://localhost:{PORT}/screen")
+            r = await obs_add_source(s["obsPort"], s["obsPassword"], f"http://localhost:{PORT}/screen", s.get("hearLocal", True))
         except ObsError as e:
             return web.json_response({"error": app.t(e.key, **e.kw), "code": e.key}, status=400)
         except Exception as e:
@@ -2214,6 +2225,26 @@ def install_webview2():
             pass
 
 
+def unblock_own_files():
+    """A zip downloaded from the internet and unpacked with Windows Explorer marks every file inside
+    as "from the internet" (a Zone.Identifier stream). .NET then refuses to load the window's DLLs
+    ("Failed to resolve Python.Runtime.Loader.Initialize"). Remove that mark from the program's own
+    DLLs, like Properties → Unblock does."""
+    if not (FROZEN and sys.platform == "win32"):
+        return
+    n = 0
+    for root, _, files in os.walk(RES_DIR):
+        for f in files:
+            if f.lower().endswith(".dll"):
+                try:
+                    os.remove(os.path.join(root, f) + ":Zone.Identifier")
+                    n += 1
+                except OSError:
+                    pass
+    if n:
+        print(f"Unblocked {n} files downloaded from the internet.")
+
+
 def start_server(args, ready):
     """Runs the server in a background thread and waits until it is up (or found busy)."""
     t = threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True)
@@ -2227,6 +2258,9 @@ def run_window(args, ready):
     """Desktop mode: the panel opens in the program's own window (Windows' WebView2), not in
     a web browser. The server is already running in the background (start_server)."""
 
+    unblock_own_files()
+    # meme sounds in the app's preview play without a click first
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--autoplay-policy=no-user-gesture-required"
     import webview
 
     if os.environ.get("KMS_WINDOW_FAIL"):               # build tests: act as if the window can't open

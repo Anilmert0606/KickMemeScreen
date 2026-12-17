@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3
+- Fixed: the app window didn't open ("Failed to resolve Python.Runtime.Loader.Initialize") when the zip was unpacked with Windows Explorer. Windows marks downloaded files as "from the internet" and refused to load the window's parts; the app now unblocks its own files.
+- **Hear the memes yourself.** The app plays meme sounds on your PC too, so you hear them while streaming (on by default; Settings → turn it off if viewers hear an echo).
+- **Fill the screen.** Two new size modes, for all memes (Settings) or only some (meme editor → Look for this meme): *Fill, blurred sides* shows the whole meme as big as possible, with a blurred copy at the sides when it isn't the shape of the screen; *Fill, crop* covers the whole screen, and you drag it to choose which part stays visible.
+- OBS one-click setup: a clearer message when OBS says the password is wrong, and the password field no longer gets filled in by the browser's password manager.
+
 ## 1.4.2
 - **No more setup for the app window.** The app's own window needs Microsoft's free WebView2 component, which is missing on some Windows 10 PCs. The app now installs it by itself on the first start, once and without admin rights, after checking that Microsoft signed the installer. A small message says what's going on, and the app window opens by itself when it's done.
 - If the app window still can't open, the panel stays usable in the browser and shows why, with a button to report it.
