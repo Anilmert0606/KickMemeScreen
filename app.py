@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -109,6 +109,7 @@ DEFAULTS = {
     "queueMode": "queue",        # queue: one meme after another · together: on top of each other
     "obsPort": 4455,
     "obsPassword": "",
+    "obsScene": "",              # the scene "Add to OBS automatically" last added the screen to
 }
 VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode")
 PLATFORMS = ("kick", "twitch", "youtube")
@@ -1913,6 +1914,8 @@ def build_web(app: App):
         except Exception as e:
             return web.json_response({"error": app.t("obs_e_req", err=str(e) or type(e).__name__)}, status=400)
         app.log("log_obs_added" if r["created"] else "log_obs_updated", {"scene": r["scene"]})
+        s["obsScene"] = str(r["scene"] or "")[:120]
+        app.store.save()
         app.broadcast_state()
         return web.json_response({"ok": True, **r})
 

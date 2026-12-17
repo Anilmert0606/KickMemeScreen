@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+- Clearer OBS setup page: "Way 1 · Recommended" (one click) and "Way 2 · Only if Way 1 doesn't work" (by hand, folded away), so nobody adds the screen twice.
+- After the one-click setup, the page says it's done and which scene it went into.
+- A warning when the meme screen is open in more than one place (memes would show twice).
+
 ## 1.3.0
 - **One-click update.** When a new version is out, click the notice in the sidebar: the app downloads it, checks its SHA-256 checksum, installs it and opens again. Your memes and settings stay.
 - **Add to OBS automatically.** One button adds the meme screen to your current OBS scene, sized to your canvas and on top (OBS 28+, through OBS's built-in WebSocket server).

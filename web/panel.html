@@ -328,6 +328,18 @@ details.adv[open] summary::before { transform: rotate(90deg); }
 .newcard.starter { border-style: solid; border-color: rgba(198,255,61,.35); background: rgba(198,255,61,.04); }
 .newcard.starter img { width: 92px; height: 92px; object-fit: cover; border-radius: 14px; margin-bottom: 8px; }
 .newcard h3 { margin: 6px 0 4px; }
+.way { display: inline-block; font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 7px; background: var(--volt); color: var(--volt-ink); margin-bottom: 10px; }
+.way.alt { background: var(--panel-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); }
+.donebox { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(198,255,61,.08); border: 1px solid rgba(198,255,61,.35); font-size: 14px; }
+.donebox.show { display: block; } .donebox b { color: var(--volt); }
+.warnbox { display: none; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,90,90,.08); border: 1px solid rgba(255,90,90,.45); font-size: 14px; }
+.warnbox.show { display: block; }
+details.manual > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+details.manual > summary::-webkit-details-marker { display: none; }
+details.manual > summary h2 { margin: 0; }
+details.manual > summary::after { content: "›"; margin-left: auto; font-size: 24px; color: var(--muted); transition: transform .2s; }
+details.manual[open] > summary::after { transform: rotate(90deg); }
+details.manual > summary + * { margin-top: 14px; }
 .pw { display: flex; gap: 8px; } .pw input { flex: 1; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; margin: 16px 0 12px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -545,6 +557,7 @@ details.adv[open] summary::before { transform: rotate(90deg); }
     <section class="view" id="v-obs">
       <div class="grid2">
         <div class="card">
+          <span class="way" data-i="way1">Way 1 · Recommended</span>
           <h2 data-i="obs_auto_title">One click: add it to OBS</h2>
           <p class="sub" data-i="obs_auto_sub">For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.</p>
           <div class="steps">
@@ -556,18 +569,21 @@ details.adv[open] summary::before { transform: rotate(90deg); }
               </div></div></div>
             <div class="step"><div><button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button></div></div>
           </div>
+          <div class="donebox" id="obsDone"></div>
         </div>
         <div class="card" style="margin-top:0">
           <h2 data-i="obs_status">Status</h2>
           <div class="pill" style="margin:6px 0 14px"><span class="led" id="obsLed2"></span><span id="obsText2"></span></div>
+          <div class="warnbox" id="obsDup"></div>
           <p class="sub" data-i="obs_test">Send a test meme to check it's working:</p>
           <button class="btn" id="obsTest" data-i="obs_test_btn">Send random meme</button>
         </div>
       </div>
-      <div class="grid2" style="margin-top:18px">
-        <div class="card">
-          <h2 data-i="obs_title">Add the meme screen to OBS</h2>
-          <p class="sub" data-i="obs_sub">A transparent page: no chroma key, no window capture.</p>
+      <div style="margin-top:18px">
+        <details class="card manual" id="obsManual">
+          <summary><div><span class="way alt" data-i="way2">Way 2 · Only if Way 1 doesn't work</span><h2 data-i="obs_title">Add it to OBS by hand</h2></div></summary>
+          <div>
+          <p class="sub" data-ih="obs_sub">Do this <b>instead of</b> Way 1, not as well. Both add the same screen; doing both shows every meme twice.</p>
           <div class="steps">
             <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
             <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
@@ -575,7 +591,8 @@ details.adv[open] summary::before { transform: rotate(90deg); }
             <div class="step"><div data-ih="step_audio">Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.</div></div>
             <div class="step"><div data-ih="step_top">Keep the source at the top of your scene so memes appear above the game.</div></div>
           </div>
-        </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -763,8 +780,8 @@ const I18N = {
     import_sub: "Choose the file you exported from the old web page (Export). Memes and settings are copied here.",
     choose_file: "Choose file…",
     imported: "{n} memes imported",
-    obs_title: "Add the meme screen to OBS",
-    obs_sub: "A transparent page: no chroma key, no window capture.",
+    obs_title: "Add it to OBS by hand",
+    obs_sub: "Do this <b>instead of</b> Way 1, not as well. Both add the same screen; doing both shows every meme twice.",
     obs_status: "Status",
     obs_on: "OBS screen connected",
     obs_off: "OBS screen not connected",
@@ -884,13 +901,13 @@ const I18N = {
     update_start: "Starting…",
     update_q: "Update to {v} now? The app downloads it, closes and opens again by itself (about a minute). Your memes and settings stay.",
     obs_auto_btn: "Add to OBS automatically",
-    or_hand: "or by hand",
+    or_hand: "or by hand, only if the button doesn't work",
     obs_auto_title: "One click: add it to OBS",
     obs_auto_sub: "For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.",
     obs_auto_1: "In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.",
     obs_auto_2: "If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.",
     obs_pw: "Server password",
-    obs_pw_ph: "Empty if authentication is off",
+    obs_pw_ph: "Empty if not ticked",
     obs_port: "Port",
     obs_added: "Added to OBS (scene “{scene}”) ✓",
     obs_updated: "Already in OBS — set it up again (scene “{scene}”) ✓",
@@ -912,6 +929,10 @@ const I18N = {
     report_hint: "Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.",
     report_q: "This opens GitHub in your browser with a bug report filled in. The log can contain chat names and what you said on stream: read it before you post. Continue?",
     w_starter: "Add an example meme to try: say <b>“he dayı”</b> or type <b>!dayı</b> in chat",
+    way1: "Way 1 · Recommended",
+    way2: "Way 2 · Only if Way 1 doesn't work",
+    obs_dup: "The meme screen is open in {n} places, so every meme shows up {n} times. In OBS, delete the extra Browser Source (keep the one called “KickMemeScreen”).",
+    obs_done: "<b>✓ Done.</b> The meme screen is in your OBS scene “{scene}”. You don't need Way 2.",
   },
   tr: {
     nav_live: "Canlı",
@@ -1017,8 +1038,8 @@ const I18N = {
     import_sub: "Eski web sayfasından aldığın dışa aktarma dosyasını seç. Memeler ve ayarlar buraya kopyalanır.",
     choose_file: "Dosya seç…",
     imported: "{n} meme aktarıldı",
-    obs_title: "Meme ekranını OBS'e ekle",
-    obs_sub: "Şeffaf bir sayfa: chroma key ve pencere yakalama gerekmez.",
+    obs_title: "OBS'e elle ekle",
+    obs_sub: "Bunu Yol 1'e <b>ek olarak değil, onun yerine</b> yap. İkisi de aynı ekranı ekler; ikisini birden yaparsan her meme iki kez çıkar.",
     obs_status: "Durum",
     obs_on: "OBS ekranı bağlı",
     obs_off: "OBS ekranı bağlı değil",
@@ -1138,13 +1159,13 @@ const I18N = {
     update_start: "Başlıyor…",
     update_q: "{v} sürümüne şimdi güncellensin mi? Program indirir, kapanır ve kendiliğinden yeniden açılır (yaklaşık bir dakika). Memelerin ve ayarların kalır.",
     obs_auto_btn: "OBS'e otomatik ekle",
-    or_hand: "ya da elle",
+    or_hand: "ya da elle — sadece buton çalışmazsa",
     obs_auto_title: "Tek tıkla OBS'e ekle",
     obs_auto_sub: "OBS 28 ve üstü için. Meme ekranını şu anki sahnene, yayın çözünürlüğünde ve her şeyin üstünde olacak şekilde ekler.",
     obs_auto_1: "OBS'te <b>Araçlar → WebSocket Sunucu Ayarları</b>'nı aç ve <b>WebSocket sunucusunu etkinleştir</b>'i işaretle.",
     obs_auto_2: "“Kimlik doğrulamayı etkinleştir” işaretliyse <b>Bağlantı Bilgilerini Göster</b>'e tıkla, şifreyi kopyalayıp buraya yapıştır.",
     obs_pw: "Sunucu şifresi",
-    obs_pw_ph: "Kimlik doğrulama kapalıysa boş bırak",
+    obs_pw_ph: "İşaretli değilse boş bırak",
     obs_port: "Port",
     obs_added: "OBS'e eklendi (“{scene}” sahnesi) ✓",
     obs_updated: "Zaten OBS'te vardı — yeniden ayarlandı (“{scene}” sahnesi) ✓",
@@ -1166,6 +1187,10 @@ const I18N = {
     report_hint: "GitHub'da sürümün ve günlüğün doldurulmuş bir hata kaydı açar. Göndermeden önce okuyup düzenleyebilirsin.",
     report_q: "Tarayıcında GitHub, doldurulmuş bir hata kaydıyla açılacak. Günlükte sohbetteki kullanıcı adları ve yayında söylediklerin olabilir: göndermeden önce oku. Devam edilsin mi?",
     w_starter: "Denemek için örnek meme ekle: <b>“he dayı”</b> de ya da sohbete <b>!dayı</b> yaz",
+    way1: "Yol 1 · Önerilen",
+    way2: "Yol 2 · Sadece Yol 1 çalışmazsa",
+    obs_dup: "Meme ekranı {n} yerde açık, bu yüzden her meme {n} kez çıkar. OBS'te fazla olan Tarayıcı kaynağını sil (“KickMemeScreen” adlı olanı bırak).",
+    obs_done: "<b>✓ Tamam.</b> Meme ekranı OBS'teki “{scene}” sahnende. Yol 2'ye gerek yok.",
   },
   es: {
     nav_live: "En vivo",
@@ -1271,8 +1296,8 @@ const I18N = {
     import_sub: "Elige el archivo que exportaste en la antigua página web. Los memes y ajustes se copian aquí.",
     choose_file: "Elegir archivo…",
     imported: "{n} memes importados",
-    obs_title: "Añade la pantalla de memes a OBS",
-    obs_sub: "Una página transparente: sin chroma key ni captura de ventana.",
+    obs_title: "Añádelo a OBS a mano",
+    obs_sub: "Haz esto <b>en lugar de</b> la opción 1, no además. Las dos añaden la misma pantalla; si haces ambas, cada meme sale dos veces.",
     obs_status: "Estado",
     obs_on: "Pantalla de OBS conectada",
     obs_off: "Pantalla de OBS no conectada",
@@ -1392,13 +1417,13 @@ const I18N = {
     update_start: "Empezando…",
     update_q: "¿Actualizar a {v} ahora? La app lo descarga, se cierra y se vuelve a abrir sola (más o menos un minuto). Tus memes y ajustes se conservan.",
     obs_auto_btn: "Añadir a OBS automáticamente",
-    or_hand: "o a mano",
+    or_hand: "o a mano, solo si el botón no funciona",
     obs_auto_title: "Con un clic: añádelo a OBS",
     obs_auto_sub: "Para OBS 28 o posterior. Añade la pantalla de memes a tu escena actual, con el tamaño de tu lienzo y por encima de todo.",
     obs_auto_1: "En OBS abre <b>Herramientas → Configuración del servidor WebSocket</b> y marca <b>Habilitar servidor WebSocket</b>.",
     obs_auto_2: "Si “Habilitar autenticación” está marcado, haz clic en <b>Mostrar información de conexión</b>, copia la contraseña y pégala aquí.",
     obs_pw: "Contraseña del servidor",
-    obs_pw_ph: "Vacío si la autenticación está desactivada",
+    obs_pw_ph: "Vacío si no está marcado",
     obs_port: "Puerto",
     obs_added: "Añadido a OBS (escena “{scene}”) ✓",
     obs_updated: "Ya estaba en OBS — se configuró de nuevo (escena “{scene}”) ✓",
@@ -1420,6 +1445,10 @@ const I18N = {
     report_hint: "Abre un informe de error en GitHub con tu versión y tu registro ya rellenados. Puedes leerlo y editarlo antes de enviarlo.",
     report_q: "Se abrirá GitHub en tu navegador con un informe de error ya rellenado. El registro puede contener nombres del chat y lo que dijiste en directo: léelo antes de publicarlo. ¿Continuar?",
     w_starter: "Añade un meme de ejemplo para probar: di <b>“he dayı”</b> o escribe <b>!dayı</b> en el chat",
+    way1: "Opción 1 · Recomendada",
+    way2: "Opción 2 · Solo si la opción 1 no funciona",
+    obs_dup: "La pantalla de memes está abierta en {n} sitios, así que cada meme sale {n} veces. En OBS, borra la fuente de navegador que sobra (deja la llamada “KickMemeScreen”).",
+    obs_done: "<b>✓ Listo.</b> La pantalla de memes está en tu escena de OBS “{scene}”. No necesitas la opción 2.",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1525,8 +1554,8 @@ const I18N = {
     import_sub: "Escolha o arquivo exportado da antiga página web. Os memes e configurações são copiados para cá.",
     choose_file: "Escolher arquivo…",
     imported: "{n} memes importados",
-    obs_title: "Adicione a tela de memes ao OBS",
-    obs_sub: "Uma página transparente: sem chroma key nem captura de janela.",
+    obs_title: "Adicione ao OBS manualmente",
+    obs_sub: "Faça isto <b>no lugar da</b> opção 1, não junto. As duas adicionam a mesma tela; fazendo as duas, cada meme aparece duas vezes.",
     obs_status: "Status",
     obs_on: "Tela do OBS conectada",
     obs_off: "Tela do OBS não conectada",
@@ -1646,13 +1675,13 @@ const I18N = {
     update_start: "Começando…",
     update_q: "Atualizar para {v} agora? O app baixa, fecha e abre de novo sozinho (cerca de um minuto). Seus memes e configurações continuam.",
     obs_auto_btn: "Adicionar ao OBS automaticamente",
-    or_hand: "ou manualmente",
+    or_hand: "ou manualmente, só se o botão não funcionar",
     obs_auto_title: "Com um clique: adicione ao OBS",
     obs_auto_sub: "Para OBS 28 ou mais novo. Adiciona a tela de memes à cena atual, no tamanho da sua tela e por cima de tudo.",
     obs_auto_1: "No OBS abra <b>Ferramentas → Configurações do servidor WebSocket</b> e marque <b>Ativar servidor WebSocket</b>.",
     obs_auto_2: "Se “Ativar autenticação” estiver marcado, clique em <b>Mostrar informações de conexão</b>, copie a senha e cole aqui.",
     obs_pw: "Senha do servidor",
-    obs_pw_ph: "Vazio se a autenticação estiver desligada",
+    obs_pw_ph: "Vazio se não estiver marcado",
     obs_port: "Porta",
     obs_added: "Adicionado ao OBS (cena “{scene}”) ✓",
     obs_updated: "Já estava no OBS — configurado de novo (cena “{scene}”) ✓",
@@ -1674,10 +1703,14 @@ const I18N = {
     report_hint: "Abre um relatório de erro no GitHub com sua versão e registro já preenchidos. Você pode ler e editar antes de enviar.",
     report_q: "O GitHub vai abrir no seu navegador com um relatório de erro preenchido. O registro pode ter nomes do chat e o que você falou na live: leia antes de publicar. Continuar?",
     w_starter: "Adicione um meme de exemplo para testar: fale <b>“he dayı”</b> ou digite <b>!dayı</b> no chat",
+    way1: "Opção 1 · Recomendada",
+    way2: "Opção 2 · Só se a opção 1 não funcionar",
+    obs_dup: "A tela de memes está aberta em {n} lugares, então cada meme aparece {n} vezes. No OBS, apague a fonte de navegador extra (deixe a chamada “KickMemeScreen”).",
+    obs_done: "<b>✓ Pronto.</b> A tela de memes está na sua cena do OBS “{scene}”. Você não precisa da opção 2.",
   },
 };
 let LANG = 'en';
-const t = (k, vars) => { let s = (I18N[LANG] || I18N.en)[k] ?? I18N.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace('{' + a + '}', b); return s; };
+const t = (k, vars) => { let s = (I18N[LANG] || I18N.en)[k] ?? I18N.en[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.split('{' + a + '}').join(b); return s; };
 function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = t(el.dataset.i));
@@ -1796,6 +1829,8 @@ function render() {
   renderStats();
   // obs
   $('obsLed2').className = 'led ' + (S.screens ? 'on' : 'err'); $('obsText2').textContent = S.screens ? t('obs_on') : t('obs_off');
+  $('obsDup').classList.toggle('show', S.screens > 1); $('obsDup').textContent = t('obs_dup', { n: S.screens });
+  $('obsDone').classList.toggle('show', !!s.obsScene); if (s.obsScene) $('obsDone').innerHTML = t('obs_done', { scene: s.obsScene.replace(/[&<>]/g, '') });
   $('ver').textContent = 'v' + S.version;
 }
 
