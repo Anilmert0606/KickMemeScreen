@@ -115,6 +115,16 @@ New `.exe` files from the internet deserve suspicion, so here is how you can che
 
 > **About warnings.** Windows SmartScreen may show *"Windows protected your PC"* because the app is new and not code-signed (a certificate costs hundreds of dollars a year). Click **More info → Run anyway**. Apps packaged with PyInstaller sometimes get 1–3 generic detections on VirusTotal from heuristic engines. These are known false positives. If you'd rather not run the `.exe`, [run it from source](#get-started-windows) with Python.
 
+### Code signing policy
+
+We have applied to the [SignPath Foundation](https://signpath.org) for free code signing. Until that is approved, releases are not code-signed (see the warning note above).
+
+- **Committers and reviewers:** [Anilmert0606](https://github.com/Anilmert0606)
+- **Approvers:** [Anilmert0606](https://github.com/Anilmert0606)
+- Release files are built only by the public [build workflow](.github/workflows/build.yml) from this repository's source code.
+
+**Privacy:** This program does not send any information to other networked systems unless the person using it asks for it: reading the chats you connect (Kick, Twitch, YouTube), downloading speech models once, and a version check on GitHub that you can turn off in Settings. Speech is processed on your PC and never uploaded.
+
 ## FAQ
 
 **The meme sound plays, but I can't see the picture.** Some phone videos use HEVC (H.265), which OBS's browser can't decode. Convert the video to H.264 MP4 or WebM.
@@ -194,6 +204,8 @@ Kendin kontrol edebilirsin:
 - **Sadece bu bilgisayarda.** Sunucu yalnızca `127.0.0.1` adresinde çalışır, ses dışarı çıkmaz. İnternete sadece bağladığın sohbetleri okumak, ses modelini bir kez indirmek ve (kapatılabilen) sürüm kontrolü için çıkar.
 
 > Windows *"Bilgisayarınız korundu"* uyarısı verebilir. Bunun nedeni programın yeni olması ve ücretli bir kod imzasının olmaması. **Ek bilgi → Yine de çalıştır** ile açabilirsin. PyInstaller ile paketlenen programlarda birkaç antivirüs motoru yanlış alarm verebilir. İstersen programı Python ile kaynaktan da çalıştırabilirsin.
+
+**Kod imzalama.** Ücretsiz kod imzası için [SignPath Foundation](https://signpath.org)'a başvurduk. Onaylanana kadar sürümler imzasız. Program, kullanıcı istemedikçe hiçbir bilgiyi dışarı göndermez (bağladığın sohbetleri okumak, ses modelini bir kez indirmek ve kapatılabilen sürüm kontrolü dışında).
 
 KickMemeScreen bağımsız bir projedir. **Kick, Twitch veya YouTube ile bir bağlantısı yoktur.**
 
