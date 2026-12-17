@@ -71,7 +71,7 @@ jobs:
         run: >
           pyinstaller --noconfirm --onedir --windowed --name KickMemeScreen
           --icon assets/icon.ico
-          --add-data "web;web" --add-data "vosk;vosk"
+          --add-data "web;web" --add-data "vosk;vosk" --add-data "packs;packs"
           --collect-all vosk --collect-all faster_whisper --collect-all ctranslate2
           --collect-all sounddevice --collect-data tokenizers --collect-all webview
           app.py

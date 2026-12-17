@@ -58,9 +58,11 @@
 const TXT = {
   en: { offline: "Can't reach KickMemeScreen. Is the app running?", audio_only: 'only the sound of “{name}” can play. Save it as MP4 (H.264) or WebM.' },
   tr: { offline: 'KickMemeScreen\'e ulaşılamıyor. Program açık mı?', audio_only: '“{name}” videosunun sadece sesi çalınabiliyor. MP4 (H.264) veya WebM olarak kaydet.' },
+  es: { offline: 'No se puede conectar con KickMemeScreen. ¿Está abierta la app?', audio_only: 'solo se puede reproducir el sonido de “{name}”. Guárdalo como MP4 (H.264) o WebM.' },
+  pt: { offline: 'Não foi possível conectar ao KickMemeScreen. O app está aberto?', audio_only: 'só o som de “{name}” pode tocar. Salve como MP4 (H.264) ou WebM.' },
 };
 const stage = document.getElementById('stage');
-let view = { position: 'center', posX: 50, posY: 50, size: 50, kickShowUser: '1', animation: 'pop', exitAnimation: 'shrink', uiLang: null };
+let view = { position: 'center', posX: 50, posY: 50, size: 50, kickShowUser: '1', animation: 'pop', exitAnimation: 'shrink', uiLang: null, queueMode: 'queue' };
 const tx = (k, name) => (TXT[view.uiLang] || TXT.en)[k].replace('{name}', name || 'video');
 
 function placeFor(m) {
@@ -110,27 +112,34 @@ function checkVideoTrack(el, m) {
     if (el.isConnected && el.videoWidth === 0) send({ type: 'warn', msg: tx('audio_only', m.title || m.name) });
   }, 1500), { once: true });
 }
-function showMeme(m, by) {
-  if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by);
+// done() is called once the meme has left the screen (the queue then shows the next one)
+function showMeme(m, by, done) {
+  if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by, done);
   const el = document.createElement(m.type === 'video' ? 'video' : 'img');
   el.src = m.src;
   const box = makeBox(el, m, by);
   let gone = false;
   const remove = () => {
     if (gone) return; gone = true;
-    box.leave(() => { if (el.pause) el.pause(); });
+    box.leave(() => { if (el.pause) el.pause(); done(); });
   };
   if (m.type === 'video') {
     checkVideoTrack(el, m);
     el.volume = (m.volume ?? 80) / 100; el.playsInline = true;
-    el.play().catch(() => { el.muted = true; el.play(); });
-    if (!m.duration) el.onended = remove;
+    el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+    el.onerror = () => setTimeout(remove, 1500);
+    if (!m.duration) {
+      el.onended = remove;
+      // never wait forever on a video that stalls
+      el.addEventListener('loadedmetadata', () => { if (isFinite(el.duration)) setTimeout(remove, el.duration * 1000 + 4000); }, { once: true });
+      setTimeout(() => { if (!el.duration) remove(); }, 20000);
+    }
   }
   if (m.duration > 0 || m.type !== 'video') setTimeout(remove, (m.duration || 4) * 1000);
   stage.appendChild(box); box.fit();
   playSound(m);
 }
-function showVideoClip(m, by) {
+function showVideoClip(m, by, done) {
   const el = document.createElement('video');
   el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100;
   checkVideoTrack(el, m);
@@ -139,22 +148,44 @@ function showVideoClip(m, by) {
   let shown = false, removed = false;
   const remove = () => {
     if (removed) return; removed = true;
-    if (!shown) { el.removeAttribute('src'); el.load(); return; }
-    box.leave(() => el.pause());
+    if (!shown) { el.removeAttribute('src'); el.load(); done(); return; }
+    box.leave(() => { el.pause(); done(); });
   };
   const reveal = () => {
     if (shown || removed) return; shown = true;
     stage.appendChild(box); box.fit();
     playSound(m);
-    el.play().catch(() => { el.muted = true; el.play(); });
+    el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
     if (!m.end && m.duration > 0) setTimeout(remove, m.duration * 1000);
+    else setTimeout(remove, ((m.end || el.duration || 60) - start) * 1000 + 4000);   // safety net
   };
   el.addEventListener('loadedmetadata', () => { if (start > 0 && start < el.duration) el.currentTime = start; else reveal(); }, { once: true });
   el.addEventListener('seeked', reveal, { once: true });
   el.addEventListener('timeupdate', () => { if (m.end && el.currentTime >= m.end) remove(); });
   el.addEventListener('ended', remove);
+  el.addEventListener('error', remove);
   setTimeout(() => { if (!shown) remove(); }, 15000);
   el.src = m.src;
+}
+
+// queue: one meme at a time, the others wait their turn (or all at once, if chosen in Settings)
+const queue = [];
+let busy = false;
+function enqueue(m, by) {
+  if (view.queueMode === 'together') return showMeme(m, by, () => {});
+  if (!busy) return run(m, by);
+  queue.push([m, by]);
+  if (queue.length > 10) queue.shift();     // a chat spam wave shouldn't keep the screen busy for minutes
+}
+function run(m, by) {
+  busy = true;
+  let finished = false;
+  const next = () => {
+    if (finished) return; finished = true;
+    const n = queue.shift();
+    if (n) setTimeout(() => run(...n), 250); else busy = false;
+  };
+  try { showMeme(m, by, next); } catch (e) { next(); }
 }
 
 let ws, offlineTimer;
@@ -165,7 +196,8 @@ function connect() {
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'view') view = { ...view, ...msg.view };
-    if (msg.type === 'show') { view = { ...view, ...msg.view }; showMeme(msg.meme, msg.by); }
+    if (msg.type === 'show') { view = { ...view, ...msg.view }; enqueue(msg.meme, msg.by); }
+    if (msg.type === 'view' && view.queueMode === 'together' && queue.length) { const q = queue.splice(0); q.forEach(n => showMeme(...n, () => {})); }
   };
   ws.onclose = () => {
     clearTimeout(offlineTimer);   // only complain if it stays down

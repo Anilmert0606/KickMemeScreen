@@ -1,0 +1,15 @@
+{
+ "app": "KickMemeScreen",
+ "format": 1,
+ "name": "Starter",
+ "memes": [
+  {
+   "title": "He dayı",
+   "phrases": ["he dayı"],
+   "commands": ["!dayı", "!dayi"],
+   "type": "image",
+   "duration": 4,
+   "file": "media/he-dayi.jpg"
+  }
+ ]
+}

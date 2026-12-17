@@ -13,13 +13,17 @@ from the local control panel at http://localhost:8765.
 import argparse
 import asyncio
 import base64
+import hashlib
 import json
 import os
+import platform
 import queue
 import random
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -36,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -47,6 +51,8 @@ MEMES_DIR = DATA / "memes"
 MODELS_DIR = DATA / "models"
 SETTINGS_FILE = DATA / "settings.json"
 STATS_FILE = DATA / "stats.json"
+UPDATE_DIR = DATA / "update"
+PACKS_DIR = RES_DIR / "packs"
 SAMPLE_RATE = 16000
 
 # Speech languages. "vosk" is the small offline Vosk model (None = Whisper only).
@@ -100,8 +106,11 @@ DEFAULTS = {
     "youtubeChannel": "",
     "youtubeAuto": False,
     "updateCheck": True,
+    "queueMode": "queue",        # queue: one meme after another · together: on top of each other
+    "obsPort": 4455,
+    "obsPassword": "",
 }
-VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang")
+VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode")
 PLATFORMS = ("kick", "twitch", "youtube")
 
 # ---------------------------------------------------------------- messages
@@ -138,6 +147,19 @@ MSG = {
         "yt_bad": "Paste your channel (youtube.com/@name) or the stream link.",
         "log_hotkey": "Shortcut {key} → {name}", "hotkey_taken": "Shortcut {key} is already used by another program. Pick another one.",
         "log_update": "New version available: {v}",
+        "upd_dl": "Downloading the update… {pct}%", "upd_verify": "Checking the download…",
+        "upd_restart": "Installing — the app restarts in a moment…",
+        'upd_e_write': "Can't write to the app folder. Move the KickMemeScreen folder out of Program Files, or download the update by hand.",
+        'upd_e_hash': "The download is damaged (the checksum doesn't match). Nothing was changed. Try again.",
+        "upd_e": "Update failed: {err}. Nothing was changed.", "log_upd_start": "Updating to {v}…",
+        'obs_e_conn': "Can't reach OBS. Open OBS, go to Tools → WebSocket Server Settings and tick “Enable WebSocket server” (port {port}).",
+        "obs_e_pw": "OBS asks for a password. Copy it from Tools → WebSocket Server Settings → Show Connect Info.",
+        "obs_e_badpw": "Wrong OBS password. Copy it again from Tools → WebSocket Server Settings → Show Connect Info.",
+        "obs_e_req": "OBS said no: {err}", "obs_e_old": "This OBS is too old. Update to OBS 28 or newer.",
+        "log_obs_added": "OBS: added the meme screen to the scene “{scene}”",
+        "log_obs_updated": "OBS: the meme screen in “{scene}” is set up", 'pack_bad': "This isn't a KickMemeScreen meme pack.",
+        "pack_empty": "There are no memes to export.", "log_pack_in": "Meme pack: {n} added, {skip} already there",
+        "log_pack_out": "Meme pack saved: {path}",
     },
     "tr": {
         "off": "Kapalı", "loading": "Ses modeli yükleniyor…", "listening": "Dinliyor · {engine}",
@@ -171,6 +193,107 @@ MSG = {
         "yt_bad": "Kanalını (youtube.com/@ad) ya da yayın linkini yapıştır.",
         "log_hotkey": "Kısayol {key} → {name}", "hotkey_taken": "{key} kısayolunu başka bir program kullanıyor. Başka bir tuş seç.",
         "log_update": "Yeni sürüm var: {v}",
+        "upd_dl": "Güncelleme indiriliyor… %{pct}", "upd_verify": "İndirilen dosya kontrol ediliyor…",
+        "upd_restart": "Kuruluyor — program birazdan yeniden açılacak…",
+        "upd_e_write": "Program klasörüne yazılamıyor. KickMemeScreen klasörünü Program Files dışına taşı ya da güncellemeyi elle indir.",
+        "upd_e_hash": "İndirilen dosya bozuk (doğrulama tutmadı). Hiçbir şey değişmedi. Tekrar dene.",
+        "upd_e": "Güncelleme başarısız: {err}. Hiçbir şey değişmedi.", "log_upd_start": "{v} sürümüne güncelleniyor…",
+        'obs_e_conn': "OBS'e ulaşılamıyor. OBS'i aç, Araçlar → WebSocket Sunucu Ayarları'ndan “WebSocket sunucusunu etkinleştir”i işaretle (port {port}).",
+        'obs_e_pw': "OBS şifre istiyor. Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster'den kopyala.",
+        'obs_e_badpw': "OBS şifresi yanlış. Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster'den tekrar kopyala.",
+        "obs_e_req": "OBS kabul etmedi: {err}", "obs_e_old": "Bu OBS çok eski. OBS 28 veya daha yenisine güncelle.",
+        "log_obs_added": "OBS: meme ekranı “{scene}” sahnesine eklendi",
+        "log_obs_updated": "OBS: “{scene}” sahnesindeki meme ekranı ayarlandı",
+        "pack_bad": "Bu bir KickMemeScreen meme paketi değil.", "pack_empty": "Dışa aktarılacak meme yok.",
+        "log_pack_in": "Meme paketi: {n} eklendi, {skip} zaten vardı", "log_pack_out": "Meme paketi kaydedildi: {path}",
+    },
+    "es": {
+        "off": "Apagado", "loading": "Cargando el modelo de voz…", "listening": "Escuchando · {engine}",
+        "dl": "Descargando el modelo de voz de {lang} (~{mb} MB, solo una vez)… {pct}%",
+        "whisper_prep": "Preparando Whisper “{size}” (se descarga una vez, puede tardar unos minutos)…",
+        "gpu_fallback": "No se pudo iniciar en la tarjeta gráfica ({err}); se usa el procesador.",
+        "no_vosk": "Vosk no tiene modelo para este idioma. Cambia el motor a Whisper.", "err": "Error: {err}",
+        "speech_err": "Error de reconocimiento de voz: {err}", "kick_off": "No conectado", "kick_search": "Buscando el canal…",
+        "kick_conn": "Conectando…", "kick_on": "Conectado · {slug}", "kick_retry": "Se perdió la conexión, reconectando…",
+        "kick_fail": "No se puede conectar — mira el registro.",
+        "kick_404": "Canal no encontrado. Revisa el nombre o escribe el ID de la sala de chat.",
+        "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: no se pudo leer el canal (HTTP {code})",
+        "log_kick_exc": "Kick: no se pudo leer el canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
+        "log_kick_joined": "Kick: conectado al chat", "log_kick_error": "Kick devolvió un error: {data}",
+        "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
+        "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
+        "why_user_cd": "la espera por espectador no ha terminado", "why_meme_cd": "la espera de este meme no ha terminado",
+        "why_disabled": "este meme está en pausa",
+        "no_screen": "La pantalla de OBS no está conectada, así que el meme no se pudo mostrar.",
+        "log_voice": "Voz: “{text}” → {name}", "log_screen_on": "Pantalla de OBS conectada",
+        "log_screen_off": "Pantalla de OBS desconectada", "screen_warn": "Pantalla de OBS: {msg}",
+        "e_nodata": "No llegaron datos", "e_nofile": "Elige un archivo o pega un enlace",
+        "e_nochannel": "Escribe el nombre del canal", "chat_off": "No conectado", "chat_conn": "Conectando…",
+        "chat_on": "Conectado · {name}", "chat_retry": "Se perdió la conexión, reconectando…",
+        "chat_fail": "No se puede conectar — mira el registro.", "log_chat_joined": "{p}: conectado al chat de {name}",
+        "log_chat_conn_err": "Error de conexión con {p}: {err}", "log_chat_fired": "{p}: {user} → {cmd}",
+        "tw_404": "Canal de Twitch no encontrado. Revisa el nombre.", "yt_search": "Buscando la transmisión en vivo…",
+        "yt_notlive": "{name} no está en vivo ahora. Se vuelve a comprobar cada minuto…",
+        "yt_nochat": "Esta transmisión no tiene chat en vivo (puede estar desactivado o aún no empezó). Se vuelve a comprobar cada minuto…",
+        "yt_bad": "Pega tu canal (youtube.com/@nombre) o el enlace de la transmisión.", "log_hotkey": "Atajo {key} → {name}",
+        "hotkey_taken": "Otro programa ya usa el atajo {key}. Elige otro.", "log_update": "Hay una nueva versión: {v}",
+        "upd_dl": "Descargando la actualización… {pct}%", "upd_verify": "Comprobando la descarga…",
+        "upd_restart": "Instalando — la app se reinicia en un momento…",
+        "upd_e_write": "No se puede escribir en la carpeta de la app. Saca la carpeta de KickMemeScreen de Archivos de programa o descarga la actualización a mano.",
+        "upd_e_hash": "La descarga está dañada (la suma de comprobación no coincide). No se cambió nada. Inténtalo de nuevo.",
+        "upd_e": "La actualización falló: {err}. No se cambió nada.", "log_upd_start": "Actualizando a {v}…",
+        "obs_e_conn": "No se puede conectar con OBS. Abre OBS, ve a Herramientas → Configuración del servidor WebSocket y marca “Habilitar servidor WebSocket” (puerto {port}).",
+        "obs_e_pw": "OBS pide una contraseña. Cópiala de Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión.",
+        "obs_e_badpw": "Contraseña de OBS incorrecta. Cópiala otra vez de Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión.",
+        "obs_e_req": "OBS lo rechazó: {err}", "obs_e_old": "Este OBS es demasiado antiguo. Actualiza a OBS 28 o posterior.",
+        "log_obs_added": "OBS: se añadió la pantalla de memes a la escena “{scene}”",
+        "log_obs_updated": "OBS: la pantalla de memes en “{scene}” está lista",
+        "pack_bad": "Esto no es un paquete de memes de KickMemeScreen.", "pack_empty": "No hay memes para exportar.",
+        "log_pack_in": "Paquete de memes: {n} añadidos, {skip} ya estaban",
+        "log_pack_out": "Paquete de memes guardado: {path}",
+    },
+    "pt": {
+        "off": "Desligado", "loading": "Carregando o modelo de voz…", "listening": "Ouvindo · {engine}",
+        "dl": "Baixando o modelo de voz de {lang} (~{mb} MB, só uma vez)… {pct}%",
+        "whisper_prep": "Preparando o Whisper “{size}” (baixado uma vez, pode levar alguns minutos)…",
+        "gpu_fallback": "Não foi possível iniciar na placa de vídeo ({err}); usando o processador.",
+        "no_vosk": "O Vosk não tem modelo para este idioma. Mude o motor para Whisper.", "err": "Erro: {err}",
+        "speech_err": "Erro no reconhecimento de voz: {err}", "kick_off": "Não conectado",
+        "kick_search": "Procurando o canal…", "kick_conn": "Conectando…", "kick_on": "Conectado · {slug}",
+        "kick_retry": "Conexão perdida, reconectando…", "kick_fail": "Não foi possível conectar — veja o registro.",
+        "kick_404": "Canal não encontrado. Confira o nome ou digite o ID da sala de chat.",
+        "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: não foi possível ler o canal (HTTP {code})",
+        "log_kick_exc": "Kick: não foi possível ler o canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
+        "log_kick_joined": "Kick: entrou no chat", "log_kick_error": "O Kick retornou um erro: {data}",
+        "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
+        "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
+        "why_user_cd": "a espera por espectador ainda não acabou", "why_meme_cd": "a espera deste meme ainda não acabou",
+        "why_disabled": "este meme está pausado",
+        "no_screen": "A tela do OBS não está conectada, então o meme não pôde aparecer.",
+        "log_voice": "Voz: “{text}” → {name}", "log_screen_on": "Tela do OBS conectada",
+        "log_screen_off": "Tela do OBS desconectada", "screen_warn": "Tela do OBS: {msg}", "e_nodata": "Nenhum dado recebido",
+        "e_nofile": "Escolha um arquivo ou cole um link", "e_nochannel": "Digite o nome do canal", "chat_off": "Não conectado",
+        "chat_conn": "Conectando…", "chat_on": "Conectado · {name}", "chat_retry": "Conexão perdida, reconectando…",
+        "chat_fail": "Não foi possível conectar — veja o registro.", "log_chat_joined": "{p}: entrou no chat de {name}",
+        "log_chat_conn_err": "Erro de conexão com {p}: {err}", "log_chat_fired": "{p}: {user} → {cmd}",
+        "tw_404": "Canal da Twitch não encontrado. Confira o nome.", "yt_search": "Procurando a live…",
+        "yt_notlive": "{name} não está ao vivo agora. Verificando de novo a cada minuto…",
+        "yt_nochat": "Esta live não tem chat ao vivo (pode estar desativado ou ainda não começou). Verificando de novo a cada minuto…",
+        "yt_bad": "Cole seu canal (youtube.com/@nome) ou o link da live.", "log_hotkey": "Atalho {key} → {name}",
+        "hotkey_taken": "Outro programa já usa o atalho {key}. Escolha outro.", "log_update": "Nova versão disponível: {v}",
+        "upd_dl": "Baixando a atualização… {pct}%", "upd_verify": "Verificando o download…",
+        "upd_restart": "Instalando — o app reinicia em instantes…",
+        "upd_e_write": "Não é possível gravar na pasta do app. Tire a pasta do KickMemeScreen de Arquivos de Programas ou baixe a atualização manualmente.",
+        "upd_e_hash": "O download está corrompido (a soma de verificação não confere). Nada foi alterado. Tente de novo.",
+        "upd_e": "A atualização falhou: {err}. Nada foi alterado.", "log_upd_start": "Atualizando para {v}…",
+        "obs_e_conn": "Não foi possível conectar ao OBS. Abra o OBS, vá em Ferramentas → Configurações do servidor WebSocket e marque “Ativar servidor WebSocket” (porta {port}).",
+        "obs_e_pw": "O OBS pede uma senha. Copie em Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
+        "obs_e_badpw": "Senha do OBS errada. Copie de novo em Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
+        "obs_e_req": "O OBS recusou: {err}", "obs_e_old": "Este OBS é antigo demais. Atualize para o OBS 28 ou mais novo.",
+        "log_obs_added": "OBS: a tela de memes foi adicionada à cena “{scene}”",
+        "log_obs_updated": "OBS: a tela de memes na cena “{scene}” está pronta",
+        "pack_bad": "Isto não é um pacote de memes do KickMemeScreen.", "pack_empty": "Não há memes para exportar.",
+        "log_pack_in": "Pacote de memes: {n} adicionados, {skip} já existiam", "log_pack_out": "Pacote de memes salvo: {path}",
     },
 }
 
@@ -960,6 +1083,377 @@ class Stats:
         return {"session": cut(self.session), "all": cut(self.all)}
 
 
+# ---------------------------------------------------------------- meme packs
+PACK_EXT = ".kmspack"
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".avif", ".apng")
+AUDIO_EXT = (".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba")
+PACK_KEYS = ("title", "phrases", "commands", "duration", "volume", "start", "end", "hotkey", "animation",
+             "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "name", "url")
+
+
+class PackError(Exception):
+    pass
+
+
+def _sha1(data):
+    return hashlib.sha1(data).hexdigest()
+
+
+def clean_pack_meme(e):
+    """Only known keys with sane types and sizes: a pack comes from someone else."""
+    m = {}
+    text = lambda v, n: str(v)[:n] if isinstance(v, (str, int, float)) else None
+    num = lambda v, lo, hi: min(max(float(v), lo), hi) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    if (v := text(e.get("title"), 80)) is not None:
+        m["title"] = v
+    if (v := text(e.get("name"), 80)) is not None:
+        m["name"] = v
+    m["phrases"] = [str(p)[:200] for p in (e.get("phrases") or []) if isinstance(p, str) and p.strip()][:30]
+    cmds = []
+    for c in e.get("commands") or []:
+        if isinstance(c, str) and (c := re.sub(r"\s+", "", c.lower())[:40]):
+            cmds.append(c if c.startswith("!") else "!" + c)
+    m["commands"] = cmds[:30]
+    for k, lo, hi in (("duration", 0, 600), ("volume", 0, 100), ("start", 0, 86400), ("end", 0, 86400),
+                      ("posX", 0, 100), ("posY", 0, 100), ("soundVolume", 0, 100)):
+        if (v := num(e.get(k), lo, hi)) is not None:
+            m[k] = v
+    for k in ("animation", "exitAnimation"):
+        if isinstance(e.get(k), str) and re.fullmatch(r"[a-z]{0,12}", e[k]):
+            m[k] = e[k]
+    if e.get("position") == "custom":
+        m["position"] = "custom"
+    if isinstance(e.get("hotkey"), str) and parse_hotkey(e["hotkey"]):
+        m["hotkey"] = e["hotkey"]
+    if isinstance(e.get("soundName"), str):
+        m["soundName"] = e["soundName"][:80]
+    if isinstance(e.get("url"), str) and re.match(r"https?://", e["url"]):
+        m["url"] = e["url"][:2000]
+    return m
+
+
+def export_pack(memes, dest):
+    """Writes the memes (with their media and sounds) to one .kmspack file (a zip)."""
+    items = []
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, m in enumerate(memes, 1):
+            e = {k: m.get(k) for k in PACK_KEYS if m.get(k) not in (None, "", [])}
+            e["type"] = m.get("type", "image")
+            for k, tag in (("file", ""), ("sound", "-sfx")):
+                f = MEMES_DIR / m[k] if m.get(k) else None
+                if f and f.exists():
+                    arc = f"media/{i:03d}{tag}{f.suffix.lower()}"
+                    # media is already compressed: store it as is
+                    z.write(f, arc, compress_type=zipfile.ZIP_STORED)
+                    e[k] = arc
+            if e.get("file") or e.get("url"):
+                items.append(e)
+        if not items:
+            raise PackError("pack_empty")
+        z.writestr("pack.json", json.dumps({"app": APP_NAME, "format": 1, "version": VERSION,
+                                            "created": time.strftime("%Y-%m-%d %H:%M"), "memes": items},
+                                           ensure_ascii=False, indent=1))
+    return len(items)
+
+
+def import_pack(store, src):
+    """Adds the memes of a pack (a .kmspack/.zip file or a folder). Memes whose picture or
+    video is already in the list are skipped. Returns (added, skipped)."""
+    src = Path(src)
+    z = None
+    if src.is_dir():
+        def read(name):
+            p = (src / name).resolve()
+            if src.resolve() not in p.parents:
+                raise PackError("pack_bad")
+            return p.read_bytes()
+    else:
+        try:
+            z = zipfile.ZipFile(src)
+        except zipfile.BadZipFile:
+            raise PackError("pack_bad")
+        if sum(i.file_size for i in z.infolist()) > 4 * 1024 ** 3:
+            raise PackError("pack_bad")
+        read = z.read
+    try:
+        try:
+            manifest = json.loads(read("pack.json").decode("utf-8"))
+        except (KeyError, FileNotFoundError, ValueError):
+            raise PackError("pack_bad")
+        if not isinstance(manifest, dict) or manifest.get("app") != APP_NAME or not isinstance(manifest.get("memes"), list):
+            raise PackError("pack_bad")
+        have = {_sha1((MEMES_DIR / m["file"]).read_bytes()) for m in store.memes
+                if m.get("file") and (MEMES_DIR / m["file"]).exists()}
+        have_urls = {m.get("url") for m in store.memes if m.get("url")}
+        used_keys = {m.get("hotkey") for m in store.memes if m.get("hotkey")}
+        added = skipped = 0
+        for e in manifest["memes"][:1000]:
+            if not isinstance(e, dict):
+                continue
+            m = clean_pack_meme(e)
+            if not m["phrases"] and not m["commands"]:
+                continue
+            ver = int(time.time() * 1000) + added
+            m.update(id=uuid.uuid4().hex, created=time.time(), ver=ver, enabled=True)
+            fname = e.get("file")
+            if isinstance(fname, str) and re.fullmatch(r"media/[\w.\-]{1,80}", fname):
+                ext = Path(fname).suffix.lower()
+                if ext not in IMAGE_EXT + VIDEO_EXT:
+                    continue
+                data = read(fname)
+                h = _sha1(data)
+                if h in have:
+                    skipped += 1
+                    continue
+                have.add(h)
+                m["file"] = f"{m['id']}-{ver}{ext}"
+                (MEMES_DIR / m["file"]).write_bytes(data)
+                m["type"] = "video" if ext in VIDEO_EXT else "image"
+                m.pop("url", None)
+            elif m.get("url"):
+                if m["url"] in have_urls:
+                    skipped += 1
+                    continue
+                have_urls.add(m["url"])
+                m["type"] = "video" if re.search(r"\.(mp4|webm|mov|m4v|ogv)(\?|$)", m["url"], re.I) else "image"
+            else:
+                continue
+            sname = e.get("sound")
+            if isinstance(sname, str) and re.fullmatch(r"media/[\w.\-]{1,80}", sname) and Path(sname).suffix.lower() in AUDIO_EXT:
+                m["sound"] = f"{m['id']}-{ver}-sfx{Path(sname).suffix.lower()}"
+                (MEMES_DIR / m["sound"]).write_bytes(read(sname))
+            if m.get("hotkey") in used_keys:
+                m.pop("hotkey")
+            elif m.get("hotkey"):
+                used_keys.add(m["hotkey"])
+            if m["type"] == "image" and not m.get("duration"):
+                m["duration"] = 4
+            store.memes.append(m)
+            added += 1
+        return added, skipped
+    finally:
+        if z:
+            z.close()
+
+
+def downloads_dir():
+    d = Path.home() / "Downloads"
+    return d if d.is_dir() else Path.home()
+
+
+def reveal_file(path):
+    """Shows the file in Explorer (Windows) so it is easy to send to someone."""
+    try:
+        if sys.platform == "win32":
+            subprocess.Popen(["explorer", "/select,", str(path)])
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- OBS (obs-websocket 5, built into OBS 28+)
+OBS_SOURCE = "KickMemeScreen"
+
+
+class ObsError(Exception):
+    def __init__(self, key, **kw):
+        super().__init__(key)
+        self.key, self.kw = key, kw
+
+
+async def obs_add_source(port, password, url):
+    """Adds the meme screen to the current OBS scene as a Browser Source with the canvas
+    size, on top of everything, or fixes it up if it is already there."""
+    async with ClientSession(timeout=ClientTimeout(total=20)) as http:
+        try:
+            ws = await http.ws_connect(f"ws://127.0.0.1:{int(port)}", protocols=("obswebsocket.json",), timeout=5)
+        except Exception:
+            raise ObsError("obs_e_conn", port=port)
+        async with ws:
+            async def recv():
+                msg = await ws.receive(timeout=10)
+                if msg.type != WSMsgType.TEXT:
+                    if ws.close_code == 4009:
+                        raise ObsError("obs_e_badpw")
+                    raise ObsError("obs_e_old")
+                return json.loads(msg.data)
+
+            hello = await recv()
+            if hello.get("op") != 0:
+                raise ObsError("obs_e_old")
+            ident = {"rpcVersion": 1, "eventSubscriptions": 0}
+            auth = (hello.get("d") or {}).get("authentication")
+            if auth:
+                if not password:
+                    raise ObsError("obs_e_pw")
+                b64 = lambda b: base64.b64encode(hashlib.sha256(b).digest()).decode()
+                ident["authentication"] = b64((b64((password + auth["salt"]).encode()) + auth["challenge"]).encode())
+            await ws.send_json({"op": 1, "d": ident})
+            if (await recv()).get("op") != 2:
+                raise ObsError("obs_e_old")
+            n = 0
+
+            async def req(kind, **data):
+                nonlocal n
+                n += 1
+                rid = str(n)
+                await ws.send_json({"op": 6, "d": {"requestType": kind, "requestId": rid, "requestData": data}})
+                while True:
+                    m = await recv()
+                    d = m.get("d") or {}
+                    if m.get("op") == 7 and d.get("requestId") == rid:
+                        st = d.get("requestStatus") or {}
+                        return bool(st.get("result")), st.get("code"), d.get("responseData") or {}, st.get("comment") or kind
+
+            def need(r):
+                if not r[0]:
+                    raise ObsError("obs_e_req", err=r[3])
+                return r[2]
+
+            video = need(await req("GetVideoSettings"))
+            w, h = int(video.get("baseWidth") or 1920), int(video.get("baseHeight") or 1080)
+            sc = need(await req("GetCurrentProgramScene"))
+            scene = sc.get("sceneName") or sc.get("currentProgramSceneName")
+            settings = {"url": url, "width": w, "height": h, "is_local_file": False, "reroute_audio": True}
+            ok, code, d, why = await req("CreateInput", sceneName=scene, inputName=OBS_SOURCE, inputKind="browser_source",
+                                         inputSettings=settings, sceneItemEnabled=True)
+            if ok:
+                created, item = True, d.get("sceneItemId")
+                # video memes go through the OBS mixer; keep hearing them on your headphones too
+                await req("SetInputAudioMonitorType", inputName=OBS_SOURCE, monitorType="OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT")
+            elif code == 601:      # a source with this name already exists: point it at the screen again
+                created = False
+                need(await req("SetInputSettings", inputName=OBS_SOURCE, inputSettings=settings, overlay=True))
+                ok, _, d, _ = await req("GetSceneItemId", sceneName=scene, sourceName=OBS_SOURCE)
+                if ok:
+                    item = d.get("sceneItemId")
+                    await req("SetSceneItemEnabled", sceneName=scene, sceneItemId=item, sceneItemEnabled=True)
+                else:
+                    item = need(await req("CreateSceneItem", sceneName=scene, sourceName=OBS_SOURCE,
+                                          sceneItemEnabled=True)).get("sceneItemId")
+            else:
+                raise ObsError("obs_e_req", err=why)
+            items = need(await req("GetSceneItemList", sceneName=scene)).get("sceneItems") or []
+            if item is not None and items:
+                await req("SetSceneItemIndex", sceneName=scene, sceneItemId=item, sceneItemIndex=len(items) - 1)
+            return {"scene": scene, "created": created, "width": w, "height": h}
+
+
+# ---------------------------------------------------------------- one-click update (Windows build)
+class UpdateError(Exception):
+    def __init__(self, key, **kw):
+        super().__init__(key)
+        self.key, self.kw = key, kw
+
+
+UPDATE_SCRIPT = r"""@echo off
+chcp 65001 >nul
+set "SRC={src}"
+set "DST={dst}"
+set "LOG={log}"
+echo [%date% %time%] waiting for the app to close >> "%LOG%"
+:wait
+tasklist /FI "PID eq {pid}" /NH 2>nul | find /I "KickMemeScreen" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)
+echo [%date% %time%] copying >> "%LOG%"
+robocopy "%SRC%\_internal" "%DST%\_internal" /MIR /R:20 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1
+robocopy "%SRC%" "%DST%" /R:20 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1
+echo [%date% %time%] starting the new version >> "%LOG%"
+cd /d "%DST%"
+start "" "%DST%\KickMemeScreen.exe"
+rmdir /s /q "{tmp}"
+(goto) 2>nul & del "%~f0"
+"""
+
+
+class Updater:
+    def __init__(self, app):
+        self.app = app
+        self.busy = False
+
+    @staticmethod
+    def supported():
+        return FROZEN and sys.platform == "win32"
+
+    def status(self, phase, key=None, **kw):
+        self.app.emit({"type": "updating", "phase": phase, "text": self.app.t(key, **kw) if key else ""})
+
+    async def _fetch(self, http, url, dest, progress=None):
+        if not url.startswith("https://"):
+            shutil.copy(url, dest)          # a local file (only used by the build tests)
+            return
+        async with http.get(url) as r:
+            r.raise_for_status()
+            total, done, last = int(r.headers.get("Content-Length") or 0), 0, -1
+            with open(dest, "wb") as f:
+                async for chunk in r.content.iter_chunked(1 << 16):
+                    f.write(chunk)
+                    done += len(chunk)
+                    if progress and total and (pct := done * 100 // total) != last:
+                        last = pct
+                        progress(pct)
+
+    async def install(self):
+        u = self.app.update
+        if self.busy or not u or not u.get("zip") or not u.get("sums") or not self.supported():
+            return
+        self.busy = True
+        self.app.log("log_upd_start", {"v": u["version"]})
+        try:
+            try:
+                probe = APP_DIR / ".kms-write-test"
+                probe.write_text("x")
+                probe.unlink()
+            except OSError:
+                raise UpdateError("upd_e_write")
+            shutil.rmtree(UPDATE_DIR, ignore_errors=True)
+            UPDATE_DIR.mkdir(parents=True)
+            zip_path, sums = UPDATE_DIR / "update.zip", UPDATE_DIR / "SHA256SUMS.txt"
+            self.status("dl", "upd_dl", pct=0)
+            async with ClientSession(timeout=ClientTimeout(total=None, sock_connect=30, sock_read=120), trust_env=True,
+                                     headers={"User-Agent": f"{APP_NAME}/{VERSION}"}) as http:
+                await self._fetch(http, u["sums"], sums)
+                await self._fetch(http, u["zip"], zip_path, lambda p: self.status("dl", "upd_dl", pct=p))
+            self.status("verify", "upd_verify")
+            want = next((ln.split()[0].lower() for ln in sums.read_text("utf-8", "replace").splitlines()
+                         if ln.strip().endswith("KickMemeScreen-Windows.zip")), None)
+
+            def sha256(p):
+                h = hashlib.sha256()
+                with open(p, "rb") as f:
+                    while b := f.read(1 << 20):
+                        h.update(b)
+                return h.hexdigest()
+
+            if not want or want != await asyncio.to_thread(sha256, zip_path):
+                raise UpdateError("upd_e_hash")
+
+            def unpack():
+                with zipfile.ZipFile(zip_path) as z:
+                    z.extractall(UPDATE_DIR / "new")
+                zip_path.unlink()
+            await asyncio.to_thread(unpack)
+            new = UPDATE_DIR / "new" / "KickMemeScreen"
+            if not (new / "KickMemeScreen.exe").exists() or not (new / "_internal").is_dir():
+                raise UpdateError("upd_e_hash")
+            script = Path(tempfile.gettempdir()) / f"kickmemescreen-update-{os.getpid()}.cmd"
+            script.write_text(UPDATE_SCRIPT.format(src=new, dst=APP_DIR, log=DATA / "update.log", pid=os.getpid(),
+                                                   tmp=UPDATE_DIR).replace("\n", "\r\n"), "utf-8")
+            self.status("restart", "upd_restart")
+            subprocess.Popen(["cmd.exe", "/d", "/c", str(script)], cwd=tempfile.gettempdir(), close_fds=True,
+                             creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP)
+            await asyncio.sleep(1.5)
+            self.app.listener.stop()
+            self.app.hotkeys.stop()
+            os._exit(0)
+        except UpdateError as e:
+            self.status("error", e.key, **e.kw)
+            self.app.log(e.key, e.kw)
+        except Exception as e:
+            self.status("error", "upd_e", err=str(e) or type(e).__name__)
+            self.app.log("upd_e", {"err": str(e) or type(e).__name__})
+        shutil.rmtree(UPDATE_DIR, ignore_errors=True)
+        self.busy = False
+
+
 def version_tuple(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
@@ -978,6 +1472,7 @@ class App:
         self.hotkeys = Hotkeys(self)
         self.stats = Stats()
         self.update = None
+        self.updater = Updater(self)
         self.last_fired = {}
         self.fired_keys = set()
         self.listen_state = ("", "off", {})
@@ -1123,6 +1618,8 @@ class App:
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
             "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
+            "selfUpdate": Updater.supported(), "os": f"{platform.system()} {platform.release()} ({platform.version()})",
+            "starter": (PACKS_DIR / "starter" / "pack.json").exists(),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
             "langs": [{"code": c, "name": v[0], "vosk": bool(v[1]),
@@ -1139,14 +1636,22 @@ class App:
         while True:
             if self.store.settings.get("updateCheck", True) and not self.args.wav:
                 try:
-                    async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
-                        async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
-                                            headers={"User-Agent": f"{APP_NAME}/{VERSION}",
-                                                     "Accept": "application/vnd.github+json"}) as r:
-                            j = await r.json() if r.status == 200 else {}
+                    test = os.environ.get("KMS_UPDATE_TEST")     # build tests: {"tag", "zip", "sums"} with local files
+                    if test:
+                        t = json.loads(test)
+                        j = {"tag_name": t["tag"], "assets": [{"name": "KickMemeScreen-Windows.zip", "browser_download_url": t["zip"]},
+                                                              {"name": "SHA256SUMS.txt", "browser_download_url": t["sums"]}]}
+                    else:
+                        async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
+                            async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                                headers={"User-Agent": f"{APP_NAME}/{VERSION}",
+                                                         "Accept": "application/vnd.github+json"}) as r:
+                                j = await r.json() if r.status == 200 else {}
                     tag = str(j.get("tag_name") or "")
                     if tag and version_tuple(tag) > version_tuple(VERSION) and (self.update or {}).get("version") != tag.lstrip("v"):
-                        self.update = {"version": tag.lstrip("v"), "url": j.get("html_url") or f"https://github.com/{REPO}/releases/latest"}
+                        assets = {a.get("name"): a.get("browser_download_url") for a in j.get("assets") or []}
+                        self.update = {"version": tag.lstrip("v"), "url": j.get("html_url") or f"https://github.com/{REPO}/releases/latest",
+                                       "zip": assets.get("KickMemeScreen-Windows.zip"), "sums": assets.get("SHA256SUMS.txt")}
                         self.log("log_update", {"v": self.update["version"]})
                         self.broadcast_state()
                 except Exception:
@@ -1383,6 +1888,80 @@ def build_web(app: App):
             webbrowser.open(url)
         return web.json_response({"ok": True})
 
+    @routes.post("/api/update/install")
+    async def update_install(_):
+        if not Updater.supported() or not app.update:
+            return web.json_response({"ok": False})
+        asyncio.ensure_future(app.updater.install())
+        return web.json_response({"ok": True})
+
+    @routes.post("/api/obs/add")
+    async def obs_add(request):
+        body = await request.json()
+        s = app.store.settings
+        try:
+            s["obsPort"] = int(body.get("port") or s["obsPort"] or 4455)
+        except (TypeError, ValueError):
+            s["obsPort"] = 4455
+        if "password" in body:
+            s["obsPassword"] = str(body["password"])
+        app.store.save()
+        try:
+            r = await obs_add_source(s["obsPort"], s["obsPassword"], f"http://localhost:{PORT}/screen")
+        except ObsError as e:
+            return web.json_response({"error": app.t(e.key, **e.kw), "code": e.key}, status=400)
+        except Exception as e:
+            return web.json_response({"error": app.t("obs_e_req", err=str(e) or type(e).__name__)}, status=400)
+        app.log("log_obs_added" if r["created"] else "log_obs_updated", {"scene": r["scene"]})
+        app.broadcast_state()
+        return web.json_response({"ok": True, **r})
+
+    @routes.post("/api/pack/export")
+    async def pack_export(request):
+        body = await request.json() if request.can_read_body else {}
+        ids = body.get("ids")
+        memes = [m for m in app.store.memes if not ids or m["id"] in ids]
+        dest = downloads_dir() / f"KickMemeScreen-memes-{time.strftime('%Y%m%d-%H%M')}{PACK_EXT}"
+        try:
+            n = await asyncio.to_thread(export_pack, memes, dest)
+        except PackError as e:
+            dest.unlink(missing_ok=True)
+            return web.json_response({"error": app.t(str(e))}, status=400)
+        app.log("log_pack_out", {"path": str(dest)})
+        reveal_file(dest)
+        return web.json_response({"ok": True, "path": str(dest), "count": n})
+
+    @routes.post("/api/pack/import")
+    async def pack_import(request):
+        reader = await request.multipart()
+        tmp = None
+        async for part in reader:
+            if part.name == "file":
+                tmp = DATA / f"pack-{uuid.uuid4().hex}.zip"
+                with open(tmp, "wb") as f:
+                    while chunk := await part.read_chunk(1 << 16):
+                        f.write(chunk)
+        if not tmp:
+            return web.json_response({"error": app.t("e_nofile")}, status=400)
+        try:
+            added, skipped = await asyncio.to_thread(import_pack, app.store, tmp)
+        except PackError as e:
+            return web.json_response({"error": app.t(str(e))}, status=400)
+        finally:
+            tmp.unlink(missing_ok=True)
+        app.log("log_pack_in", {"n": added, "skip": skipped})
+        app.memes_changed()
+        return web.json_response({"ok": True, "added": added, "skipped": skipped})
+
+    @routes.post("/api/pack/starter")
+    async def pack_starter(_):
+        try:
+            added, skipped = await asyncio.to_thread(import_pack, app.store, PACKS_DIR / "starter")
+        except PackError as e:
+            return web.json_response({"error": app.t(str(e))}, status=400)
+        app.memes_changed()
+        return web.json_response({"ok": True, "added": added, "skipped": skipped})
+
     @routes.post("/api/import")
     async def import_browser_export(request):
         """Imports the export file of the earlier browser-only version."""
@@ -1423,6 +2002,8 @@ def build_web(app: App):
     wa.add_routes(routes)
     wa.router.add_static("/static", web_dir)
     wa.router.add_static("/memes", MEMES_DIR)    # supports Range requests, so videos can seek
+    if PACKS_DIR.is_dir():
+        wa.router.add_static("/packs", PACKS_DIR)
     return wa
 
 
@@ -1467,6 +2048,8 @@ async def main(args, ready=None):
 QUIT_TEXT = {
     "en": "Close KickMemeScreen? Memes stop appearing on stream until you open it again.",
     "tr": "KickMemeScreen kapatılsın mı? Tekrar açana kadar yayında meme çıkmaz.",
+    "es": "¿Cerrar KickMemeScreen? Los memes dejan de salir en el directo hasta que lo vuelvas a abrir.",
+    "pt": "Fechar o KickMemeScreen? Os memes param de aparecer na live até você abrir de novo.",
 }
 
 
@@ -1517,6 +2100,8 @@ def selftest():
     print("window ok: pywebview", getattr(webview, "__version__", ""))
     for f in ("panel.html", "screen.html", "fonts.css", "icon.svg"):
         assert (RES_DIR / "web" / f).exists(), f"missing web/{f}"
+    assert (PACKS_DIR / "starter" / "pack.json").exists(), "missing the starter pack"
+    print("starter pack ok")
     assert norm("O KÜFÜRÜ duydum!") == "o kufuru duydum" and matches("bu arada o kufur duydum", "o kufuru duydum", 0.75)
     assert parse_hotkey("Ctrl+Shift+1") == (0x6, 0x31) and parse_hotkey("F9") == (0, 0x78) and parse_hotkey("Ctrl+?") is None
     assert youtube_target("https://www.youtube.com/@LofiGirl/streams") == ("channel", "@LofiGirl")

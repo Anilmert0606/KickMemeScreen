@@ -73,7 +73,7 @@ main { min-width: 0; padding: 22px 32px 60px; }
 .hint { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
 .row { display: flex; gap: 12px; } .row > * { flex: 1; min-width: 0; }
 
-input[type=text], input[type=number], textarea, select {
+input[type=text], input[type=password], input[type=number], textarea, select {
   width: 100%; background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 10px 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
 input:focus, textarea:focus, select:focus { border-color: var(--volt); box-shadow: 0 0 0 3px rgba(198,255,61,.12); }
 select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9ca8' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
@@ -265,6 +265,10 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .posmini button:hover { border-color: var(--line-2); background: var(--panel-2); } .posmini button.on { background: var(--volt); border-color: var(--volt); }
 /* update banner */
 .update { display: none; margin: 10px 0 0; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(198,255,61,.16), rgba(198,255,61,.04)); border: 1px solid rgba(198,255,61,.4); cursor: pointer; font-size: 13px; }
+.update .bar { height: 4px; border-radius: 4px; background: rgba(198,255,61,.18); margin-top: 8px; overflow: hidden; display: none; }
+.update .bar i { display: block; height: 100%; width: 0; background: var(--volt); transition: width .3s; }
+.update.busy { cursor: progress; } .update.busy .bar { display: block; } .update.err { border-color: var(--bad, #ff5a5a); }
+.update a { display: inline-block; margin-top: 6px; color: var(--muted); font-size: 12px; text-decoration: underline; }
 .update.show { display: block; } .update b { display: block; color: var(--volt); font-size: 14px; } .update:hover { border-color: var(--volt); }
 /* chat platforms */
 .plat { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
@@ -317,6 +321,16 @@ details.adv[open] summary::before { transform: rotate(90deg); }
 .welcome .box { width: min(520px, 92vw); background: var(--ink-2); border: 1px solid var(--line); border-radius: 22px; padding: 34px; text-align: center; animation: rise .3s ease; }
 .welcome img { width: 74px; } .welcome h2 { font-size: 26px; margin: 16px 0 6px; letter-spacing: -.02em; } .welcome p { color: var(--muted); margin: 0 0 22px; }
 .welcome .field { text-align: left; }
+.welcome .seg button { padding-left: 4px; padding-right: 4px; }
+.check { display: flex; gap: 10px; align-items: center; margin-top: 18px; text-align: left; cursor: pointer; font-size: 14px; color: var(--muted); }
+.check input { width: 18px; height: 18px; accent-color: var(--volt); flex: none; margin: 0; }
+.check b { color: var(--text, #ecedf0); font-weight: 600; }
+.newcard.starter { border-style: solid; border-color: rgba(198,255,61,.35); background: rgba(198,255,61,.04); }
+.newcard.starter img { width: 92px; height: 92px; object-fit: cover; border-radius: 14px; margin-bottom: 8px; }
+.newcard h3 { margin: 6px 0 4px; }
+.pw { display: flex; gap: 8px; } .pw input { flex: 1; }
+.or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; margin: 16px 0 12px; }
+.or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
@@ -338,9 +352,9 @@ details.adv[open] summary::before { transform: rotate(90deg); }
     <div class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i="nav_settings">Settings</span></div>
     <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obs">OBS setup</span></div>
     <div class="nav" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_log">Log</span></div>
-    <div class="update" id="updateBox"><b id="updateTitle"></b><span data-i="update_sub">Click to open the download page</span></div>
+    <div class="update" id="updateBox"><b id="updateTitle"></b><span id="updateSub"></span><div class="bar"><i id="updateBar"></i></div><a href="#" id="updateNotes" data-i="update_notes">What's new?</a></div>
     <div class="aside-foot">
-      <div class="lang"><button data-lang="en">EN</button><button data-lang="tr">TR</button></div>
+      <div class="lang"><button data-lang="en">EN</button><button data-lang="tr">TR</button><button data-lang="es">ES</button><button data-lang="pt">PT</button></div>
       <div class="ver" data-i="local_only">Runs only on this PC</div>
       <a class="ver credit" id="credit" href="#">KickMemeScreen · by <b>Anilmert0606</b></a>
     </div>
@@ -359,6 +373,8 @@ details.adv[open] summary::before { transform: rotate(90deg); }
       <div class="card setup" id="setupCard" style="margin-bottom:18px; display:none">
         <h2 data-i="setup_title">Almost there — add the screen to OBS</h2>
         <p class="sub" data-i="setup_sub">Memes appear in OBS through a Browser Source. One-time setup:</p>
+        <button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button>
+        <div class="or-line"><span data-i="or_hand">or by hand</span></div>
         <div class="steps">
           <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
           <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
@@ -394,6 +410,8 @@ details.adv[open] summary::before { transform: rotate(90deg); }
     <section class="view" id="v-memes">
       <div class="toolbar">
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="search" data-iph="search"></div>
+        <label class="btn" id="packInBtn"><input type="file" id="packFile" accept=".kmspack,.zip" hidden><span data-i="pack_import">Import pack</span></label>
+        <button class="btn" id="packOutBtn" data-i="pack_export">Export pack</button>
         <button class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i="new_meme">New meme</span></button>
       </div>
       <div class="memes" id="memes"></div>
@@ -476,6 +494,9 @@ details.adv[open] summary::before { transform: rotate(90deg); }
           <div>
             <div class="field" style="margin-top:0"><span class="label" data-i="anim">Entrance</span><div class="anims" id="anims"></div></div>
             <div class="field"><span class="label" data-i="anim_out">Exit</span><div class="anims" id="animsOut"></div></div>
+            <div class="field"><span class="label" data-i="queue">When memes come at the same time</span>
+              <div class="seg" id="segQueue"><button data-v="queue" data-i="queue_on">One after another</button><button data-v="together" data-i="queue_off">All at once</button></div>
+              <div class="hint" data-i="queue_hint">One after another: the next meme waits until the current one is gone.</div></div>
           </div>
         </div>
       </div>
@@ -507,6 +528,9 @@ details.adv[open] summary::before { transform: rotate(90deg); }
             <div class="field"><span class="label" data-i="upd_check">Tell me when a new version is out</span>
               <div class="seg" id="segUpdate"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
               <div class="hint" data-i="upd_hint">Checks GitHub a few times a day. Nothing is downloaded or installed by itself.</div></div>
+            <div class="field"><span class="label" data-i="report_title">Something not working?</span>
+              <div class="row" style="margin-top:6px"><button class="btn reportBtn" data-i="report">Report a problem</button></div>
+              <div class="hint" data-i="report_hint">Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.</div></div>
           </div>
           <div class="card">
             <h2 data-i="import">Import from the browser version</h2>
@@ -521,6 +545,27 @@ details.adv[open] summary::before { transform: rotate(90deg); }
     <section class="view" id="v-obs">
       <div class="grid2">
         <div class="card">
+          <h2 data-i="obs_auto_title">One click: add it to OBS</h2>
+          <p class="sub" data-i="obs_auto_sub">For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.</p>
+          <div class="steps">
+            <div class="step"><div data-ih="obs_auto_1">In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</div></div>
+            <div class="step"><div><span data-ih="obs_auto_2">If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.</span>
+              <div class="row" style="margin-top:10px">
+                <div class="field" style="margin:0; flex:3"><span class="label" data-i="obs_pw">Server password</span><div class="pw"><input type="password" id="obsPw" autocomplete="off" data-iph="obs_pw_ph"><button class="btn sm" id="obsPwShow" type="button" aria-label="show">👁</button></div></div>
+                <div class="field" style="margin:0; flex:1"><span class="label" data-i="obs_port">Port</span><input type="text" id="obsPort" class="mono" inputmode="numeric"></div>
+              </div></div></div>
+            <div class="step"><div><button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button></div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:0">
+          <h2 data-i="obs_status">Status</h2>
+          <div class="pill" style="margin:6px 0 14px"><span class="led" id="obsLed2"></span><span id="obsText2"></span></div>
+          <p class="sub" data-i="obs_test">Send a test meme to check it's working:</p>
+          <button class="btn" id="obsTest" data-i="obs_test_btn">Send random meme</button>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:18px">
+        <div class="card">
           <h2 data-i="obs_title">Add the meme screen to OBS</h2>
           <p class="sub" data-i="obs_sub">A transparent page: no chroma key, no window capture.</p>
           <div class="steps">
@@ -531,18 +576,12 @@ details.adv[open] summary::before { transform: rotate(90deg); }
             <div class="step"><div data-ih="step_top">Keep the source at the top of your scene so memes appear above the game.</div></div>
           </div>
         </div>
-        <div class="card">
-          <h2 data-i="obs_status">Status</h2>
-          <div class="pill" style="margin:6px 0 14px"><span class="led" id="obsLed2"></span><span id="obsText2"></span></div>
-          <p class="sub" data-i="obs_test">Send a test meme to check it's working:</p>
-          <button class="btn" id="obsTest" data-i="obs_test_btn">Send random meme</button>
-        </div>
       </div>
     </section>
 
     <!-- LOG -->
     <section class="view" id="v-log">
-      <div class="toolbar"><button class="btn" id="copyLog" data-i="copy_log">Copy log</button><span class="hint" data-i="log_hint">Attach this when you report a problem.</span></div>
+      <div class="toolbar"><button class="btn primary reportBtn" data-i="report">Report a problem</button><button class="btn" id="copyLog" data-i="copy_log">Copy log</button><span class="hint" data-i="log_hint">Attach this when you report a problem.</span></div>
       <pre class="log" id="log"></pre>
     </section>
   </main>
@@ -607,8 +646,9 @@ details.adv[open] summary::before { transform: rotate(90deg); }
     <img src="/static/icon.svg" alt="">
     <h2 data-i="w_title">Welcome to KickMemeScreen</h2>
     <p data-i="w_sub">Say a phrase on stream — the meme pops up. Pick your languages to start.</p>
-    <div class="field"><span class="label" data-i="w_ui">App language</span><div class="seg" id="wUi"><button data-v="en">English</button><button data-v="tr">Türkçe</button></div></div>
+    <div class="field"><span class="label" data-i="w_ui">App language</span><div class="seg" id="wUi"><button data-v="en">English</button><button data-v="tr">Türkçe</button><button data-v="es">Español</button><button data-v="pt">Português</button></div></div>
     <div class="field"><span class="label" data-i="speech_lang">Language you speak on stream</span><select id="wSpeech"></select></div>
+    <label class="check" id="wStarterRow"><input type="checkbox" id="wStarter" checked><span data-ih="w_starter">Add an example meme to try: say <b>“he dayı”</b> or type <b>!dayı</b> in chat</span></label>
     <button class="btn primary" id="wGo" style="width:100%; margin-top:24px" data-i="w_go">Let's go</button>
   </div>
 </div>
@@ -620,142 +660,1020 @@ details.adv[open] summary::before { transform: rotate(90deg); }
 /* ================= i18n ================= */
 const I18N = {
   en: {
-    nav_live: 'Live', nav_memes: 'Memes', nav_kick: 'Kick chat', nav_settings: 'Settings', nav_obs: 'OBS setup', nav_log: 'Log',
-    local_only: 'Runs only on this PC', copy: 'Copy', copied: 'Copied', send: 'Send', yes: 'Yes', no: 'No', cancel: 'Cancel', save: 'Save', save_test: 'Save & test',
-    setup_title: 'Almost there — add the screen to OBS', setup_sub: 'Memes appear in OBS through a Browser Source. One-time setup:',
-    step1: 'In OBS click <b>+</b> under Sources → <b>Browser</b>.',
-    step2: 'Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).',
-    step3: 'This card disappears as soon as OBS connects.',
-    step_audio: 'Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.',
-    step_top: 'Keep the source at the top of your scene so memes appear above the game.',
-    on_air: 'ON AIR', off_air: 'OFF AIR', start_hint: 'Click the mic to start listening', hearing: 'What it hears',
-    hear_empty: 'Start listening and say one of your trigger phrases.', recent: 'Recent triggers', recent_empty: 'Nothing yet. Memes you trigger show up here.',
-    src_voice: 'voice', src_kick: 'kick', src_test: 'test', search: 'Search memes, phrases or commands…', new_meme: 'New meme',
-    empty_memes: 'Add your first meme', empty_memes_sub: 'A photo, GIF or video, plus the phrase that triggers it.',
-    no_match: 'No memes match your search.', paused: 'Paused', test: 'Test', edit: 'Edit', del: 'Delete', del_q: 'Delete this meme?',
-    image: 'IMAGE', video: 'VIDEO', link: 'LINK', until_end: 'to the end', sec: 's',
-    kick_title: 'Connect your Kick chat', kick_sub: 'Viewers trigger memes by typing commands like !bruh. Read-only — no login needed.',
-    kick_channel: 'Channel', connect: 'Connect', disconnect: 'Disconnect', kick_try: 'Try a command',
-    kick_try_sub: 'Fires as if a viewer typed it (ignores permissions and the per-viewer cooldown).', kick_rules: 'Rules',
-    who: 'Who can trigger', who_all: 'Everyone', who_sub: 'Subs & VIPs', who_mod: 'Mods', user_cd: 'Per-viewer cooldown',
-    show_user: "Show the viewer's name under the meme", kick_adv: "Can't connect?", chatroom: 'Chatroom ID',
-    chatroom_hint: 'Open <span class="mono">kick.com/api/v2/channels/YOURCHANNEL</span> in a browser and copy the number after <span class="mono">"chatroom":{"id":</span>',
-    pusher_key: 'Pusher key (only if Kick changes it)', cmd_bang: 'Commands start with !, e.g. !bruh', not_fired: "Didn't fire: ",
-    speech: 'Speech recognition', speech_sub: 'Runs offline on your PC. Your voice never leaves it.', speech_lang: 'Language you speak on stream',
-    engine: 'Engine', w_model: 'Whisper model', w_device: 'Runs on', cpu: 'CPU', gpu: 'NVIDIA GPU', mic: 'Microphone', mic_default: 'Default microphone',
-    sens: 'Matching', f_exact: 'Exact', f_strict: 'Strict', f_normal: 'Normal', f_loose: 'Loose',
-    sens_hint: 'Looser matching still fires when the recogniser gets a letter or two wrong.', cooldown: 'Same meme cooldown',
-    vosk_hint: 'Fast and light: reacts while you are still talking. Great while gaming.',
-    whisper_hint: 'Most accurate, but heavier and reacts ~1 s after you finish a sentence. The model downloads once. GPU needs NVIDIA CUDA 12 + cuDNN.',
-    lang_ready: 'Ready — included with the app.', lang_dl: 'The {mb} MB voice model downloads once when you start listening.', lang_whisper_only: 'Vosk has no model for this language — use Whisper.',
-    look: 'On-screen look', position: 'Position', random: 'Random spot', size: 'Size', anim: 'Entrance',
-    an_pop: 'Pop', an_slide: 'Slide', an_drop: 'Drop', an_shake: 'Shake', an_fade: 'Fade',
-    import: 'Import from the browser version', import_sub: 'Choose the file you exported from the old web page (Export). Memes and settings are copied here.',
-    choose_file: 'Choose file…', imported: '{n} memes imported',
-    obs_title: 'Add the meme screen to OBS', obs_sub: 'A transparent page: no chroma key, no window capture.', obs_status: 'Status',
-    obs_on: 'OBS screen connected', obs_off: 'OBS screen not connected', obs_test: "Send a test meme to check it's working:", obs_test_btn: 'Send random meme',
-    no_memes_yet: 'Add a meme first.', copy_log: 'Copy log', log_hint: 'Attach this when you report a problem.',
-    drop_title: 'Photo, GIF or video', drop_sub: 'Drag it here or paste it (Ctrl+V)', change: 'Change', or_link: 'or paste a direct link',
-    f_title: 'Name', f_title_ph: 'e.g. Heard that', f_phrases: 'Trigger phrases', f_phrases_ph: 'Type a phrase and press Enter',
-    f_phrases_hint: 'Press Enter after each phrase. Fires when you say it on stream.', f_cmds: 'Chat commands',
-    f_cmds_hint: 'Optional. Viewers type these in chat (Kick, Twitch, YouTube). Add a phrase, a command, or both.', f_dur: 'Show for', f_vol: 'Volume',
-    f_clip: 'Play only part of the video', f_start: 'Start', f_end: 'End', end_ph: 'end of video', use_now: 'Use current time',
-    f_clip_hint: 'Scrub the preview above, then press “Use current time”. With an end time, “Show for” is ignored.',
-    new_title: 'New meme', edit_title: 'Edit meme', need_media: 'Add an image, GIF or video (or a direct link).',
-    need_trigger: 'Add at least one trigger phrase or chat command.', page_link: "YouTube/Twitch/TikTok page links can't play. Download the video and add the file.",
-    bad_time: "Couldn't read that time. Example: 1:20", end_after: 'End must be after start.', saved: 'Saved', added: 'Meme added',
-    until_video_end: 'until it ends', mic_hint_dev: 'Using: {name}',
-    w_title: 'Welcome to KickMemeScreen', w_sub: 'Say a phrase on stream — the meme pops up. Pick your languages to start.', w_ui: 'App language', w_go: "Let's go",
-    off_title: 'Reconnecting…', off_sub: 'The KickMemeScreen window was closed or restarted. Keep it open while you stream.',
+    nav_live: "Live",
+    nav_memes: "Memes",
+    nav_kick: "Kick chat",
+    nav_settings: "Settings",
+    nav_obs: "OBS setup",
+    nav_log: "Log",
+    local_only: "Runs only on this PC",
+    copy: "Copy",
+    copied: "Copied",
+    send: "Send",
+    yes: "Yes",
+    no: "No",
+    cancel: "Cancel",
+    save: "Save",
+    save_test: "Save & test",
+    setup_title: "Almost there — add the screen to OBS",
+    setup_sub: "Memes appear in OBS through a Browser Source. One-time setup:",
+    step1: "In OBS click <b>+</b> under Sources → <b>Browser</b>.",
+    step2: "Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).",
+    step3: "This card disappears as soon as OBS connects.",
+    step_audio: "Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.",
+    step_top: "Keep the source at the top of your scene so memes appear above the game.",
+    on_air: "ON AIR",
+    off_air: "OFF AIR",
+    start_hint: "Click the mic to start listening",
+    hearing: "What it hears",
+    hear_empty: "Start listening and say one of your trigger phrases.",
+    recent: "Recent triggers",
+    recent_empty: "Nothing yet. Memes you trigger show up here.",
+    src_voice: "voice",
+    src_kick: "kick",
+    src_test: "test",
+    search: "Search memes, phrases or commands…",
+    new_meme: "New meme",
+    empty_memes: "Add your first meme",
+    empty_memes_sub: "A photo, GIF or video, plus the phrase that triggers it.",
+    no_match: "No memes match your search.",
+    paused: "Paused",
+    test: "Test",
+    edit: "Edit",
+    del: "Delete",
+    del_q: "Delete this meme?",
+    image: "IMAGE",
+    video: "VIDEO",
+    link: "LINK",
+    until_end: "to the end",
+    sec: "s",
+    kick_title: "Connect your Kick chat",
+    kick_sub: "Viewers trigger memes by typing commands like !bruh. Read-only — no login needed.",
+    kick_channel: "Channel",
+    connect: "Connect",
+    disconnect: "Disconnect",
+    kick_try: "Try a command",
+    kick_try_sub: "Fires as if a viewer typed it (ignores permissions and the per-viewer cooldown).",
+    kick_rules: "Rules",
+    who: "Who can trigger",
+    who_all: "Everyone",
+    who_sub: "Subs & VIPs",
+    who_mod: "Mods",
+    user_cd: "Per-viewer cooldown",
+    show_user: "Show the viewer's name under the meme",
+    kick_adv: "Can't connect?",
+    chatroom: "Chatroom ID",
+    chatroom_hint: "Open <span class=\"mono\">kick.com/api/v2/channels/YOURCHANNEL</span> in a browser and copy the number after <span class=\"mono\">\"chatroom\":{\"id\":</span>",
+    pusher_key: "Pusher key (only if Kick changes it)",
+    cmd_bang: "Commands start with !, e.g. !bruh",
+    not_fired: "Didn't fire: ",
+    speech: "Speech recognition",
+    speech_sub: "Runs offline on your PC. Your voice never leaves it.",
+    speech_lang: "Language you speak on stream",
+    engine: "Engine",
+    w_model: "Whisper model",
+    w_device: "Runs on",
+    cpu: "CPU",
+    gpu: "NVIDIA GPU",
+    mic: "Microphone",
+    mic_default: "Default microphone",
+    sens: "Matching",
+    f_exact: "Exact",
+    f_strict: "Strict",
+    f_normal: "Normal",
+    f_loose: "Loose",
+    sens_hint: "Looser matching still fires when the recogniser gets a letter or two wrong.",
+    cooldown: "Same meme cooldown",
+    vosk_hint: "Fast and light: reacts while you are still talking. Great while gaming.",
+    whisper_hint: "Most accurate, but heavier and reacts ~1 s after you finish a sentence. The model downloads once. GPU needs NVIDIA CUDA 12 + cuDNN.",
+    lang_ready: "Ready — included with the app.",
+    lang_dl: "The {mb} MB voice model downloads once when you start listening.",
+    lang_whisper_only: "Vosk has no model for this language — use Whisper.",
+    look: "On-screen look",
+    position: "Position",
+    random: "Random spot",
+    size: "Size",
+    anim: "Entrance",
+    an_pop: "Pop",
+    an_slide: "Slide",
+    an_drop: "Drop",
+    an_shake: "Shake",
+    an_fade: "Fade",
+    import: "Import from the browser version",
+    import_sub: "Choose the file you exported from the old web page (Export). Memes and settings are copied here.",
+    choose_file: "Choose file…",
+    imported: "{n} memes imported",
+    obs_title: "Add the meme screen to OBS",
+    obs_sub: "A transparent page: no chroma key, no window capture.",
+    obs_status: "Status",
+    obs_on: "OBS screen connected",
+    obs_off: "OBS screen not connected",
+    obs_test: "Send a test meme to check it's working:",
+    obs_test_btn: "Send random meme",
+    no_memes_yet: "Add a meme first.",
+    copy_log: "Copy log",
+    log_hint: "Attach this when you report a problem.",
+    drop_title: "Photo, GIF or video",
+    drop_sub: "Drag it here or paste it (Ctrl+V)",
+    change: "Change",
+    or_link: "or paste a direct link",
+    f_title: "Name",
+    f_title_ph: "e.g. Heard that",
+    f_phrases: "Trigger phrases",
+    f_phrases_ph: "Type a phrase and press Enter",
+    f_phrases_hint: "Press Enter after each phrase. Fires when you say it on stream.",
+    f_cmds: "Chat commands",
+    f_cmds_hint: "Optional. Viewers type these in chat (Kick, Twitch, YouTube). Add a phrase, a command, or both.",
+    f_dur: "Show for",
+    f_vol: "Volume",
+    f_clip: "Play only part of the video",
+    f_start: "Start",
+    f_end: "End",
+    end_ph: "end of video",
+    use_now: "Use current time",
+    f_clip_hint: "Scrub the preview above, then press “Use current time”. With an end time, “Show for” is ignored.",
+    new_title: "New meme",
+    edit_title: "Edit meme",
+    need_media: "Add an image, GIF or video (or a direct link).",
+    need_trigger: "Add at least one trigger phrase or chat command.",
+    page_link: "YouTube/Twitch/TikTok page links can't play. Download the video and add the file.",
+    bad_time: "Couldn't read that time. Example: 1:20",
+    end_after: "End must be after start.",
+    saved: "Saved",
+    added: "Meme added",
+    until_video_end: "until it ends",
+    mic_hint_dev: "Using: {name}",
+    w_title: "Welcome to KickMemeScreen",
+    w_sub: "Say a phrase on stream — the meme pops up. Pick your languages to start.",
+    w_ui: "App language",
+    w_go: "Let's go",
+    off_title: "Reconnecting…",
+    off_sub: "The KickMemeScreen window was closed or restarted. Keep it open while you stream.",
     no_screen_toast: "OBS screen isn't connected — see OBS setup.",
-    chat_off_ui: 'Not connected', nav_stats: 'Stats', nav_chat: 'Chat', pill_chat: 'CHAT', update_title: 'Version {v} is out', update_sub: 'Click to open the download page',
-    chat_sub: 'Read-only — no login needed.', yt_sub: 'Paste your channel. When you go live, it joins the chat by itself.', rules_sub: 'For every chat on this page.',
-    src_twitch: 'twitch', src_youtube: 'youtube', src_hotkey: 'key',
-    st_session: 'This stream', st_all: 'All time', st_copy: 'Copy summary', st_reset: 'Reset', st_memes: 'Most triggered memes', st_viewers: 'Most active viewers',
-    st_viewers_sub: 'Who triggered the most memes from chat.', st_total: 'Memes shown', st_top: 'Top meme', st_topv: 'Top viewer', st_none: 'Nothing yet. Trigger a meme and it shows up here.',
-    st_since: 'Since {t} (the app opened)', st_since_all: 'Since {t}', st_reset_q: 'Reset these stats?', times: '{n}×',
-    st_summary_s: 'This stream: {total} memes on screen. Most used: “{name}” ({n}×).', st_summary_a: 'All time: {total} memes on screen. Most used: “{name}” ({n}×).',
-    st_summary_v: ' Top viewer: {v} ({n}×).', st_by_src: 'Voice {voice} · Chat {chat} · Shortcut {hotkey}',
-    look_sub: 'Drag the meme to where it should appear on stream.', look_test: 'Preview on OBS', drag_tip: 'DRAG ME',
-    anim_out: 'Exit', an_left: 'From left', an_right: 'From right', an_zoom: 'Zoom', an_spin: 'Spin',
-    ex_shrink: 'Shrink', ex_fade: 'Fade', ex_drop: 'Fall', ex_rise: 'Fly up', ex_left: 'To left', ex_right: 'To right', ex_zoom: 'Zoom', ex_spin: 'Spin',
-    app_title: 'App', upd_check: 'Tell me when a new version is out', upd_hint: 'Checks GitHub a few times a day. Nothing is downloaded or installed by itself.',
-    pick_photo: 'Choose photo', pick_video: 'Choose video',
-    f_hotkey: 'Keyboard shortcut', hk_ph: 'Click, then press the keys', hk_clear: 'Clear',
-    hk_hint: 'Click the box, then press keys like Ctrl+Shift+1 or F9. Works even while a game is focused.',
-    hk_win_only: 'Shortcuts work on Windows only.', hk_need_mod: 'Add Ctrl, Alt or Shift — otherwise the key would fire while you type.',
-    hk_dup: 'This shortcut is already used by “{name}”.', hk_rec: 'Press the keys…',
-    f_sound: 'Sound effect', sfx_pick: 'Choose sound', sfx_hint: 'Optional. Plays together with the meme (MP3, WAV, OGG).', sfx_none: 'No sound effect',
-    own_look: 'Look for this meme', def_settings: 'As in Settings', own_pos: 'Own spot', def_anim: 'As in Settings', own_custom: 'custom',
+    chat_off_ui: "Not connected",
+    nav_stats: "Stats",
+    nav_chat: "Chat",
+    pill_chat: "CHAT",
+    update_title: "Version {v} is out",
+    update_sub: "Click to open the download page",
+    chat_sub: "Read-only — no login needed.",
+    yt_sub: "Paste your channel. When you go live, it joins the chat by itself.",
+    rules_sub: "For every chat on this page.",
+    src_twitch: "twitch",
+    src_youtube: "youtube",
+    src_hotkey: "key",
+    st_session: "This stream",
+    st_all: "All time",
+    st_copy: "Copy summary",
+    st_reset: "Reset",
+    st_memes: "Most triggered memes",
+    st_viewers: "Most active viewers",
+    st_viewers_sub: "Who triggered the most memes from chat.",
+    st_total: "Memes shown",
+    st_top: "Top meme",
+    st_topv: "Top viewer",
+    st_none: "Nothing yet. Trigger a meme and it shows up here.",
+    st_since: "Since {t} (the app opened)",
+    st_since_all: "Since {t}",
+    st_reset_q: "Reset these stats?",
+    times: "{n}×",
+    st_summary_s: "This stream: {total} memes on screen. Most used: “{name}” ({n}×).",
+    st_summary_a: "All time: {total} memes on screen. Most used: “{name}” ({n}×).",
+    st_summary_v: " Top viewer: {v} ({n}×).",
+    st_by_src: "Voice {voice} · Chat {chat} · Shortcut {hotkey}",
+    look_sub: "Drag the meme to where it should appear on stream.",
+    look_test: "Preview on OBS",
+    drag_tip: "DRAG ME",
+    anim_out: "Exit",
+    an_left: "From left",
+    an_right: "From right",
+    an_zoom: "Zoom",
+    an_spin: "Spin",
+    ex_shrink: "Shrink",
+    ex_fade: "Fade",
+    ex_drop: "Fall",
+    ex_rise: "Fly up",
+    ex_left: "To left",
+    ex_right: "To right",
+    ex_zoom: "Zoom",
+    ex_spin: "Spin",
+    app_title: "App",
+    upd_check: "Tell me when a new version is out",
+    upd_hint: "Checks GitHub a few times a day. Nothing is downloaded or installed by itself.",
+    pick_photo: "Choose photo",
+    pick_video: "Choose video",
+    f_hotkey: "Keyboard shortcut",
+    hk_ph: "Click, then press the keys",
+    hk_clear: "Clear",
+    hk_hint: "Click the box, then press keys like Ctrl+Shift+1 or F9. Works even while a game is focused.",
+    hk_win_only: "Shortcuts work on Windows only.",
+    hk_need_mod: "Add Ctrl, Alt or Shift — otherwise the key would fire while you type.",
+    hk_dup: "This shortcut is already used by “{name}”.",
+    hk_rec: "Press the keys…",
+    f_sound: "Sound effect",
+    sfx_pick: "Choose sound",
+    sfx_hint: "Optional. Plays together with the meme (MP3, WAV, OGG).",
+    sfx_none: "No sound effect",
+    own_look: "Look for this meme",
+    def_settings: "As in Settings",
+    own_pos: "Own spot",
+    def_anim: "As in Settings",
+    own_custom: "custom",
+    update_now: "Click to update now",
+    update_notes: "What's new?",
+    update_start: "Starting…",
+    update_q: "Update to {v} now? The app downloads it, closes and opens again by itself (about a minute). Your memes and settings stay.",
+    obs_auto_btn: "Add to OBS automatically",
+    or_hand: "or by hand",
+    obs_auto_title: "One click: add it to OBS",
+    obs_auto_sub: "For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.",
+    obs_auto_1: "In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.",
+    obs_auto_2: "If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.",
+    obs_pw: "Server password",
+    obs_pw_ph: "Empty if authentication is off",
+    obs_port: "Port",
+    obs_added: "Added to OBS (scene “{scene}”) ✓",
+    obs_updated: "Already in OBS — set it up again (scene “{scene}”) ✓",
+    pack_import: "Import pack",
+    pack_export: "Export pack",
+    pack_none: "Add a meme first.",
+    pack_saved: "Pack saved ({n} memes): {path}",
+    pack_added: "{n} memes added",
+    pack_skipped: "{n} were already in your list",
+    starter_title: "Add the example meme",
+    starter_sub: "“He dayı” — say it, or type !dayı in chat",
+    starter_added: "Example meme added. Say “he dayı” or type !dayı in chat.",
+    queue: "When memes come at the same time",
+    queue_on: "One after another",
+    queue_off: "All at once",
+    queue_hint: "One after another: the next meme waits until the current one is gone.",
+    report_title: "Something not working?",
+    report: "Report a problem",
+    report_hint: "Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.",
+    report_q: "This opens GitHub in your browser with a bug report filled in. The log can contain chat names and what you said on stream: read it before you post. Continue?",
+    w_starter: "Add an example meme to try: say <b>“he dayı”</b> or type <b>!dayı</b> in chat",
   },
   tr: {
-    nav_live: 'Canlı', nav_memes: 'Memeler', nav_kick: 'Kick sohbeti', nav_settings: 'Ayarlar', nav_obs: 'OBS kurulumu', nav_log: 'Günlük',
-    local_only: 'Sadece bu bilgisayarda çalışır', copy: 'Kopyala', copied: 'Kopyalandı', send: 'Gönder', yes: 'Evet', no: 'Hayır', cancel: 'Vazgeç', save: 'Kaydet', save_test: 'Kaydet ve dene',
-    setup_title: 'Az kaldı — ekranı OBS\'e ekle', setup_sub: 'Memeler OBS\'te bir Tarayıcı Kaynağı ile görünür. Bir kerelik kurulum:',
-    step1: 'OBS\'te Kaynaklar altındaki <b>+</b> → <b>Tarayıcı</b>.',
-    step2: '“Yerel dosya”yı işaretleme, bu adresi yapıştır. Genişlik/yükseklik yayın çözünürlüğün olsun (örn. 1920 × 1080).',
-    step3: 'OBS bağlanınca bu kart kendiliğinden kaybolur.',
-    step_audio: 'İsteğe bağlı: <b>Sesi OBS üzerinden kontrol et</b>\'i işaretle, video sesleri mikserde görünsün.',
-    step_top: 'Kaynağı sahnede en üstte tut, memeler oyunun üzerinde görünsün.',
-    on_air: 'YAYINDA', off_air: 'KAPALI', start_hint: 'Dinlemeye başlamak için mikrofona tıkla', hearing: 'Ne duyuyor',
-    hear_empty: 'Dinlemeyi başlat ve tetikleyici cümlelerinden birini söyle.', recent: 'Son tetiklenenler', recent_empty: 'Henüz yok. Tetiklenen memeler burada görünür.',
-    src_voice: 'ses', src_kick: 'kick', src_test: 'deneme', search: 'Meme, cümle veya komut ara…', new_meme: 'Yeni meme',
-    empty_memes: 'İlk memeni ekle', empty_memes_sub: 'Bir fotoğraf, GIF veya video ve onu tetikleyecek cümle.',
-    no_match: 'Aramana uyan meme yok.', paused: 'Duraklatıldı', test: 'Dene', edit: 'Düzenle', del: 'Sil', del_q: 'Bu meme silinsin mi?',
-    image: 'RESİM', video: 'VİDEO', link: 'LİNK', until_end: 'sona kadar', sec: 'sn',
-    kick_title: 'Kick sohbetini bağla', kick_sub: 'İzleyiciler !bruh gibi komutlar yazarak meme tetikler. Sadece okur, giriş gerekmez.',
-    kick_channel: 'Kanal', connect: 'Bağla', disconnect: 'Bağlantıyı kes', kick_try: 'Komut dene',
-    kick_try_sub: 'Bir izleyici yazmış gibi çalışır (yetki ve kişi başı bekleme dikkate alınmaz).', kick_rules: 'Kurallar',
-    who: 'Kimler tetikleyebilir', who_all: 'Herkes', who_sub: 'Abone ve VIP', who_mod: 'Modlar', user_cd: 'Kişi başı bekleme',
-    show_user: 'İzleyicinin adı memenin altında görünsün', kick_adv: 'Bağlanamıyor musun?', chatroom: 'Sohbet odası ID',
-    chatroom_hint: 'Tarayıcıda <span class="mono">kick.com/api/v2/channels/KANALIN</span> adresini aç, <span class="mono">"chatroom":{"id":</span> sonrasındaki sayıyı kopyala',
-    pusher_key: 'Pusher anahtarı (sadece Kick değiştirirse)', cmd_bang: 'Komutlar ! ile başlar, örn. !bruh', not_fired: 'Tetiklenmedi: ',
-    speech: 'Ses tanıma', speech_sub: 'Bilgisayarında, internetsiz çalışır. Sesin dışarı çıkmaz.', speech_lang: 'Yayında konuştuğun dil',
-    engine: 'Motor', w_model: 'Whisper modeli', w_device: 'Çalıştığı yer', cpu: 'İşlemci', gpu: 'NVIDIA ekran kartı', mic: 'Mikrofon', mic_default: 'Varsayılan mikrofon',
-    sens: 'Eşleşme', f_exact: 'Birebir', f_strict: 'Sıkı', f_normal: 'Normal', f_loose: 'Gevşek',
-    sens_hint: 'Gevşek eşleşme, tanıma bir iki harfi yanlış yazsa da tetikler.', cooldown: 'Aynı meme bekleme süresi',
-    vosk_hint: 'Hızlı ve hafif: sen daha konuşurken yakalar. Oyun oynarken ideal.',
-    whisper_hint: 'En doğrusu ama daha ağır; cümleyi bitirdikten ~1 sn sonra tepki verir. Model bir kez indirilir. Ekran kartı için NVIDIA CUDA 12 + cuDNN gerekir.',
-    lang_ready: 'Hazır — programla birlikte geliyor.', lang_dl: '{mb} MB ses modeli, dinlemeye başlayınca bir kez indirilir.', lang_whisper_only: 'Vosk\'un bu dil için modeli yok — Whisper kullan.',
-    look: 'Ekrandaki görünüm', position: 'Konum', random: 'Rastgele yer', size: 'Boyut', anim: 'Giriş efekti',
-    an_pop: 'Zıpla', an_slide: 'Kay', an_drop: 'Düş', an_shake: 'Salla', an_fade: 'Belir',
-    import: 'Tarayıcı sürümünden taşı', import_sub: 'Eski web sayfasından aldığın dışa aktarma dosyasını seç. Memeler ve ayarlar buraya kopyalanır.',
-    choose_file: 'Dosya seç…', imported: '{n} meme aktarıldı',
-    obs_title: 'Meme ekranını OBS\'e ekle', obs_sub: 'Şeffaf bir sayfa: chroma key ve pencere yakalama gerekmez.', obs_status: 'Durum',
-    obs_on: 'OBS ekranı bağlı', obs_off: 'OBS ekranı bağlı değil', obs_test: 'Çalıştığını görmek için deneme memesi gönder:', obs_test_btn: 'Rastgele meme gönder',
-    no_memes_yet: 'Önce bir meme ekle.', copy_log: 'Günlüğü kopyala', log_hint: 'Sorun bildirirken bunu ekle.',
-    drop_title: 'Fotoğraf, GIF veya video', drop_sub: 'Buraya sürükle ya da yapıştır (Ctrl+V)', change: 'Değiştir', or_link: 'ya da doğrudan link yapıştır',
-    f_title: 'İsim', f_title_ph: 'örn. Duydum onu', f_phrases: 'Tetikleyici cümleler', f_phrases_ph: 'Cümleyi yaz, Enter\'a bas',
-    f_phrases_hint: 'Her cümleden sonra Enter. Yayında söyleyince tetiklenir.', f_cmds: 'Sohbet komutları',
-    f_cmds_hint: 'İsteğe bağlı. İzleyiciler sohbete yazar (Kick, Twitch, YouTube). Cümle, komut ya da ikisi birden.', f_dur: 'Gösterim süresi', f_vol: 'Ses',
-    f_clip: 'Videonun sadece bir kısmını oynat', f_start: 'Başlangıç', f_end: 'Bitiş', end_ph: 'video sonu', use_now: 'Şu anki saniye',
-    f_clip_hint: 'Yukarıdaki önizlemeyi istediğin yere getir, “Şu anki saniye”ye bas. Bitiş varsa gösterim süresi dikkate alınmaz.',
-    new_title: 'Yeni meme', edit_title: 'Memeyi düzenle', need_media: 'Bir resim, GIF veya video ekle (ya da doğrudan link).',
-    need_trigger: 'En az bir tetikleyici cümle veya sohbet komutu ekle.', page_link: 'YouTube/Twitch/TikTok sayfa linkleri oynatılamaz. Videoyu indirip dosya olarak ekle.',
-    bad_time: 'Zaman anlaşılamadı. Örnek: 1:20', end_after: 'Bitiş, başlangıçtan sonra olmalı.', saved: 'Kaydedildi', added: 'Meme eklendi',
-    until_video_end: 'bitene kadar', mic_hint_dev: 'Kullanılan: {name}',
-    w_title: 'KickMemeScreen\'e hoş geldin', w_sub: 'Yayında bir cümle söyle, meme ekrana gelsin. Başlamak için dilleri seç.', w_ui: 'Program dili', w_go: 'Başlayalım',
-    off_title: 'Yeniden bağlanılıyor…', off_sub: 'KickMemeScreen penceresi kapandı veya yeniden başladı. Yayın boyunca açık tut.',
-    no_screen_toast: 'OBS ekranı bağlı değil — OBS kurulumuna bak.',
-    chat_off_ui: 'Bağlı değil', nav_stats: 'İstatistik', nav_chat: 'Sohbet', pill_chat: 'SOHBET', update_title: 'Yeni sürüm: {v}', update_sub: 'İndirme sayfasını açmak için tıkla',
-    chat_sub: 'Sadece okur, giriş gerekmez.', yt_sub: 'Kanalını yapıştır. Yayına girince sohbete kendiliğinden bağlanır.', rules_sub: 'Bu sayfadaki tüm sohbetler için.',
-    src_twitch: 'twitch', src_youtube: 'youtube', src_hotkey: 'tuş',
-    st_session: 'Bu yayın', st_all: 'Tüm zamanlar', st_copy: 'Özeti kopyala', st_reset: 'Sıfırla', st_memes: 'En çok çıkan memeler', st_viewers: 'En aktif izleyiciler',
-    st_viewers_sub: 'Sohbetten en çok meme tetikleyenler.', st_total: 'Çıkan meme', st_top: 'En popüler meme', st_topv: 'En aktif izleyici', st_none: 'Henüz yok. Bir meme tetiklenince burada görünür.',
-    st_since: '{t}\'den beri (program açıldığından beri)', st_since_all: '{t}\'den beri', st_reset_q: 'Bu istatistikler sıfırlansın mı?', times: '{n} kez',
-    st_summary_s: 'Bu yayında ekrana {total} meme geldi. En çok: “{name}” ({n} kez).', st_summary_a: 'Şimdiye kadar ekrana {total} meme geldi. En çok: “{name}” ({n} kez).',
-    st_summary_v: ' En aktif izleyici: {v} ({n} kez).', st_by_src: 'Ses {voice} · Sohbet {chat} · Kısayol {hotkey}',
-    look_sub: 'Memeyi yayında görünmesini istediğin yere sürükle.', look_test: 'OBS\'te önizle', drag_tip: 'SÜRÜKLE',
-    anim_out: 'Çıkış efekti', an_left: 'Soldan', an_right: 'Sağdan', an_zoom: 'Yakınlaş', an_spin: 'Dön',
-    ex_shrink: 'Küçül', ex_fade: 'Kaybol', ex_drop: 'Düş', ex_rise: 'Uç', ex_left: 'Sola', ex_right: 'Sağa', ex_zoom: 'Büyü', ex_spin: 'Dön',
-    app_title: 'Program', upd_check: 'Yeni sürüm çıkınca haber ver', upd_hint: 'Günde birkaç kez GitHub\'a bakar. Kendiliğinden hiçbir şey indirmez veya kurmaz.',
-    pick_photo: 'Fotoğraf seç', pick_video: 'Video seç',
-    f_hotkey: 'Kısayol tuşu', hk_ph: 'Tıkla, sonra tuşlara bas', hk_clear: 'Temizle',
-    hk_hint: 'Kutuya tıkla, sonra Ctrl+Shift+1 veya F9 gibi tuşlara bas. Oyun açıkken de çalışır.',
-    hk_win_only: 'Kısayollar sadece Windows\'ta çalışır.', hk_need_mod: 'Ctrl, Alt veya Shift ekle — yoksa yazı yazarken de tetiklenir.',
-    hk_dup: 'Bu kısayol zaten “{name}” için kullanılıyor.', hk_rec: 'Tuşlara bas…',
-    f_sound: 'Ses efekti', sfx_pick: 'Ses seç', sfx_hint: 'İsteğe bağlı. Memeyle birlikte çalar (MP3, WAV, OGG).', sfx_none: 'Ses efekti yok',
-    own_look: 'Bu memeye özel görünüm', def_settings: 'Ayarlardaki gibi', own_pos: 'Kendi yeri', def_anim: 'Ayarlardaki gibi', own_custom: 'özel',
+    nav_live: "Canlı",
+    nav_memes: "Memeler",
+    nav_kick: "Kick sohbeti",
+    nav_settings: "Ayarlar",
+    nav_obs: "OBS kurulumu",
+    nav_log: "Günlük",
+    local_only: "Sadece bu bilgisayarda çalışır",
+    copy: "Kopyala",
+    copied: "Kopyalandı",
+    send: "Gönder",
+    yes: "Evet",
+    no: "Hayır",
+    cancel: "Vazgeç",
+    save: "Kaydet",
+    save_test: "Kaydet ve dene",
+    setup_title: "Az kaldı — ekranı OBS'e ekle",
+    setup_sub: "Memeler OBS'te bir Tarayıcı Kaynağı ile görünür. Bir kerelik kurulum:",
+    step1: "OBS'te Kaynaklar altındaki <b>+</b> → <b>Tarayıcı</b>.",
+    step2: "“Yerel dosya”yı işaretleme, bu adresi yapıştır. Genişlik/yükseklik yayın çözünürlüğün olsun (örn. 1920 × 1080).",
+    step3: "OBS bağlanınca bu kart kendiliğinden kaybolur.",
+    step_audio: "İsteğe bağlı: <b>Sesi OBS üzerinden kontrol et</b>'i işaretle, video sesleri mikserde görünsün.",
+    step_top: "Kaynağı sahnede en üstte tut, memeler oyunun üzerinde görünsün.",
+    on_air: "YAYINDA",
+    off_air: "KAPALI",
+    start_hint: "Dinlemeye başlamak için mikrofona tıkla",
+    hearing: "Ne duyuyor",
+    hear_empty: "Dinlemeyi başlat ve tetikleyici cümlelerinden birini söyle.",
+    recent: "Son tetiklenenler",
+    recent_empty: "Henüz yok. Tetiklenen memeler burada görünür.",
+    src_voice: "ses",
+    src_kick: "kick",
+    src_test: "deneme",
+    search: "Meme, cümle veya komut ara…",
+    new_meme: "Yeni meme",
+    empty_memes: "İlk memeni ekle",
+    empty_memes_sub: "Bir fotoğraf, GIF veya video ve onu tetikleyecek cümle.",
+    no_match: "Aramana uyan meme yok.",
+    paused: "Duraklatıldı",
+    test: "Dene",
+    edit: "Düzenle",
+    del: "Sil",
+    del_q: "Bu meme silinsin mi?",
+    image: "RESİM",
+    video: "VİDEO",
+    link: "LİNK",
+    until_end: "sona kadar",
+    sec: "sn",
+    kick_title: "Kick sohbetini bağla",
+    kick_sub: "İzleyiciler !bruh gibi komutlar yazarak meme tetikler. Sadece okur, giriş gerekmez.",
+    kick_channel: "Kanal",
+    connect: "Bağla",
+    disconnect: "Bağlantıyı kes",
+    kick_try: "Komut dene",
+    kick_try_sub: "Bir izleyici yazmış gibi çalışır (yetki ve kişi başı bekleme dikkate alınmaz).",
+    kick_rules: "Kurallar",
+    who: "Kimler tetikleyebilir",
+    who_all: "Herkes",
+    who_sub: "Abone ve VIP",
+    who_mod: "Modlar",
+    user_cd: "Kişi başı bekleme",
+    show_user: "İzleyicinin adı memenin altında görünsün",
+    kick_adv: "Bağlanamıyor musun?",
+    chatroom: "Sohbet odası ID",
+    chatroom_hint: "Tarayıcıda <span class=\"mono\">kick.com/api/v2/channels/KANALIN</span> adresini aç, <span class=\"mono\">\"chatroom\":{\"id\":</span> sonrasındaki sayıyı kopyala",
+    pusher_key: "Pusher anahtarı (sadece Kick değiştirirse)",
+    cmd_bang: "Komutlar ! ile başlar, örn. !bruh",
+    not_fired: "Tetiklenmedi: ",
+    speech: "Ses tanıma",
+    speech_sub: "Bilgisayarında, internetsiz çalışır. Sesin dışarı çıkmaz.",
+    speech_lang: "Yayında konuştuğun dil",
+    engine: "Motor",
+    w_model: "Whisper modeli",
+    w_device: "Çalıştığı yer",
+    cpu: "İşlemci",
+    gpu: "NVIDIA ekran kartı",
+    mic: "Mikrofon",
+    mic_default: "Varsayılan mikrofon",
+    sens: "Eşleşme",
+    f_exact: "Birebir",
+    f_strict: "Sıkı",
+    f_normal: "Normal",
+    f_loose: "Gevşek",
+    sens_hint: "Gevşek eşleşme, tanıma bir iki harfi yanlış yazsa da tetikler.",
+    cooldown: "Aynı meme bekleme süresi",
+    vosk_hint: "Hızlı ve hafif: sen daha konuşurken yakalar. Oyun oynarken ideal.",
+    whisper_hint: "En doğrusu ama daha ağır; cümleyi bitirdikten ~1 sn sonra tepki verir. Model bir kez indirilir. Ekran kartı için NVIDIA CUDA 12 + cuDNN gerekir.",
+    lang_ready: "Hazır — programla birlikte geliyor.",
+    lang_dl: "{mb} MB ses modeli, dinlemeye başlayınca bir kez indirilir.",
+    lang_whisper_only: "Vosk'un bu dil için modeli yok — Whisper kullan.",
+    look: "Ekrandaki görünüm",
+    position: "Konum",
+    random: "Rastgele yer",
+    size: "Boyut",
+    anim: "Giriş efekti",
+    an_pop: "Zıpla",
+    an_slide: "Kay",
+    an_drop: "Düş",
+    an_shake: "Salla",
+    an_fade: "Belir",
+    import: "Tarayıcı sürümünden taşı",
+    import_sub: "Eski web sayfasından aldığın dışa aktarma dosyasını seç. Memeler ve ayarlar buraya kopyalanır.",
+    choose_file: "Dosya seç…",
+    imported: "{n} meme aktarıldı",
+    obs_title: "Meme ekranını OBS'e ekle",
+    obs_sub: "Şeffaf bir sayfa: chroma key ve pencere yakalama gerekmez.",
+    obs_status: "Durum",
+    obs_on: "OBS ekranı bağlı",
+    obs_off: "OBS ekranı bağlı değil",
+    obs_test: "Çalıştığını görmek için deneme memesi gönder:",
+    obs_test_btn: "Rastgele meme gönder",
+    no_memes_yet: "Önce bir meme ekle.",
+    copy_log: "Günlüğü kopyala",
+    log_hint: "Sorun bildirirken bunu ekle.",
+    drop_title: "Fotoğraf, GIF veya video",
+    drop_sub: "Buraya sürükle ya da yapıştır (Ctrl+V)",
+    change: "Değiştir",
+    or_link: "ya da doğrudan link yapıştır",
+    f_title: "İsim",
+    f_title_ph: "örn. Duydum onu",
+    f_phrases: "Tetikleyici cümleler",
+    f_phrases_ph: "Cümleyi yaz, Enter'a bas",
+    f_phrases_hint: "Her cümleden sonra Enter. Yayında söyleyince tetiklenir.",
+    f_cmds: "Sohbet komutları",
+    f_cmds_hint: "İsteğe bağlı. İzleyiciler sohbete yazar (Kick, Twitch, YouTube). Cümle, komut ya da ikisi birden.",
+    f_dur: "Gösterim süresi",
+    f_vol: "Ses",
+    f_clip: "Videonun sadece bir kısmını oynat",
+    f_start: "Başlangıç",
+    f_end: "Bitiş",
+    end_ph: "video sonu",
+    use_now: "Şu anki saniye",
+    f_clip_hint: "Yukarıdaki önizlemeyi istediğin yere getir, “Şu anki saniye”ye bas. Bitiş varsa gösterim süresi dikkate alınmaz.",
+    new_title: "Yeni meme",
+    edit_title: "Memeyi düzenle",
+    need_media: "Bir resim, GIF veya video ekle (ya da doğrudan link).",
+    need_trigger: "En az bir tetikleyici cümle veya sohbet komutu ekle.",
+    page_link: "YouTube/Twitch/TikTok sayfa linkleri oynatılamaz. Videoyu indirip dosya olarak ekle.",
+    bad_time: "Zaman anlaşılamadı. Örnek: 1:20",
+    end_after: "Bitiş, başlangıçtan sonra olmalı.",
+    saved: "Kaydedildi",
+    added: "Meme eklendi",
+    until_video_end: "bitene kadar",
+    mic_hint_dev: "Kullanılan: {name}",
+    w_title: "KickMemeScreen'e hoş geldin",
+    w_sub: "Yayında bir cümle söyle, meme ekrana gelsin. Başlamak için dilleri seç.",
+    w_ui: "Program dili",
+    w_go: "Başlayalım",
+    off_title: "Yeniden bağlanılıyor…",
+    off_sub: "KickMemeScreen penceresi kapandı veya yeniden başladı. Yayın boyunca açık tut.",
+    no_screen_toast: "OBS ekranı bağlı değil — OBS kurulumuna bak.",
+    chat_off_ui: "Bağlı değil",
+    nav_stats: "İstatistik",
+    nav_chat: "Sohbet",
+    pill_chat: "SOHBET",
+    update_title: "Yeni sürüm: {v}",
+    update_sub: "İndirme sayfasını açmak için tıkla",
+    chat_sub: "Sadece okur, giriş gerekmez.",
+    yt_sub: "Kanalını yapıştır. Yayına girince sohbete kendiliğinden bağlanır.",
+    rules_sub: "Bu sayfadaki tüm sohbetler için.",
+    src_twitch: "twitch",
+    src_youtube: "youtube",
+    src_hotkey: "tuş",
+    st_session: "Bu yayın",
+    st_all: "Tüm zamanlar",
+    st_copy: "Özeti kopyala",
+    st_reset: "Sıfırla",
+    st_memes: "En çok çıkan memeler",
+    st_viewers: "En aktif izleyiciler",
+    st_viewers_sub: "Sohbetten en çok meme tetikleyenler.",
+    st_total: "Çıkan meme",
+    st_top: "En popüler meme",
+    st_topv: "En aktif izleyici",
+    st_none: "Henüz yok. Bir meme tetiklenince burada görünür.",
+    st_since: "{t}'den beri (program açıldığından beri)",
+    st_since_all: "{t}'den beri",
+    st_reset_q: "Bu istatistikler sıfırlansın mı?",
+    times: "{n} kez",
+    st_summary_s: "Bu yayında ekrana {total} meme geldi. En çok: “{name}” ({n} kez).",
+    st_summary_a: "Şimdiye kadar ekrana {total} meme geldi. En çok: “{name}” ({n} kez).",
+    st_summary_v: " En aktif izleyici: {v} ({n} kez).",
+    st_by_src: "Ses {voice} · Sohbet {chat} · Kısayol {hotkey}",
+    look_sub: "Memeyi yayında görünmesini istediğin yere sürükle.",
+    look_test: "OBS'te önizle",
+    drag_tip: "SÜRÜKLE",
+    anim_out: "Çıkış efekti",
+    an_left: "Soldan",
+    an_right: "Sağdan",
+    an_zoom: "Yakınlaş",
+    an_spin: "Dön",
+    ex_shrink: "Küçül",
+    ex_fade: "Kaybol",
+    ex_drop: "Düş",
+    ex_rise: "Uç",
+    ex_left: "Sola",
+    ex_right: "Sağa",
+    ex_zoom: "Büyü",
+    ex_spin: "Dön",
+    app_title: "Program",
+    upd_check: "Yeni sürüm çıkınca haber ver",
+    upd_hint: "Günde birkaç kez GitHub'a bakar. Kendiliğinden hiçbir şey indirmez veya kurmaz.",
+    pick_photo: "Fotoğraf seç",
+    pick_video: "Video seç",
+    f_hotkey: "Kısayol tuşu",
+    hk_ph: "Tıkla, sonra tuşlara bas",
+    hk_clear: "Temizle",
+    hk_hint: "Kutuya tıkla, sonra Ctrl+Shift+1 veya F9 gibi tuşlara bas. Oyun açıkken de çalışır.",
+    hk_win_only: "Kısayollar sadece Windows'ta çalışır.",
+    hk_need_mod: "Ctrl, Alt veya Shift ekle — yoksa yazı yazarken de tetiklenir.",
+    hk_dup: "Bu kısayol zaten “{name}” için kullanılıyor.",
+    hk_rec: "Tuşlara bas…",
+    f_sound: "Ses efekti",
+    sfx_pick: "Ses seç",
+    sfx_hint: "İsteğe bağlı. Memeyle birlikte çalar (MP3, WAV, OGG).",
+    sfx_none: "Ses efekti yok",
+    own_look: "Bu memeye özel görünüm",
+    def_settings: "Ayarlardaki gibi",
+    own_pos: "Kendi yeri",
+    def_anim: "Ayarlardaki gibi",
+    own_custom: "özel",
+    update_now: "Hemen güncellemek için tıkla",
+    update_notes: "Neler yeni?",
+    update_start: "Başlıyor…",
+    update_q: "{v} sürümüne şimdi güncellensin mi? Program indirir, kapanır ve kendiliğinden yeniden açılır (yaklaşık bir dakika). Memelerin ve ayarların kalır.",
+    obs_auto_btn: "OBS'e otomatik ekle",
+    or_hand: "ya da elle",
+    obs_auto_title: "Tek tıkla OBS'e ekle",
+    obs_auto_sub: "OBS 28 ve üstü için. Meme ekranını şu anki sahnene, yayın çözünürlüğünde ve her şeyin üstünde olacak şekilde ekler.",
+    obs_auto_1: "OBS'te <b>Araçlar → WebSocket Sunucu Ayarları</b>'nı aç ve <b>WebSocket sunucusunu etkinleştir</b>'i işaretle.",
+    obs_auto_2: "“Kimlik doğrulamayı etkinleştir” işaretliyse <b>Bağlantı Bilgilerini Göster</b>'e tıkla, şifreyi kopyalayıp buraya yapıştır.",
+    obs_pw: "Sunucu şifresi",
+    obs_pw_ph: "Kimlik doğrulama kapalıysa boş bırak",
+    obs_port: "Port",
+    obs_added: "OBS'e eklendi (“{scene}” sahnesi) ✓",
+    obs_updated: "Zaten OBS'te vardı — yeniden ayarlandı (“{scene}” sahnesi) ✓",
+    pack_import: "Paket içe aktar",
+    pack_export: "Paket dışa aktar",
+    pack_none: "Önce bir meme ekle.",
+    pack_saved: "{n} meme kaydedildi: {path}",
+    pack_added: "{n} meme eklendi",
+    pack_skipped: "{n} tanesi zaten listende vardı",
+    starter_title: "Örnek memeyi ekle",
+    starter_sub: "“He dayı” — söyle ya da sohbete !dayı yaz",
+    starter_added: "Örnek meme eklendi. “He dayı” de ya da sohbete !dayı yaz.",
+    queue: "Memeler aynı anda gelirse",
+    queue_on: "Sırayla",
+    queue_off: "Hepsi birden",
+    queue_hint: "Sırayla: sonraki meme, ekrandaki kaybolana kadar bekler.",
+    report_title: "Bir şey çalışmıyor mu?",
+    report: "Sorun bildir",
+    report_hint: "GitHub'da sürümün ve günlüğün doldurulmuş bir hata kaydı açar. Göndermeden önce okuyup düzenleyebilirsin.",
+    report_q: "Tarayıcında GitHub, doldurulmuş bir hata kaydıyla açılacak. Günlükte sohbetteki kullanıcı adları ve yayında söylediklerin olabilir: göndermeden önce oku. Devam edilsin mi?",
+    w_starter: "Denemek için örnek meme ekle: <b>“he dayı”</b> de ya da sohbete <b>!dayı</b> yaz",
+  },
+  es: {
+    nav_live: "En vivo",
+    nav_memes: "Memes",
+    nav_kick: "Chat de Kick",
+    nav_settings: "Ajustes",
+    nav_obs: "Configurar OBS",
+    nav_log: "Registro",
+    local_only: "Funciona solo en este PC",
+    copy: "Copiar",
+    copied: "Copiado",
+    send: "Enviar",
+    yes: "Sí",
+    no: "No",
+    cancel: "Cancelar",
+    save: "Guardar",
+    save_test: "Guardar y probar",
+    setup_title: "Ya casi — añade la pantalla a OBS",
+    setup_sub: "Los memes aparecen en OBS mediante una fuente de navegador. Se configura una sola vez:",
+    step1: "En OBS haz clic en <b>+</b> debajo de Fuentes → <b>Navegador</b>.",
+    step2: "Desmarca “Archivo local” y pega esta URL. Pon el ancho y alto de tu lienzo (p. ej. 1920 × 1080).",
+    step3: "Esta tarjeta desaparece en cuanto OBS se conecta.",
+    step_audio: "Opcional: marca <b>Controlar audio a través de OBS</b> para que los memes con video aparezcan en el mezclador.",
+    step_top: "Deja la fuente arriba del todo en tu escena para que los memes salgan encima del juego.",
+    on_air: "EN VIVO",
+    off_air: "APAGADO",
+    start_hint: "Haz clic en el micrófono para empezar a escuchar",
+    hearing: "Lo que oye",
+    hear_empty: "Empieza a escuchar y di una de tus frases.",
+    recent: "Últimos memes",
+    recent_empty: "Nada todavía. Los memes que actives aparecen aquí.",
+    src_voice: "voz",
+    src_kick: "kick",
+    src_test: "prueba",
+    search: "Busca memes, frases o comandos…",
+    new_meme: "Nuevo meme",
+    empty_memes: "Añade tu primer meme",
+    empty_memes_sub: "Una foto, GIF o video, y la frase que lo activa.",
+    no_match: "Ningún meme coincide con tu búsqueda.",
+    paused: "En pausa",
+    test: "Probar",
+    edit: "Editar",
+    del: "Eliminar",
+    del_q: "¿Eliminar este meme?",
+    image: "IMAGEN",
+    video: "VIDEO",
+    link: "ENLACE",
+    until_end: "hasta el final",
+    sec: "s",
+    kick_title: "Conecta tu chat de Kick",
+    kick_sub: "Los espectadores activan memes escribiendo comandos como !bruh. Solo lectura, sin iniciar sesión.",
+    kick_channel: "Canal",
+    connect: "Conectar",
+    disconnect: "Desconectar",
+    kick_try: "Prueba un comando",
+    kick_try_sub: "Funciona como si lo escribiera un espectador (ignora permisos y la espera por espectador).",
+    kick_rules: "Reglas",
+    who: "Quién puede activar",
+    who_all: "Todos",
+    who_sub: "Subs y VIPs",
+    who_mod: "Mods",
+    user_cd: "Espera por espectador",
+    show_user: "Mostrar el nombre del espectador debajo del meme",
+    kick_adv: "¿No conecta?",
+    chatroom: "ID de la sala de chat",
+    chatroom_hint: "Abre <span class=\"mono\">kick.com/api/v2/channels/TUCANAL</span> en un navegador y copia el número después de <span class=\"mono\">\"chatroom\":{\"id\":</span>",
+    pusher_key: "Clave de Pusher (solo si Kick la cambia)",
+    cmd_bang: "Los comandos empiezan con !, p. ej. !bruh",
+    not_fired: "No se activó: ",
+    speech: "Reconocimiento de voz",
+    speech_sub: "Funciona sin internet en tu PC. Tu voz nunca sale de él.",
+    speech_lang: "Idioma en el que hablas en directo",
+    engine: "Motor",
+    w_model: "Modelo de Whisper",
+    w_device: "Se ejecuta en",
+    cpu: "Procesador",
+    gpu: "Tarjeta gráfica NVIDIA",
+    mic: "Micrófono",
+    mic_default: "Micrófono predeterminado",
+    sens: "Coincidencia",
+    f_exact: "Exacta",
+    f_strict: "Estricta",
+    f_normal: "Normal",
+    f_loose: "Flexible",
+    sens_hint: "Con la opción flexible se activa aunque el reconocimiento se equivoque en una o dos letras.",
+    cooldown: "Espera del mismo meme",
+    vosk_hint: "Rápido y ligero: reacciona mientras todavía hablas. Ideal para jugar.",
+    whisper_hint: "El más preciso, pero más pesado; reacciona ~1 s después de terminar la frase. El modelo se descarga una vez. Para la GPU necesitas NVIDIA CUDA 12 + cuDNN.",
+    lang_ready: "Listo — viene con la app.",
+    lang_dl: "El modelo de voz de {mb} MB se descarga una vez al empezar a escuchar.",
+    lang_whisper_only: "Vosk no tiene modelo para este idioma — usa Whisper.",
+    look: "Aspecto en pantalla",
+    position: "Posición",
+    random: "Lugar al azar",
+    size: "Tamaño",
+    anim: "Entrada",
+    an_pop: "Saltar",
+    an_slide: "Deslizar",
+    an_drop: "Caer",
+    an_shake: "Sacudir",
+    an_fade: "Aparecer",
+    import: "Importar desde la versión de navegador",
+    import_sub: "Elige el archivo que exportaste en la antigua página web. Los memes y ajustes se copian aquí.",
+    choose_file: "Elegir archivo…",
+    imported: "{n} memes importados",
+    obs_title: "Añade la pantalla de memes a OBS",
+    obs_sub: "Una página transparente: sin chroma key ni captura de ventana.",
+    obs_status: "Estado",
+    obs_on: "Pantalla de OBS conectada",
+    obs_off: "Pantalla de OBS no conectada",
+    obs_test: "Envía un meme de prueba para comprobar que funciona:",
+    obs_test_btn: "Enviar un meme al azar",
+    no_memes_yet: "Primero añade un meme.",
+    copy_log: "Copiar registro",
+    log_hint: "Adjúntalo cuando informes de un problema.",
+    drop_title: "Foto, GIF o video",
+    drop_sub: "Arrástralo aquí o pégalo (Ctrl+V)",
+    change: "Cambiar",
+    or_link: "o pega un enlace directo",
+    f_title: "Nombre",
+    f_title_ph: "p. ej. Lo escuché",
+    f_phrases: "Frases que lo activan",
+    f_phrases_ph: "Escribe una frase y pulsa Enter",
+    f_phrases_hint: "Pulsa Enter después de cada frase. Se activa cuando la dices en directo.",
+    f_cmds: "Comandos de chat",
+    f_cmds_hint: "Opcional. Los espectadores los escriben en el chat (Kick, Twitch, YouTube). Añade una frase, un comando o ambos.",
+    f_dur: "Mostrar durante",
+    f_vol: "Volumen",
+    f_clip: "Reproducir solo una parte del video",
+    f_start: "Inicio",
+    f_end: "Fin",
+    end_ph: "final del video",
+    use_now: "Usar el tiempo actual",
+    f_clip_hint: "Mueve la vista previa de arriba y pulsa “Usar el tiempo actual”. Con un tiempo de fin, se ignora “Mostrar durante”.",
+    new_title: "Nuevo meme",
+    edit_title: "Editar meme",
+    need_media: "Añade una imagen, GIF o video (o un enlace directo).",
+    need_trigger: "Añade al menos una frase o un comando de chat.",
+    page_link: "Los enlaces de páginas de YouTube/Twitch/TikTok no se pueden reproducir. Descarga el video y añade el archivo.",
+    bad_time: "No se entendió ese tiempo. Ejemplo: 1:20",
+    end_after: "El fin debe ser después del inicio.",
+    saved: "Guardado",
+    added: "Meme añadido",
+    until_video_end: "hasta que termine",
+    mic_hint_dev: "Usando: {name}",
+    w_title: "Bienvenido a KickMemeScreen",
+    w_sub: "Di una frase en directo y aparece el meme. Elige tus idiomas para empezar.",
+    w_ui: "Idioma de la app",
+    w_go: "Empezar",
+    off_title: "Reconectando…",
+    off_sub: "La ventana de KickMemeScreen se cerró o se reinició. Mantenla abierta mientras transmites.",
+    no_screen_toast: "La pantalla de OBS no está conectada — mira Configurar OBS.",
+    chat_off_ui: "No conectado",
+    nav_stats: "Estadísticas",
+    nav_chat: "Chat",
+    pill_chat: "CHAT",
+    update_title: "Salió la versión {v}",
+    update_sub: "Haz clic para abrir la página de descarga",
+    chat_sub: "Solo lectura — sin iniciar sesión.",
+    yt_sub: "Pega tu canal. Cuando empieces el directo, se une al chat solo.",
+    rules_sub: "Para todos los chats de esta página.",
+    src_twitch: "twitch",
+    src_youtube: "youtube",
+    src_hotkey: "tecla",
+    st_session: "Este directo",
+    st_all: "Desde siempre",
+    st_copy: "Copiar resumen",
+    st_reset: "Reiniciar",
+    st_memes: "Memes más usados",
+    st_viewers: "Espectadores más activos",
+    st_viewers_sub: "Quién activó más memes desde el chat.",
+    st_total: "Memes mostrados",
+    st_top: "Meme top",
+    st_topv: "Espectador top",
+    st_none: "Nada todavía. Activa un meme y aparecerá aquí.",
+    st_since: "Desde las {t} (al abrir la app)",
+    st_since_all: "Desde el {t}",
+    st_reset_q: "¿Reiniciar estas estadísticas?",
+    times: "{n}×",
+    st_summary_s: "En este directo: {total} memes en pantalla. El más usado: “{name}” ({n}×).",
+    st_summary_a: "Desde siempre: {total} memes en pantalla. El más usado: “{name}” ({n}×).",
+    st_summary_v: " Espectador top: {v} ({n}×).",
+    st_by_src: "Voz {voice} · Chat {chat} · Atajo {hotkey}",
+    look_sub: "Arrastra el meme a donde debe aparecer en el directo.",
+    look_test: "Vista previa en OBS",
+    drag_tip: "ARRÁSTRAME",
+    anim_out: "Salida",
+    an_left: "Desde la izquierda",
+    an_right: "Desde la derecha",
+    an_zoom: "Zoom",
+    an_spin: "Girar",
+    ex_shrink: "Encoger",
+    ex_fade: "Desvanecer",
+    ex_drop: "Caer",
+    ex_rise: "Subir",
+    ex_left: "A la izquierda",
+    ex_right: "A la derecha",
+    ex_zoom: "Zoom",
+    ex_spin: "Girar",
+    app_title: "App",
+    upd_check: "Avisarme cuando salga una nueva versión",
+    upd_hint: "Consulta GitHub unas pocas veces al día. No descarga ni instala nada por su cuenta.",
+    pick_photo: "Elegir foto",
+    pick_video: "Elegir video",
+    f_hotkey: "Atajo de teclado",
+    hk_ph: "Haz clic y pulsa las teclas",
+    hk_clear: "Borrar",
+    hk_hint: "Haz clic en el cuadro y pulsa teclas como Ctrl+Shift+1 o F9. Funciona aunque el juego esté en primer plano.",
+    hk_win_only: "Los atajos solo funcionan en Windows.",
+    hk_need_mod: "Añade Ctrl, Alt o Shift; si no, se activaría mientras escribes.",
+    hk_dup: "“{name}” ya usa este atajo.",
+    hk_rec: "Pulsa las teclas…",
+    f_sound: "Efecto de sonido",
+    sfx_pick: "Elegir sonido",
+    sfx_hint: "Opcional. Suena junto con el meme (MP3, WAV, OGG).",
+    sfx_none: "Sin efecto de sonido",
+    own_look: "Aspecto de este meme",
+    def_settings: "Como en Ajustes",
+    own_pos: "Lugar propio",
+    def_anim: "Como en Ajustes",
+    own_custom: "propio",
+    update_now: "Haz clic para actualizar ahora",
+    update_notes: "¿Qué hay de nuevo?",
+    update_start: "Empezando…",
+    update_q: "¿Actualizar a {v} ahora? La app lo descarga, se cierra y se vuelve a abrir sola (más o menos un minuto). Tus memes y ajustes se conservan.",
+    obs_auto_btn: "Añadir a OBS automáticamente",
+    or_hand: "o a mano",
+    obs_auto_title: "Con un clic: añádelo a OBS",
+    obs_auto_sub: "Para OBS 28 o posterior. Añade la pantalla de memes a tu escena actual, con el tamaño de tu lienzo y por encima de todo.",
+    obs_auto_1: "En OBS abre <b>Herramientas → Configuración del servidor WebSocket</b> y marca <b>Habilitar servidor WebSocket</b>.",
+    obs_auto_2: "Si “Habilitar autenticación” está marcado, haz clic en <b>Mostrar información de conexión</b>, copia la contraseña y pégala aquí.",
+    obs_pw: "Contraseña del servidor",
+    obs_pw_ph: "Vacío si la autenticación está desactivada",
+    obs_port: "Puerto",
+    obs_added: "Añadido a OBS (escena “{scene}”) ✓",
+    obs_updated: "Ya estaba en OBS — se configuró de nuevo (escena “{scene}”) ✓",
+    pack_import: "Importar paquete",
+    pack_export: "Exportar paquete",
+    pack_none: "Primero añade un meme.",
+    pack_saved: "Paquete guardado ({n} memes): {path}",
+    pack_added: "{n} memes añadidos",
+    pack_skipped: "{n} ya estaban en tu lista",
+    starter_title: "Añadir el meme de ejemplo",
+    starter_sub: "“He dayı” — dilo o escribe !dayı en el chat",
+    starter_added: "Meme de ejemplo añadido. Di “he dayı” o escribe !dayı en el chat.",
+    queue: "Cuando llegan varios memes a la vez",
+    queue_on: "Uno tras otro",
+    queue_off: "Todos a la vez",
+    queue_hint: "Uno tras otro: el siguiente meme espera a que desaparezca el actual.",
+    report_title: "¿Algo no funciona?",
+    report: "Informar de un problema",
+    report_hint: "Abre un informe de error en GitHub con tu versión y tu registro ya rellenados. Puedes leerlo y editarlo antes de enviarlo.",
+    report_q: "Se abrirá GitHub en tu navegador con un informe de error ya rellenado. El registro puede contener nombres del chat y lo que dijiste en directo: léelo antes de publicarlo. ¿Continuar?",
+    w_starter: "Añade un meme de ejemplo para probar: di <b>“he dayı”</b> o escribe <b>!dayı</b> en el chat",
+  },
+  pt: {
+    nav_live: "Ao vivo",
+    nav_memes: "Memes",
+    nav_kick: "Chat do Kick",
+    nav_settings: "Configurações",
+    nav_obs: "Configurar OBS",
+    nav_log: "Registro",
+    local_only: "Roda só neste PC",
+    copy: "Copiar",
+    copied: "Copiado",
+    send: "Enviar",
+    yes: "Sim",
+    no: "Não",
+    cancel: "Cancelar",
+    save: "Salvar",
+    save_test: "Salvar e testar",
+    setup_title: "Quase lá — adicione a tela ao OBS",
+    setup_sub: "Os memes aparecem no OBS por uma fonte de navegador. Configuração única:",
+    step1: "No OBS clique em <b>+</b> embaixo de Fontes → <b>Navegador</b>.",
+    step2: "Desmarque “Arquivo local” e cole este endereço. Use a largura e altura da sua tela (ex.: 1920 × 1080).",
+    step3: "Este cartão some assim que o OBS conectar.",
+    step_audio: "Opcional: marque <b>Controlar áudio pelo OBS</b> para os memes em vídeo aparecerem no mixer.",
+    step_top: "Deixe a fonte no topo da cena para os memes aparecerem por cima do jogo.",
+    on_air: "AO VIVO",
+    off_air: "DESLIGADO",
+    start_hint: "Clique no microfone para começar a ouvir",
+    hearing: "O que está ouvindo",
+    hear_empty: "Comece a ouvir e diga uma das suas frases.",
+    recent: "Últimos memes",
+    recent_empty: "Nada ainda. Os memes que você acionar aparecem aqui.",
+    src_voice: "voz",
+    src_kick: "kick",
+    src_test: "teste",
+    search: "Busque memes, frases ou comandos…",
+    new_meme: "Novo meme",
+    empty_memes: "Adicione seu primeiro meme",
+    empty_memes_sub: "Uma foto, GIF ou vídeo, e a frase que aciona.",
+    no_match: "Nenhum meme corresponde à busca.",
+    paused: "Pausado",
+    test: "Testar",
+    edit: "Editar",
+    del: "Excluir",
+    del_q: "Excluir este meme?",
+    image: "IMAGEM",
+    video: "VÍDEO",
+    link: "LINK",
+    until_end: "até o fim",
+    sec: "s",
+    kick_title: "Conecte seu chat do Kick",
+    kick_sub: "Os espectadores acionam memes digitando comandos como !bruh. Só leitura, sem login.",
+    kick_channel: "Canal",
+    connect: "Conectar",
+    disconnect: "Desconectar",
+    kick_try: "Teste um comando",
+    kick_try_sub: "Funciona como se um espectador tivesse digitado (ignora permissões e a espera por espectador).",
+    kick_rules: "Regras",
+    who: "Quem pode acionar",
+    who_all: "Todos",
+    who_sub: "Subs e VIPs",
+    who_mod: "Mods",
+    user_cd: "Espera por espectador",
+    show_user: "Mostrar o nome do espectador embaixo do meme",
+    kick_adv: "Não conecta?",
+    chatroom: "ID da sala de chat",
+    chatroom_hint: "Abra <span class=\"mono\">kick.com/api/v2/channels/SEUCANAL</span> num navegador e copie o número depois de <span class=\"mono\">\"chatroom\":{\"id\":</span>",
+    pusher_key: "Chave do Pusher (só se o Kick mudar)",
+    cmd_bang: "Comandos começam com !, ex.: !bruh",
+    not_fired: "Não acionou: ",
+    speech: "Reconhecimento de voz",
+    speech_sub: "Roda offline no seu PC. Sua voz nunca sai dele.",
+    speech_lang: "Idioma que você fala na live",
+    engine: "Motor",
+    w_model: "Modelo do Whisper",
+    w_device: "Roda em",
+    cpu: "Processador",
+    gpu: "Placa de vídeo NVIDIA",
+    mic: "Microfone",
+    mic_default: "Microfone padrão",
+    sens: "Correspondência",
+    f_exact: "Exata",
+    f_strict: "Rígida",
+    f_normal: "Normal",
+    f_loose: "Flexível",
+    sens_hint: "Com a opção flexível aciona mesmo se o reconhecimento errar uma ou duas letras.",
+    cooldown: "Espera do mesmo meme",
+    vosk_hint: "Rápido e leve: reage enquanto você ainda fala. Ótimo para jogar.",
+    whisper_hint: "O mais preciso, mas mais pesado; reage ~1 s depois que você termina a frase. O modelo é baixado uma vez. Para a GPU precisa de NVIDIA CUDA 12 + cuDNN.",
+    lang_ready: "Pronto — já vem com o app.",
+    lang_dl: "O modelo de voz de {mb} MB é baixado uma vez quando você começar a ouvir.",
+    lang_whisper_only: "O Vosk não tem modelo para este idioma — use o Whisper.",
+    look: "Aparência na tela",
+    position: "Posição",
+    random: "Lugar aleatório",
+    size: "Tamanho",
+    anim: "Entrada",
+    an_pop: "Pular",
+    an_slide: "Deslizar",
+    an_drop: "Cair",
+    an_shake: "Tremer",
+    an_fade: "Surgir",
+    import: "Importar da versão de navegador",
+    import_sub: "Escolha o arquivo exportado da antiga página web. Os memes e configurações são copiados para cá.",
+    choose_file: "Escolher arquivo…",
+    imported: "{n} memes importados",
+    obs_title: "Adicione a tela de memes ao OBS",
+    obs_sub: "Uma página transparente: sem chroma key nem captura de janela.",
+    obs_status: "Status",
+    obs_on: "Tela do OBS conectada",
+    obs_off: "Tela do OBS não conectada",
+    obs_test: "Envie um meme de teste para ver se funciona:",
+    obs_test_btn: "Enviar meme aleatório",
+    no_memes_yet: "Adicione um meme primeiro.",
+    copy_log: "Copiar registro",
+    log_hint: "Anexe isto quando relatar um problema.",
+    drop_title: "Foto, GIF ou vídeo",
+    drop_sub: "Arraste aqui ou cole (Ctrl+V)",
+    change: "Trocar",
+    or_link: "ou cole um link direto",
+    f_title: "Nome",
+    f_title_ph: "ex.: Ouvi isso",
+    f_phrases: "Frases que acionam",
+    f_phrases_ph: "Digite uma frase e aperte Enter",
+    f_phrases_hint: "Aperte Enter depois de cada frase. Aciona quando você fala na live.",
+    f_cmds: "Comandos do chat",
+    f_cmds_hint: "Opcional. Os espectadores digitam no chat (Kick, Twitch, YouTube). Adicione uma frase, um comando ou os dois.",
+    f_dur: "Mostrar por",
+    f_vol: "Volume",
+    f_clip: "Tocar só uma parte do vídeo",
+    f_start: "Início",
+    f_end: "Fim",
+    end_ph: "fim do vídeo",
+    use_now: "Usar o tempo atual",
+    f_clip_hint: "Leve a prévia acima até o ponto certo e aperte “Usar o tempo atual”. Com um tempo de fim, “Mostrar por” é ignorado.",
+    new_title: "Novo meme",
+    edit_title: "Editar meme",
+    need_media: "Adicione uma imagem, GIF ou vídeo (ou um link direto).",
+    need_trigger: "Adicione pelo menos uma frase ou um comando do chat.",
+    page_link: "Links de páginas do YouTube/Twitch/TikTok não tocam. Baixe o vídeo e adicione o arquivo.",
+    bad_time: "Não deu para entender esse tempo. Exemplo: 1:20",
+    end_after: "O fim precisa ser depois do início.",
+    saved: "Salvo",
+    added: "Meme adicionado",
+    until_video_end: "até acabar",
+    mic_hint_dev: "Usando: {name}",
+    w_title: "Boas-vindas ao KickMemeScreen",
+    w_sub: "Fale uma frase na live e o meme aparece. Escolha seus idiomas para começar.",
+    w_ui: "Idioma do app",
+    w_go: "Vamos lá",
+    off_title: "Reconectando…",
+    off_sub: "A janela do KickMemeScreen foi fechada ou reiniciada. Deixe aberta durante a live.",
+    no_screen_toast: "A tela do OBS não está conectada — veja Configurar OBS.",
+    chat_off_ui: "Não conectado",
+    nav_stats: "Estatísticas",
+    nav_chat: "Chat",
+    pill_chat: "CHAT",
+    update_title: "Saiu a versão {v}",
+    update_sub: "Clique para abrir a página de download",
+    chat_sub: "Só leitura — sem login.",
+    yt_sub: "Cole seu canal. Quando você entrar ao vivo, ele entra no chat sozinho.",
+    rules_sub: "Para todos os chats desta página.",
+    src_twitch: "twitch",
+    src_youtube: "youtube",
+    src_hotkey: "tecla",
+    st_session: "Esta live",
+    st_all: "Desde sempre",
+    st_copy: "Copiar resumo",
+    st_reset: "Zerar",
+    st_memes: "Memes mais acionados",
+    st_viewers: "Espectadores mais ativos",
+    st_viewers_sub: "Quem acionou mais memes pelo chat.",
+    st_total: "Memes exibidos",
+    st_top: "Meme top",
+    st_topv: "Espectador top",
+    st_none: "Nada ainda. Acione um meme e ele aparece aqui.",
+    st_since: "Desde {t} (quando o app abriu)",
+    st_since_all: "Desde {t}",
+    st_reset_q: "Zerar estas estatísticas?",
+    times: "{n}×",
+    st_summary_s: "Nesta live: {total} memes na tela. Mais usado: “{name}” ({n}×).",
+    st_summary_a: "Desde sempre: {total} memes na tela. Mais usado: “{name}” ({n}×).",
+    st_summary_v: " Espectador top: {v} ({n}×).",
+    st_by_src: "Voz {voice} · Chat {chat} · Atalho {hotkey}",
+    look_sub: "Arraste o meme para onde ele deve aparecer na live.",
+    look_test: "Prévia no OBS",
+    drag_tip: "ARRASTE",
+    anim_out: "Saída",
+    an_left: "Da esquerda",
+    an_right: "Da direita",
+    an_zoom: "Zoom",
+    an_spin: "Girar",
+    ex_shrink: "Encolher",
+    ex_fade: "Sumir",
+    ex_drop: "Cair",
+    ex_rise: "Subir",
+    ex_left: "Para a esquerda",
+    ex_right: "Para a direita",
+    ex_zoom: "Zoom",
+    ex_spin: "Girar",
+    app_title: "App",
+    upd_check: "Avisar quando sair uma nova versão",
+    upd_hint: "Consulta o GitHub algumas vezes por dia. Nada é baixado ou instalado sozinho.",
+    pick_photo: "Escolher foto",
+    pick_video: "Escolher vídeo",
+    f_hotkey: "Atalho de teclado",
+    hk_ph: "Clique e aperte as teclas",
+    hk_clear: "Limpar",
+    hk_hint: "Clique na caixa e aperte teclas como Ctrl+Shift+1 ou F9. Funciona mesmo com o jogo em primeiro plano.",
+    hk_win_only: "Os atalhos só funcionam no Windows.",
+    hk_need_mod: "Adicione Ctrl, Alt ou Shift; senão ele aciona enquanto você digita.",
+    hk_dup: "“{name}” já usa este atalho.",
+    hk_rec: "Aperte as teclas…",
+    f_sound: "Efeito sonoro",
+    sfx_pick: "Escolher som",
+    sfx_hint: "Opcional. Toca junto com o meme (MP3, WAV, OGG).",
+    sfx_none: "Sem efeito sonoro",
+    own_look: "Aparência deste meme",
+    def_settings: "Como nas Configurações",
+    own_pos: "Lugar próprio",
+    def_anim: "Como nas Configurações",
+    own_custom: "próprio",
+    update_now: "Clique para atualizar agora",
+    update_notes: "O que há de novo?",
+    update_start: "Começando…",
+    update_q: "Atualizar para {v} agora? O app baixa, fecha e abre de novo sozinho (cerca de um minuto). Seus memes e configurações continuam.",
+    obs_auto_btn: "Adicionar ao OBS automaticamente",
+    or_hand: "ou manualmente",
+    obs_auto_title: "Com um clique: adicione ao OBS",
+    obs_auto_sub: "Para OBS 28 ou mais novo. Adiciona a tela de memes à cena atual, no tamanho da sua tela e por cima de tudo.",
+    obs_auto_1: "No OBS abra <b>Ferramentas → Configurações do servidor WebSocket</b> e marque <b>Ativar servidor WebSocket</b>.",
+    obs_auto_2: "Se “Ativar autenticação” estiver marcado, clique em <b>Mostrar informações de conexão</b>, copie a senha e cole aqui.",
+    obs_pw: "Senha do servidor",
+    obs_pw_ph: "Vazio se a autenticação estiver desligada",
+    obs_port: "Porta",
+    obs_added: "Adicionado ao OBS (cena “{scene}”) ✓",
+    obs_updated: "Já estava no OBS — configurado de novo (cena “{scene}”) ✓",
+    pack_import: "Importar pacote",
+    pack_export: "Exportar pacote",
+    pack_none: "Adicione um meme primeiro.",
+    pack_saved: "Pacote salvo ({n} memes): {path}",
+    pack_added: "{n} memes adicionados",
+    pack_skipped: "{n} já estavam na sua lista",
+    starter_title: "Adicionar o meme de exemplo",
+    starter_sub: "“He dayı” — fale ou digite !dayı no chat",
+    starter_added: "Meme de exemplo adicionado. Fale “he dayı” ou digite !dayı no chat.",
+    queue: "Quando vários memes chegam juntos",
+    queue_on: "Um depois do outro",
+    queue_off: "Todos juntos",
+    queue_hint: "Um depois do outro: o próximo meme espera o atual sumir.",
+    report_title: "Algo não funciona?",
+    report: "Relatar um problema",
+    report_hint: "Abre um relatório de erro no GitHub com sua versão e registro já preenchidos. Você pode ler e editar antes de enviar.",
+    report_q: "O GitHub vai abrir no seu navegador com um relatório de erro preenchido. O registro pode ter nomes do chat e o que você falou na live: leia antes de publicar. Continuar?",
+    w_starter: "Adicione um meme de exemplo para testar: fale <b>“he dayı”</b> ou digite <b>!dayı</b> no chat",
   },
 };
 let LANG = 'en';
@@ -871,8 +1789,10 @@ function render() {
   $('sSize').oninput = () => { $('oSize').textContent = $('sSize').value + '%'; drawStage(mainStage); };
   renderLook(s);
   seg('segUpdate', String(s.updateCheck !== false), v => setSetting({ updateCheck: v === 'true' }));
-  $('updateBox').classList.toggle('show', !!S.update);
-  if (S.update) $('updateTitle').textContent = t('update_title', { v: 'v' + S.update.version });
+  seg('segQueue', s.queueMode || 'queue', v => setSetting({ queueMode: v }));
+  drawUpdate();
+  if (document.activeElement !== $('obsPort')) $('obsPort').value = s.obsPort || 4455;
+  if (document.activeElement !== $('obsPw') && !$('obsPw').dataset.touched) $('obsPw').value = s.obsPassword || '';
   renderStats();
   // obs
   $('obsLed2').className = 'led ' + (S.screens ? 'on' : 'err'); $('obsText2').textContent = S.screens ? t('obs_on') : t('obs_off');
@@ -989,7 +1909,83 @@ $('stCopy').onclick = async () => {
 };
 $('stReset').onclick = () => { if (confirm(t('st_reset_q'))) api('/api/stats/reset', { scope }); };
 $('credit').onclick = (e) => { e.preventDefault(); api('/api/open', { url: 'https://github.com/Anilmert0606/KickMemeScreen/' }); };
-$('updateBox').onclick = () => S.update && api('/api/open', { url: S.update.url });
+/* ---------- update ---------- */
+let upd = null;   // { phase, text } while an update runs
+function drawUpdate() {
+  const box = $('updateBox');
+  box.classList.toggle('show', !!S.update);
+  if (!S.update) return;
+  $('updateTitle').textContent = t('update_title', { v: 'v' + S.update.version });
+  const busy = upd && upd.phase !== 'error';
+  box.classList.toggle('busy', !!busy); box.classList.toggle('err', upd?.phase === 'error');
+  $('updateSub').textContent = upd ? upd.text : (S.selfUpdate && S.update.zip ? t('update_now') : t('update_sub'));
+  const m = upd && upd.phase === 'dl' ? upd.text.match(/(\d+)\s*%|%\s*(\d+)/) : null;
+  $('updateBar').style.width = upd?.phase === 'dl' ? ((m ? +(m[1] || m[2]) : 0) + '%') : upd ? '100%' : '0';
+}
+$('updateBox').onclick = async (e) => {
+  if (!S.update || e.target.id === 'updateNotes' || (upd && upd.phase !== 'error')) return;
+  if (!S.selfUpdate || !S.update.zip) return api('/api/open', { url: S.update.url });
+  if (!confirm(t('update_q', { v: 'v' + S.update.version }))) return;
+  upd = { phase: 'dl', text: t('update_start') }; drawUpdate();
+  try { const r = await api('/api/update/install'); if (!r.ok) { upd = null; api('/api/open', { url: S.update.url }); } }
+  catch (err) { upd = { phase: 'error', text: err.message }; }
+  drawUpdate();
+};
+$('updateNotes').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (S.update) api('/api/open', { url: S.update.url }); };
+
+/* ---------- OBS one-click ---------- */
+$('obsPw').oninput = () => $('obsPw').dataset.touched = '1';
+$('obsPwShow').onclick = () => { $('obsPw').type = $('obsPw').type === 'password' ? 'text' : 'password'; };
+document.querySelectorAll('.obsAuto').forEach(b => b.onclick = async () => {
+  const body = { port: parseInt($('obsPort').value, 10) || 4455 };
+  if ($('obsPw').dataset.touched || currentView === 'obs') body.password = $('obsPw').value.trim();
+  document.querySelectorAll('.obsAuto').forEach(x => x.disabled = true);
+  try {
+    const r = await api('/api/obs/add', body);
+    delete $('obsPw').dataset.touched;
+    toast(t(r.created ? 'obs_added' : 'obs_updated', { scene: r.scene }), 'ok');
+  } catch (err) {
+    toast(err.message, 'bad');
+    if (currentView !== 'obs') show('obs');
+    if (/password|şifre|contraseña|senha/i.test(err.message)) { $('obsPw').focus(); $('obsPw').select(); }
+  }
+  document.querySelectorAll('.obsAuto').forEach(x => x.disabled = false);
+});
+
+/* ---------- report a problem ---------- */
+document.querySelectorAll('.reportBtn').forEach(b => b.onclick = () => {
+  if (!confirm(t('report_q'))) return;
+  const s = S.settings, lang = S.langs.find(l => l.code === s.speechLang);
+  const chats = PLATS.filter(p => s[p + 'Auto']).map(p => p + ' (' + S.chats[p].state + ')').join(', ') || '-';
+  const head = '**What happened?**\n\n\n\n**What did you expect?**\n\n\n\n---\n' +
+    `- Version: ${S.version}\n- System: ${S.os || navigator.userAgent}\n- Speech: ${s.engine === 'whisper' ? 'Whisper ' + s.whisperModel + ' / ' + s.whisperDevice : 'Vosk'} · ${lang ? lang.name : '-'}\n` +
+    `- OBS screen connected: ${S.screens ? 'yes' : 'no'}\n- Chats: ${chats}\n- Memes: ${S.memes.length}\n- App language: ${LANG}\n`;
+  let log = $('log').textContent.split('\n').slice(-60).join('\n');
+  const url = (l) => `https://github.com/Anilmert0606/KickMemeScreen/issues/new?` + new URLSearchParams({ title: '[Bug] ', body: head + '\n<details><summary>Log</summary>\n\n```\n' + l + '\n```\n</details>\n' });
+  while (url(log).length > 7500 && log.length) log = log.slice(log.indexOf('\n') + 1 || log.length);
+  api('/api/open', { url: url(log) });
+});
+
+/* ---------- meme packs ---------- */
+$('packOutBtn').onclick = async () => {
+  if (!S.memes.length) return toast(t('pack_none'), 'bad');
+  $('packOutBtn').disabled = true;
+  try { const r = await api('/api/pack/export', {}); toast(t('pack_saved', { n: r.count, path: r.path }), 'ok'); }
+  catch (err) { toast(err.message, 'bad'); }
+  $('packOutBtn').disabled = false;
+};
+$('packFile').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fd = new FormData(); fd.append('file', f);
+  try {
+    const r = await fetch('/api/pack/import', { method: 'POST', body: fd }); const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    toast(t('pack_added', { n: j.added }) + (j.skipped ? ' · ' + t('pack_skipped', { n: j.skipped }) : ''), j.added ? 'ok' : '');
+  } catch (err) { toast(err.message, 'bad'); }
+};
+async function addStarter() {
+  try { const r = await api('/api/pack/starter'); if (r.added) toast(t('starter_added'), 'ok'); else toast(t('pack_skipped', { n: r.skipped })); }
+  catch (err) { toast(err.message, 'bad'); }
+}
 
 /* ---------- memes grid ---------- */
 let flashId = null;
@@ -1018,7 +2014,8 @@ function renderMemes() {
       h('div', { class: 'foot' }, h('span', { class: 'info' }, dur), sw, eb, db));
   });
   if (!S.memes.length) {
-    grid.replaceChildren(h('div', { class: 'newcard', onclick: () => openEditor() }, h('div', {}, svg('plus'), h('h3', {}, t('empty_memes')), h('div', { class: 'hint' }, t('empty_memes_sub')))));
+    grid.replaceChildren(h('div', { class: 'newcard', onclick: () => openEditor() }, h('div', {}, svg('plus'), h('h3', {}, t('empty_memes')), h('div', { class: 'hint' }, t('empty_memes_sub')))),
+      ...(S.starter ? [h('div', { class: 'newcard starter', onclick: addStarter }, h('div', {}, h('img', { src: '/packs/starter/media/he-dayi.jpg', alt: '' }), h('h3', {}, t('starter_title')), h('div', { class: 'hint' }, t('starter_sub'))))] : []));
   } else if (!list.length) {
     grid.replaceChildren(h('div', { class: 'empty-state' }, t('no_match')));
   } else {
@@ -1255,14 +2252,19 @@ $('dSave').onclick = () => saveMeme(false);
 $('dTest').onclick = () => saveMeme(true);
 
 /* ================= welcome (first run) ================= */
+const UI_LANGS = ['en', 'tr', 'es', 'pt'];
 function welcome() {
   const guess = (navigator.language || 'en').slice(0, 2).toLowerCase();
-  let ui = guess === 'tr' ? 'tr' : 'en';
+  let ui = UI_LANGS.includes(guess) ? guess : 'en';
+  $('wStarterRow').style.display = S.starter && !S.memes.length ? '' : 'none';
   const sel = $('wSpeech'); sel.replaceChildren(...S.langs.map(l => h('option', { value: l.code }, l.name)));
   sel.value = S.langs.some(l => l.code === guess) ? guess : 'en';
   const paint = () => { LANG = ui; applyLang(); seg('wUi', ui, v => { ui = v; paint(); }); };
   paint(); $('welcome').classList.add('show');
-  $('wGo').onclick = async () => { await setSetting({ uiLang: ui, speechLang: sel.value }); $('welcome').classList.remove('show'); };
+  $('wGo').onclick = async () => {
+    await setSetting({ uiLang: ui, speechLang: sel.value }); $('welcome').classList.remove('show');
+    if (S.starter && !S.memes.length && $('wStarter').checked) addStarter();
+  };
 }
 
 /* ================= live connection ================= */
@@ -1286,6 +2288,7 @@ function onMsg(msg) {
       renderTranscript(); break;
     case 'log': { const l = $('log'); const atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 30; l.textContent += (l.textContent ? '\n' : '') + msg.line; if (atEnd) l.scrollTop = l.scrollHeight; break; }
     case 'warn': toast(msg.msg, 'bad'); break;
+    case 'updating': upd = { phase: msg.phase, text: msg.text }; if (msg.phase === 'error') toast(msg.text, 'bad'); drawUpdate(); break;
     case 'fired':
       S.history = [...S.history, msg.item].slice(-30); flashId = msg.item.id; if (msg.stats) S.stats = msg.stats; renderFeed(); renderMemes(); renderStats();
       setTimeout(() => { flashId = null; document.querySelectorAll('.meme.fired').forEach(c => c.classList.remove('fired')); }, 1600);
@@ -1298,7 +2301,7 @@ function connect() {
   ws.onmessage = (ev) => onMsg(JSON.parse(ev.data));
   ws.onclose = () => { $('offline').classList.add('show'); setTimeout(connect, 2000); };
 }
-LANG = (navigator.language || 'en').startsWith('tr') ? 'tr' : 'en';
+LANG = UI_LANGS.find(l => (navigator.language || 'en').toLowerCase().startsWith(l)) || 'en';
 applyLang();
 if (location.hash && $('v-' + location.hash.slice(1))) show(location.hash.slice(1));
 connect();

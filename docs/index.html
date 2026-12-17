@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<!-- KickMemeScreen © 2026 Anilmert0606 · https://github.com/Anilmert0606/KickMemeScreen · GPL-3.0 with additional terms (see NOTICE.md) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KickMemeScreen — say it on stream, the meme pops up</title>
+<meta name="description" content="Free Windows app for streamers: say a phrase and the matching meme pops up in OBS. Viewers can trigger memes with chat commands on Kick, Twitch and YouTube. Offline speech recognition.">
+<meta property="og:title" content="KickMemeScreen — say it on stream, the meme pops up">
+<meta property="og:description" content="Voice and chat triggered meme overlay for OBS. Kick, Twitch, YouTube. Free and open source.">
+<meta property="og:image" content="https://anilmert0606.github.io/KickMemeScreen/flow.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: url(fonts/SpaceGrotesk-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: url(fonts/SpaceGrotesk-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400 700; font-display: swap; src: url(fonts/JetBrainsMono-latin.woff2) format("woff2"); }
+:root { --ink: #0b0c0f; --ink-2: #111217; --panel: #15161c; --line: #23252e; --text: #ecedf0; --muted: #9a9ca8; --volt: #c6ff3d; --pink: #ff4d8d; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--ink); color: var(--text); font: 17px/1.6 "Space Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--volt); }
+.wrap { width: min(1120px, 92vw); margin: 0 auto; }
+header { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); background: rgba(11,12,15,.75); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; align-items: center; gap: 14px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; letter-spacing: -.01em; }
+.brand img { width: 30px; height: 30px; }
+nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+nav a.l { color: var(--muted); text-decoration: none; font-size: 15px; padding: 6px 10px; border-radius: 8px; }
+nav a.l:hover { color: var(--text); }
+.langs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.langs button { background: none; border: 0; color: var(--muted); font: 600 12px "JetBrains Mono", monospace; padding: 5px 8px; border-radius: 7px; cursor: pointer; }
+.langs button.on { background: var(--volt); color: var(--ink); }
+.hero { padding: 84px 0 40px; text-align: center; position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: -40% 10% auto; height: 520px; background: radial-gradient(closest-side, rgba(198,255,61,.16), transparent); pointer-events: none; }
+.hero img.logo { width: 88px; height: 88px; }
+h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.04; letter-spacing: -.035em; margin: 20px auto 16px; max-width: 900px; }
+h1 em { font-style: normal; color: var(--volt); }
+.lead { color: var(--muted); font-size: clamp(17px, 2vw, 20px); max-width: 720px; margin: 0 auto 30px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 15px 24px; border-radius: 14px; font-weight: 700; font-size: 17px; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--panel); transition: .15s; }
+.btn:hover { border-color: var(--volt); }
+.btn.primary { background: var(--volt); color: var(--ink); border-color: var(--volt); box-shadow: 0 10px 40px rgba(198,255,61,.22); }
+.btn.primary:hover { transform: translateY(-1px); }
+.btn svg { width: 20px; height: 20px; }
+.meta { margin-top: 14px; color: var(--muted); font: 13px "JetBrains Mono", monospace; }
+.demo { margin: 44px auto 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.demo img { display: block; width: 100%; height: auto; }
+section { padding: 70px 0; }
+h2 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.03em; margin: 0 0 10px; line-height: 1.1; }
+.sub { color: var(--muted); margin: 0 0 34px; max-width: 700px; }
+.flow img { width: 100%; border-radius: 18px; border: 1px solid var(--line); display: block; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.f { background: var(--ink-2); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+.f i { font-style: normal; font-size: 26px; display: block; margin-bottom: 10px; }
+.f b { display: block; font-size: 18px; margin-bottom: 4px; letter-spacing: -.01em; }
+.f span { color: var(--muted); font-size: 15px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.shots img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.step { background: var(--ink-2); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--volt); color: var(--ink); font: 700 15px "JetBrains Mono", monospace; margin-bottom: 14px; }
+.step b { display: block; font-size: 18px; margin-bottom: 4px; }
+.step span { color: var(--muted); font-size: 15px; }
+.safe { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.safe a { text-decoration: none; color: var(--text); }
+.faq details { background: var(--ink-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-bottom: 10px; }
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq p { color: var(--muted); margin: 10px 0 0; }
+.final { text-align: center; background: linear-gradient(135deg, rgba(198,255,61,.12), rgba(255,77,141,.06)); border: 1px solid var(--line); border-radius: 24px; padding: 56px 24px; }
+footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { nav a.l { display: none; } .grid, .shots, .steps { grid-template-columns: 1fr; } .hero { padding-top: 54px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#"><img src="icon.svg" alt="">KickMemeScreen</a>
+  <nav>
+    <a class="l" href="#features" data-i="n_features">Features</a>
+    <a class="l" href="#safe" data-i="n_safe">Is it safe?</a>
+    <a class="l" href="https://github.com/Anilmert0606/KickMemeScreen">GitHub</a>
+    <div class="langs"><button data-l="en">EN</button><button data-l="tr">TR</button><button data-l="es">ES</button><button data-l="pt">PT</button></div>
+  </nav>
+</div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <img class="logo" src="icon.svg" alt="">
+  <h1 data-ih="h1">Say it on stream. <em>The meme pops up.</em></h1>
+  <p class="lead" data-i="lead">KickMemeScreen listens to your mic and shows the matching meme in OBS the moment you say a phrase. Viewers can fire memes too, with chat commands on Kick, Twitch and YouTube.</p>
+  <div class="cta">
+    <a class="btn primary dl" href="https://github.com/Anilmert0606/KickMemeScreen/releases/latest/download/KickMemeScreen-Windows.zip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span data-i="dl">Download for Windows</span></a>
+    <a class="btn" href="https://github.com/Anilmert0606/KickMemeScreen"><span data-i="src">Source code</span></a>
+  </div>
+  <div class="meta"><span id="ver">Windows 10/11</span> · <span data-i="free">Free · no account · no install</span></div>
+  <div class="demo"><img id="demoGif" src="demo.gif" alt="Demo: you say a phrase and the meme pops up in OBS" width="1280" height="720"></div>
+</div></div>
+
+<section><div class="wrap flow">
+  <h2 data-i="how">How it works</h2>
+  <p class="sub" data-i="how_sub">Speech recognition runs on your PC, offline. Your voice never leaves it.</p>
+  <img id="flowImg" src="flow.png" alt="You say a phrase, KickMemeScreen hears it, the meme pops up in OBS">
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2 data-i="feat">Everything a meme streamer needs</h2>
+  <p class="sub" data-i="feat_sub">Add a photo, GIF or video, type the phrase that triggers it, done.</p>
+  <div class="grid">
+    <div class="f"><i>🎙️</i><b data-i="f1">Voice triggers</b><span data-i="f1s">Say “I heard that” and the meme appears. 18 speech languages, two engines (Vosk and Whisper).</span></div>
+    <div class="f"><i>💬</i><b data-i="f2">Kick, Twitch & YouTube chat</b><span data-i="f2s">Viewers type !bruh and the meme plays. Everyone, subs or mods only, with a per-viewer cooldown. No login.</span></div>
+    <div class="f"><i>🎬</i><b data-i="f3">One click into OBS</b><span data-i="f3s">The app adds itself to your OBS scene as a transparent Browser Source. No chroma key.</span></div>
+    <div class="f"><i>⌨️</i><b data-i="f4">Keyboard shortcuts</b><span data-i="f4s">Ctrl+Shift+1, F9… They work even while your game has focus.</span></div>
+    <div class="f"><i>🎯</i><b data-i="f5">Drag to place, 17 animations</b><span data-i="f5s">Drag the meme on a preview of your stream. Entrance and exit animations, sound effects, video clips.</span></div>
+    <div class="f"><i>🧺</i><b data-i="f6">Meme queue</b><span data-i="f6s">When chat goes wild, memes wait their turn instead of piling up on top of each other.</span></div>
+    <div class="f"><i>📦</i><b data-i="f7">Share meme packs</b><span data-i="f7s">Export your memes as one file and send it to a friend. They import it with one click.</span></div>
+    <div class="f"><i>📊</i><b data-i="f8">Stream stats</b><span data-i="f8s">Most triggered memes and most active viewers, for this stream or all time.</span></div>
+    <div class="f"><i>🔄</i><b data-i="f9">One-click updates</b><span data-i="f9s">When a new version is out, click once. Your memes and settings stay.</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="shots">
+    <img src="memes.png" alt="Meme library" loading="lazy">
+    <img src="settings.png" alt="Drag to place and animations" loading="lazy">
+    <img src="chat.png" alt="Kick, Twitch and YouTube chat" loading="lazy">
+    <img id="statsImg" src="stats.png" alt="Stream stats" loading="lazy">
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2 data-i="start">Set up in 2 minutes</h2>
+  <p class="sub" data-i="start_sub">No install and no account.</p>
+  <div class="steps">
+    <div class="step"><b data-i="s1">Download and unzip</b><span data-i="s1s">Open KickMemeScreen.exe. Turkish and English speech models are included.</span></div>
+    <div class="step"><b data-i="s2">Add to OBS</b><span data-i="s2s">Click “Add to OBS automatically”, or paste one address into a Browser Source.</span></div>
+    <div class="step"><b data-i="s3">Add your memes</b><span data-i="s3s">A picture or video, plus a phrase or !command. Say it on stream.</span></div>
+  </div>
+</div></section>
+
+<section id="safe"><div class="wrap">
+  <h2 data-i="safe">Is it safe?</h2>
+  <p class="sub" data-i="safe_sub">The whole source code is public. You can check every release yourself.</p>
+  <div class="safe">
+    <a class="f" href="https://github.com/Anilmert0606/KickMemeScreen/releases/latest#verify-it"><i>🛡️</i><b data-i="v1">Scanned on VirusTotal</b><span data-i="v1s">Every release is uploaded to VirusTotal. The report links are on the release page.</span></a>
+    <a class="f" href="https://github.com/Anilmert0606/KickMemeScreen/actions/workflows/build.yml"><i>⚙️</i><b data-i="v2">Built by GitHub Actions</b><span data-i="v2s">The .exe is built on GitHub's servers from the public code, not on someone's PC, with a signed build provenance.</span></a>
+    <div class="f"><i>🔒</i><b data-i="v3">Your voice stays on your PC</b><span data-i="v3s">Speech recognition is offline. The app only reads public chat and checks GitHub for updates.</span></div>
+    <div class="f"><i>⚠️</i><b data-i="v4">“Windows protected your PC”?</b><span data-i="v4s">New apps without a paid certificate get this warning. Click More info → Run anyway.</span></div>
+  </div>
+</div></section>
+
+<section class="faq"><div class="wrap">
+  <h2 data-i="faq">Questions</h2>
+  <details><summary data-i="q1">Does it work with Streamlabs or other apps?</summary><p data-i="a1">Yes. Anything that has a Browser Source works: OBS, Streamlabs Desktop, Meld and others. The one-click setup is for OBS 28 or newer.</p></details>
+  <details><summary data-i="q2">Does it slow down my game?</summary><p data-i="a2">Vosk uses very little CPU. Whisper is heavier; you can run it on an NVIDIA GPU.</p></details>
+  <details><summary data-i="q3">Mac or Linux?</summary><p data-i="a3">The ready-made download is for Windows. On Mac and Linux you can run it from the source code with Python.</p></details>
+  <details><summary data-i="q4">Is it really free?</summary><p data-i="a4">Yes. It is open source under the GPL-3.0 license. No ads, no account, no subscription.</p></details>
+</div></section>
+
+<section><div class="wrap final">
+  <h2 data-i="final">Ready to meme?</h2>
+  <p class="sub" style="margin:0 auto 26px" data-i="final_sub">Download it, add it to OBS, say the phrase.</p>
+  <a class="btn primary dl" href="https://github.com/Anilmert0606/KickMemeScreen/releases/latest/download/KickMemeScreen-Windows.zip"><span data-i="dl">Download for Windows</span></a>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 <a href="https://github.com/Anilmert0606">Anilmert0606</a> · KickMemeScreen · <a href="https://github.com/Anilmert0606/KickMemeScreen/blob/main/LICENSE">GPL-3.0</a></span>
+  <span data-i="foot">Not affiliated with Kick, Twitch, YouTube or OBS.</span>
+</div></footer>
+
+<script>
+const T = {
+  tr: {
+    n_features: 'Özellikler', n_safe: 'Güvenli mi?', h1: 'Yayında söyle. <em>Meme ekrana gelsin.</em>',
+    lead: 'KickMemeScreen mikrofonunu dinler ve bir cümleyi söylediğin anda o memeyi OBS\'te gösterir. İzleyiciler de Kick, Twitch ve YouTube sohbetinden komutlarla meme çıkarabilir.',
+    dl: 'Windows için indir', src: 'Kaynak kodu', free: 'Ücretsiz · hesap yok · kurulum yok',
+    how: 'Nasıl çalışır', how_sub: 'Ses tanıma bilgisayarında, internetsiz çalışır. Sesin dışarı çıkmaz.',
+    feat: 'Meme yayıncısının ihtiyacı olan her şey', feat_sub: 'Bir fotoğraf, GIF veya video ekle, onu tetikleyecek cümleyi yaz, bu kadar.',
+    f1: 'Sesle tetikleme', f1s: '“He dayı” de, meme gelsin. 18 konuşma dili, iki motor (Vosk ve Whisper).',
+    f2: 'Kick, Twitch ve YouTube sohbeti', f2s: 'İzleyici !dayı yazar, meme çıkar. Herkes, aboneler ya da sadece modlar; kişi başı bekleme süresiyle. Giriş gerekmez.',
+    f3: 'Tek tıkla OBS\'e', f3s: 'Program kendini OBS sahnene şeffaf bir Tarayıcı Kaynağı olarak ekler. Chroma key gerekmez.',
+    f4: 'Kısayol tuşları', f4s: 'Ctrl+Shift+1, F9… Oyun açıkken de çalışır.',
+    f5: 'Sürükle bırak, 17 animasyon', f5s: 'Memeyi yayının önizlemesinde sürükle. Giriş ve çıkış animasyonları, ses efektleri, video kesitleri.',
+    f6: 'Meme kuyruğu', f6s: 'Sohbet coşunca memeler üst üste binmez, sırayla gelir.',
+    f7: 'Meme paketi paylaş', f7s: 'Memelerini tek dosya olarak dışa aktar, arkadaşına gönder. O da tek tıkla içe aktarır.',
+    f8: 'Yayın istatistikleri', f8s: 'En çok çıkan memeler ve en aktif izleyiciler; bu yayın ya da tüm zamanlar.',
+    f9: 'Tek tıkla güncelleme', f9s: 'Yeni sürüm çıkınca bir kez tıkla. Memelerin ve ayarların kalır.',
+    start: '2 dakikada kur', start_sub: 'Kurulum ve hesap gerekmez.',
+    s1: 'İndir ve klasöre çıkar', s1s: 'KickMemeScreen.exe\'yi aç. Türkçe ve İngilizce ses modelleri içinde gelir.',
+    s2: 'OBS\'e ekle', s2s: '“OBS\'e otomatik ekle”ye tıkla ya da tek bir adresi Tarayıcı Kaynağına yapıştır.',
+    s3: 'Memelerini ekle', s3s: 'Bir resim ya da video, bir cümle veya !komut. Yayında söyle.',
+    safe: 'Güvenli mi?', safe_sub: 'Kaynak kodun tamamı herkese açık. Her sürümü kendin doğrulayabilirsin.',
+    v1: 'VirusTotal taramalı', v1s: 'Her sürüm VirusTotal\'a yüklenir. Rapor linkleri sürüm sayfasında.',
+    v2: 'GitHub Actions derliyor', v2s: '.exe birinin bilgisayarında değil, GitHub sunucularında herkese açık koddan derlenir; imzalı derleme kanıtıyla.',
+    v3: 'Sesin bilgisayarında kalır', v3s: 'Ses tanıma internetsiz çalışır. Program sadece herkese açık sohbeti okur ve GitHub\'da güncelleme var mı diye bakar.',
+    v4: '“Windows bilgisayarınızı korudu” mu?', v4s: 'Ücretli sertifikası olmayan yeni programlar bu uyarıyı alır. Ek bilgi → Yine de çalıştır.',
+    faq: 'Sorular', q1: 'Streamlabs gibi programlarla çalışır mı?', a1: 'Evet. Tarayıcı Kaynağı olan her program olur: OBS, Streamlabs Desktop, Meld ve diğerleri. Tek tıkla kurulum OBS 28 ve üstü için.',
+    q2: 'Oyunumu yavaşlatır mı?', a2: 'Vosk çok az işlemci kullanır. Whisper daha ağırdır; NVIDIA ekran kartında çalıştırabilirsin.',
+    q3: 'Mac ya da Linux?', a3: 'Hazır indirme Windows için. Mac ve Linux\'ta kaynak koddan Python ile çalıştırabilirsin.',
+    q4: 'Gerçekten ücretsiz mi?', a4: 'Evet. GPL-3.0 lisanslı açık kaynak. Reklam, hesap ya da abonelik yok.',
+    final: 'Meme atmaya hazır mısın?', final_sub: 'İndir, OBS\'e ekle, cümleyi söyle.', foot: 'Kick, Twitch, YouTube veya OBS ile bağlantılı değildir.',
+  },
+  es: {
+    n_features: 'Funciones', n_safe: '¿Es seguro?', h1: 'Dilo en directo. <em>Aparece el meme.</em>',
+    lead: 'KickMemeScreen escucha tu micrófono y muestra el meme en OBS en cuanto dices una frase. Los espectadores también pueden lanzar memes con comandos en el chat de Kick, Twitch y YouTube.',
+    dl: 'Descargar para Windows', src: 'Código fuente', free: 'Gratis · sin cuenta · sin instalar',
+    how: 'Cómo funciona', how_sub: 'El reconocimiento de voz funciona en tu PC, sin internet. Tu voz nunca sale de él.',
+    feat: 'Todo lo que necesita un streamer de memes', feat_sub: 'Añade una foto, GIF o video, escribe la frase que lo activa y listo.',
+    f1: 'Activación por voz', f1s: 'Di “lo escuché” y aparece el meme. 18 idiomas de voz, dos motores (Vosk y Whisper).',
+    f2: 'Chat de Kick, Twitch y YouTube', f2s: 'Los espectadores escriben !bruh y sale el meme. Todos, subs o solo mods, con espera por espectador. Sin iniciar sesión.',
+    f3: 'A OBS con un clic', f3s: 'La app se añade a tu escena de OBS como fuente de navegador transparente. Sin chroma key.',
+    f4: 'Atajos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionan aunque el juego esté en primer plano.',
+    f5: 'Arrastrar y soltar, 17 animaciones', f5s: 'Arrastra el meme sobre una vista previa de tu directo. Animaciones de entrada y salida, efectos de sonido, fragmentos de video.',
+    f6: 'Cola de memes', f6s: 'Cuando el chat se vuelve loco, los memes esperan su turno en vez de amontonarse.',
+    f7: 'Comparte paquetes de memes', f7s: 'Exporta tus memes en un solo archivo y envíaselo a un amigo. Lo importa con un clic.',
+    f8: 'Estadísticas del directo', f8s: 'Los memes más usados y los espectadores más activos, de este directo o desde siempre.',
+    f9: 'Actualizaciones con un clic', f9s: 'Cuando sale una nueva versión, un clic y listo. Tus memes y ajustes se quedan.',
+    start: 'Listo en 2 minutos', start_sub: 'Sin instalar y sin cuenta.',
+    s1: 'Descarga y descomprime', s1s: 'Abre KickMemeScreen.exe. Incluye los modelos de voz en turco e inglés; los demás idiomas se descargan una vez.',
+    s2: 'Añádelo a OBS', s2s: 'Haz clic en “Añadir a OBS automáticamente” o pega una dirección en una fuente de navegador.',
+    s3: 'Añade tus memes', s3s: 'Una imagen o video, y una frase o !comando. Dilo en directo.',
+    safe: '¿Es seguro?', safe_sub: 'Todo el código fuente es público. Puedes comprobar cada versión tú mismo.',
+    v1: 'Analizado en VirusTotal', v1s: 'Cada versión se sube a VirusTotal. Los informes están en la página de la versión.',
+    v2: 'Compilado por GitHub Actions', v2s: 'El .exe se compila en los servidores de GitHub desde el código público, no en el PC de alguien, con una procedencia firmada.',
+    v3: 'Tu voz se queda en tu PC', v3s: 'El reconocimiento de voz es offline. La app solo lee el chat público y consulta GitHub por actualizaciones.',
+    v4: '¿“Windows protegió tu PC”?', v4s: 'Las apps nuevas sin un certificado de pago muestran este aviso. Haz clic en Más información → Ejecutar de todas formas.',
+    faq: 'Preguntas', q1: '¿Funciona con Streamlabs u otras apps?', a1: 'Sí. Sirve cualquier programa con fuente de navegador: OBS, Streamlabs Desktop, Meld y otros. La configuración con un clic es para OBS 28 o posterior.',
+    q2: '¿Hace más lento mi juego?', a2: 'Vosk usa muy poca CPU. Whisper es más pesado; puedes ejecutarlo en una GPU NVIDIA.',
+    q3: '¿Mac o Linux?', a3: 'La descarga lista es para Windows. En Mac y Linux puedes ejecutarlo desde el código fuente con Python.',
+    q4: '¿De verdad es gratis?', a4: 'Sí. Es código abierto con licencia GPL-3.0. Sin anuncios, sin cuenta, sin suscripción.',
+    final: '¿Listo para los memes?', final_sub: 'Descárgalo, añádelo a OBS y di la frase.', foot: 'No está afiliado a Kick, Twitch, YouTube ni OBS.',
+  },
+  pt: {
+    n_features: 'Recursos', n_safe: 'É seguro?', h1: 'Fale na live. <em>O meme aparece.</em>',
+    lead: 'O KickMemeScreen ouve seu microfone e mostra o meme no OBS assim que você fala uma frase. Os espectadores também podem soltar memes com comandos no chat da Kick, Twitch e YouTube.',
+    dl: 'Baixar para Windows', src: 'Código-fonte', free: 'Grátis · sem conta · sem instalar',
+    how: 'Como funciona', how_sub: 'O reconhecimento de voz roda no seu PC, offline. Sua voz nunca sai dele.',
+    feat: 'Tudo que um streamer de memes precisa', feat_sub: 'Adicione uma foto, GIF ou vídeo, escreva a frase que aciona e pronto.',
+    f1: 'Acionado pela voz', f1s: 'Fale “eu ouvi isso” e o meme aparece. 18 idiomas de voz, dois motores (Vosk e Whisper).',
+    f2: 'Chat da Kick, Twitch e YouTube', f2s: 'Os espectadores digitam !bruh e o meme toca. Todos, subs ou só mods, com espera por espectador. Sem login.',
+    f3: 'No OBS com um clique', f3s: 'O app se adiciona à sua cena do OBS como fonte de navegador transparente. Sem chroma key.',
+    f4: 'Atalhos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionam mesmo com o jogo em primeiro plano.',
+    f5: 'Arrastar e soltar, 17 animações', f5s: 'Arraste o meme numa prévia da sua live. Animações de entrada e saída, efeitos sonoros, trechos de vídeo.',
+    f6: 'Fila de memes', f6s: 'Quando o chat enlouquece, os memes esperam a vez em vez de se amontoarem.',
+    f7: 'Compartilhe pacotes de memes', f7s: 'Exporte seus memes num único arquivo e mande para um amigo. Ele importa com um clique.',
+    f8: 'Estatísticas da live', f8s: 'Os memes mais acionados e os espectadores mais ativos, desta live ou desde sempre.',
+    f9: 'Atualização com um clique', f9s: 'Quando sai uma nova versão, um clique e pronto. Seus memes e configurações continuam.',
+    start: 'Pronto em 2 minutos', start_sub: 'Sem instalar e sem conta.',
+    s1: 'Baixe e descompacte', s1s: 'Abra o KickMemeScreen.exe. Os modelos de voz em turco e inglês já vêm junto; os outros idiomas são baixados uma vez.',
+    s2: 'Adicione ao OBS', s2s: 'Clique em “Adicionar ao OBS automaticamente” ou cole um endereço numa fonte de navegador.',
+    s3: 'Adicione seus memes', s3s: 'Uma imagem ou vídeo, e uma frase ou !comando. Fale na live.',
+    safe: 'É seguro?', safe_sub: 'Todo o código-fonte é público. Você pode conferir cada versão.',
+    v1: 'Verificado no VirusTotal', v1s: 'Cada versão é enviada ao VirusTotal. Os relatórios estão na página da versão.',
+    v2: 'Compilado pelo GitHub Actions', v2s: 'O .exe é compilado nos servidores do GitHub a partir do código público, não no PC de alguém, com procedência assinada.',
+    v3: 'Sua voz fica no seu PC', v3s: 'O reconhecimento de voz é offline. O app só lê o chat público e consulta o GitHub por atualizações.',
+    v4: '“O Windows protegeu o computador”?', v4s: 'Apps novos sem certificado pago recebem esse aviso. Clique em Mais informações → Executar assim mesmo.',
+    faq: 'Perguntas', q1: 'Funciona com Streamlabs ou outros apps?', a1: 'Sim. Qualquer programa com fonte de navegador serve: OBS, Streamlabs Desktop, Meld e outros. A configuração com um clique é para OBS 28 ou mais novo.',
+    q2: 'Deixa meu jogo mais lento?', a2: 'O Vosk usa muito pouca CPU. O Whisper é mais pesado; dá para rodar numa GPU NVIDIA.',
+    q3: 'Mac ou Linux?', a3: 'O download pronto é para Windows. No Mac e no Linux você pode rodar pelo código-fonte com Python.',
+    q4: 'É grátis mesmo?', a4: 'Sim. É código aberto com licença GPL-3.0. Sem anúncios, sem conta, sem assinatura.',
+    final: 'Pronto para os memes?', final_sub: 'Baixe, adicione ao OBS e fale a frase.', foot: 'Não é afiliado à Kick, Twitch, YouTube ou OBS.',
+  },
+};
+const EN = {};
+document.querySelectorAll('[data-i]').forEach(e => EN[e.dataset.i] = e.textContent);
+document.querySelectorAll('[data-ih]').forEach(e => EN[e.dataset.ih] = e.innerHTML);
+function setLang(l) {
+  const d = T[l] || {};
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i]').forEach(e => e.textContent = d[e.dataset.i] || EN[e.dataset.i]);
+  document.querySelectorAll('[data-ih]').forEach(e => e.innerHTML = d[e.dataset.ih] || EN[e.dataset.ih]);
+  document.querySelectorAll('.langs button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  const tr = l === 'tr';
+  document.getElementById('demoGif').src = tr ? 'demo-tr.gif' : 'demo.gif';
+  document.getElementById('flowImg').src = tr ? 'flow-tr.png' : 'flow.png';
+  document.getElementById('statsImg').src = tr ? 'stats-tr.png' : 'stats.png';
+  try { localStorage.setItem('kms-lang', l); } catch (_) {}
+}
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+let saved = null; try { saved = localStorage.getItem('kms-lang'); } catch (_) {}
+const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+setLang(saved || (T[nav] ? nav : 'en'));
+fetch('https://api.github.com/repos/Anilmert0606/KickMemeScreen/releases/latest').then(r => r.json()).then(j => {
+  if (j.tag_name) document.getElementById('ver').textContent = j.tag_name + ' · Windows 10/11';
+}).catch(() => {});
+</script>
+</body>
+</html>

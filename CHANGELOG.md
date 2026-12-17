@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+- **One-click update.** When a new version is out, click the notice in the sidebar: the app downloads it, checks its SHA-256 checksum, installs it and opens again. Your memes and settings stay.
+- **Add to OBS automatically.** One button adds the meme screen to your current OBS scene, sized to your canvas and on top (OBS 28+, through OBS's built-in WebSocket server).
+- **Meme queue.** Memes that come at the same time now show one after another instead of on top of each other. You can switch back to "all at once" in Settings.
+- **Meme packs.** Export all your memes (pictures, videos and sounds) as one `.kmspack` file and import packs from friends. Memes you already have are skipped.
+- **Example meme.** New users can add a ready-made meme to try the app right away: say "he dayı" or type `!dayı`.
+- **Spanish and Portuguese.** The app is now in English, Turkish, Spanish and Portuguese.
+- **Report a problem.** A button that opens a GitHub bug report with your version and log filled in.
+- New website: https://anilmert0606.github.io/KickMemeScreen/
+
 ## 1.2.0
 - **Twitch and YouTube chat.** Viewers can trigger memes with `!commands` from Kick, Twitch and YouTube chat, also all at once. For YouTube, paste your channel once and the app joins the chat whenever you go live.
 - **Keyboard shortcuts.** Give a meme a shortcut such as `Ctrl+Shift+1` or `F9`. It works even while a game has focus (Windows).
