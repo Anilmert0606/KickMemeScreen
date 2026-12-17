@@ -43,6 +43,11 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 - ⚡ **Two engines.** **Vosk** is light and reacts while you're still talking. **Whisper** is more accurate and can run on an NVIDIA GPU.
 - 🎬 **One click into OBS.** *Add to OBS automatically* puts the meme screen into your current scene, sized to your canvas and on top (OBS 28+).
 - 🧺 **Meme queue.** When several memes fire at once, they show one after another instead of piling up.
+- 👀 **Preview and rehearsal.** The app shows what your viewers see. In rehearsal mode memes show only there, so you can test without going on stream.
+- 🔊 **Sound-only memes.** Upload an mp3 or wav and it just plays the sound.
+- ➕ **Add many at once.** Drop a folder's worth of files. Each becomes a meme named after its file.
+- ⊘ **Block viewers** who spam commands, on every platform at once.
+- 🏁 **End-of-stream card** with the top viewers and memes, shown on stream with one click.
 - 📦 **Meme packs.** Export your memes as one `.kmspack` file and share it. Friends import it with one click.
 - 🔄 **One-click updates.** When a new version is out, click the notice. The app downloads it, checks the checksum and restarts. It never updates without your click.
 - 🐞 **Report a problem** opens a GitHub issue with your version and log filled in.
@@ -189,6 +194,11 @@ Official downloads come only from this repository's [Releases](https://github.co
 - 🌍 **18 dilde ses tanıma.** Ses tanıma için iki motor var: hızlı **Vosk** ve daha isabetli **Whisper**.
 - 🎬 **Tek tıkla OBS'e ekleme.** *OBS'e otomatik ekle* butonu meme ekranını şu anki sahnene, yayın çözünürlüğünde ve en üstte ekler (OBS 28+).
 - 🧺 **Meme kuyruğu.** Aynı anda birkaç meme gelirse üst üste binmez, sırayla çıkar.
+- 👀 **Önizleme ve prova modu.** Program, izleyicilerin ne gördüğünü gösterir. Prova modunda memeler sadece orada çıkar; yayına gitmeden deneyebilirsin.
+- 🔊 **Sadece sesli memeler.** mp3 ya da wav yükle, ekrana bir şey gelmeden sadece ses çalsın.
+- ➕ **Toplu ekleme.** Birden çok dosyayı bırak; her biri dosya adıyla meme olur.
+- ⊘ **İzleyici engelleme.** Komut spamlayanları tüm platformlarda tek seferde engelle.
+- 🏁 **Yayın sonu kartı.** En çok meme atanları ve en çok çıkan memeleri tek tıkla yayında göster.
 - 📦 **Meme paketleri.** Memelerini tek bir `.kmspack` dosyası olarak dışa aktar, arkadaşına gönder; o da tek tıkla içe aktarsın.
 - 🔄 **Tek tıkla güncelleme.** Yeni sürüm çıkınca bildirime tıkla; program indirir, doğrular ve yeniden açılır. Sen tıklamadan güncellemez.
 - 🐞 **Sorun bildir** butonu sürümün ve günlüğün doldurulmuş bir GitHub kaydı açar.

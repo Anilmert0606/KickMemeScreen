@@ -47,6 +47,24 @@
   @keyframes out-right  { to { transform: translateX(90vw); } }
   @keyframes out-zoom   { to { transform: scale(2.2); opacity: 0; } }
   @keyframes out-spin   { to { transform: rotate(540deg) scale(0); } }
+  /* end-of-stream card */
+  .recap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(86vw, 1100px);
+    background: rgba(11,12,15,.92); border: 2px solid #c6ff3d; border-radius: 3vw; padding: 3.2vw 3.6vw; color: #ecedf0;
+    box-shadow: 0 30px 90px rgba(0,0,0,.6); animation: in-pop .5s cubic-bezier(.2,1.4,.4,1); }
+  .recap.out { animation: out-shrink .4s forwards; }
+  .recap h1 { margin: 0 0 .4em; font-size: 3.4vw; letter-spacing: -.03em; line-height: 1.05; }
+  .recap h1 em { font-style: normal; color: #c6ff3d; }
+  .recap .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 3vw; }
+  .recap h2 { margin: 0 0 .7em; font: 700 1.05vw "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #9a9ca8; }
+  .recap .row { display: flex; align-items: center; gap: 1vw; font-size: 1.7vw; padding: .55vw 0; border-bottom: 1px solid #23252e; }
+  .recap .row:last-child { border: 0; }
+  .recap .n { width: 2.3vw; height: 2.3vw; border-radius: .6vw; display: grid; place-items: center; background: #23252e; font: 700 1.1vw "JetBrains Mono", monospace; flex: none; }
+  .recap .row:first-child .n { background: #c6ff3d; color: #0b0c0f; }
+  .recap .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .recap .c { color: #c6ff3d; font: 700 1.5vw "JetBrains Mono", monospace; }
+  .recap .p { font: 600 .9vw "JetBrains Mono", monospace; color: #9a9ca8; text-transform: uppercase; }
+  .recap .th { width: 4.2vw; height: 4.2vw; border-radius: .8vw; object-fit: cover; background: #23252e; flex: none; display: grid; place-items: center; font-size: 2vw; }
+  .recap .empty { color: #9a9ca8; font-size: 1.4vw; }
   #offline { position: fixed; left: 24px; top: 24px; background: #15161c; color: #ecedf0; border: 2px solid #ff5a5a;
     border-radius: 14px; padding: 14px 18px; font-size: 18px; display: none; }
 </style>
@@ -55,15 +73,18 @@
 <div id="stage"></div>
 <div id="offline"></div>
 <script>
+const PREVIEW = new URLSearchParams(location.search).has('preview');   // the small copy inside the app
 const TXT = {
-  en: { offline: "Can't reach KickMemeScreen. Is the app running?", audio_only: 'only the sound of “{name}” can play. Save it as MP4 (H.264) or WebM.' },
-  tr: { offline: 'KickMemeScreen\'e ulaşılamıyor. Program açık mı?', audio_only: '“{name}” videosunun sadece sesi çalınabiliyor. MP4 (H.264) veya WebM olarak kaydet.' },
-  es: { offline: 'No se puede conectar con KickMemeScreen. ¿Está abierta la app?', audio_only: 'solo se puede reproducir el sonido de “{name}”. Guárdalo como MP4 (H.264) o WebM.' },
-  pt: { offline: 'Não foi possível conectar ao KickMemeScreen. O app está aberto?', audio_only: 'só o som de “{name}” pode tocar. Salve como MP4 (H.264) ou WebM.' },
+  en: { recap: 'That was the stream!', recap_memes: 'Top memes', recap_viewers: 'Top meme senders', recap_none: 'Nothing yet', recap_total: '{n} memes on screen', offline: "Can't reach KickMemeScreen. Is the app running?", audio_only: 'only the sound of “{name}” can play. Save it as MP4 (H.264) or WebM.' },
+  tr: { recap: 'Yayın bu kadardı!', recap_memes: 'En çok çıkan memeler', recap_viewers: 'En çok meme atanlar', recap_none: 'Henüz yok', recap_total: 'Ekrana {n} meme geldi', offline: 'KickMemeScreen\'e ulaşılamıyor. Program açık mı?', audio_only: '“{name}” videosunun sadece sesi çalınabiliyor. MP4 (H.264) veya WebM olarak kaydet.' },
+  es: { recap: '¡Eso fue todo por hoy!', recap_memes: 'Memes más usados', recap_viewers: 'Quién lanzó más memes', recap_none: 'Nada todavía', recap_total: '{n} memes en pantalla', offline: 'No se puede conectar con KickMemeScreen. ¿Está abierta la app?', audio_only: 'solo se puede reproducir el sonido de “{name}”. Guárdalo como MP4 (H.264) o WebM.' },
+  pt: { recap: 'A live foi isso!', recap_memes: 'Memes mais usados', recap_viewers: 'Quem mais mandou memes', recap_none: 'Nada ainda', recap_total: '{n} memes na tela', offline: 'Não foi possível conectar ao KickMemeScreen. O app está aberto?', audio_only: 'só o som de “{name}” pode tocar. Salve como MP4 (H.264) ou WebM.' },
 };
 const stage = document.getElementById('stage');
 let view = { position: 'center', posX: 50, posY: 50, size: 50, kickShowUser: '1', animation: 'pop', exitAnimation: 'shrink', uiLang: null, queueMode: 'queue' };
-const tx = (k, name) => (TXT[view.uiLang] || TXT.en)[k].replace('{name}', name || 'video');
+const tx = (k, name) => ((TXT[view.uiLang] || TXT.en)[k] || TXT.en[k]).replace('{name}', name || 'video').replace('{n}', name);
+// the preview inside the app stays silent unless you are rehearsing (OBS already plays the sound)
+const muted = () => PREVIEW && !view.rehearsal;
 
 function placeFor(m) {
   // a meme can have its own position; otherwise the one from Settings
@@ -103,17 +124,33 @@ function makeBox(media, m, by) {
   return box;
 }
 function playSound(m) {
-  if (!m.soundSrc) return;
+  if (!m.soundSrc || muted()) return;
   const a = new Audio(m.soundSrc); a.volume = (m.soundVolume ?? 80) / 100;
   a.play().catch(() => {});
 }
+// a sound-only meme: nothing on screen, it just plays (from start to end, or only a part)
+function playAudioMeme(m, done) {
+  done();
+  if (muted()) return;
+  const a = new Audio(m.src); a.volume = (m.volume ?? 80) / 100;
+  let stop = null;
+  const end = () => { a.pause(); clearTimeout(stop); };
+  a.addEventListener('loadedmetadata', () => {
+    if (m.start > 0 && m.start < a.duration) a.currentTime = m.start;
+    const len = (m.end || a.duration) - (m.start || 0);
+    if (m.end || m.duration > 0) stop = setTimeout(end, (m.end ? len : Math.min(m.duration, len || m.duration)) * 1000);
+  }, { once: true });
+  a.play().catch(() => {});
+}
 function checkVideoTrack(el, m) {
+  if (PREVIEW) return;
   el.addEventListener('playing', () => setTimeout(() => {
     if (el.isConnected && el.videoWidth === 0) send({ type: 'warn', msg: tx('audio_only', m.title || m.name) });
   }, 1500), { once: true });
 }
 // done() is called once the meme has left the screen (the queue then shows the next one)
 function showMeme(m, by, done) {
+  if (m.type === 'audio') return playAudioMeme(m, done);
   if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by, done);
   const el = document.createElement(m.type === 'video' ? 'video' : 'img');
   el.src = m.src;
@@ -125,7 +162,7 @@ function showMeme(m, by, done) {
   };
   if (m.type === 'video') {
     checkVideoTrack(el, m);
-    el.volume = (m.volume ?? 80) / 100; el.playsInline = true;
+    el.volume = (m.volume ?? 80) / 100; el.playsInline = true; el.muted = muted();
     el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
     el.onerror = () => setTimeout(remove, 1500);
     if (!m.duration) {
@@ -141,7 +178,7 @@ function showMeme(m, by, done) {
 }
 function showVideoClip(m, by, done) {
   const el = document.createElement('video');
-  el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100;
+  el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100; el.muted = muted();
   checkVideoTrack(el, m);
   const box = makeBox(el, m, by);
   const start = m.start || 0;
@@ -172,7 +209,7 @@ function showVideoClip(m, by, done) {
 const queue = [];
 let busy = false;
 function enqueue(m, by) {
-  if (view.queueMode === 'together') return showMeme(m, by, () => {});
+  if (view.queueMode === 'together' || m.type === 'audio') return showMeme(m, by, () => {});   // sounds never wait
   if (!busy) return run(m, by);
   queue.push([m, by]);
   if (queue.length > 10) queue.shift();     // a chat spam wave shouldn't keep the screen busy for minutes
@@ -188,20 +225,38 @@ function run(m, by) {
   try { showMeme(m, by, next); } catch (e) { next(); }
 }
 
+// end-of-stream card
+function showRecap(d) {
+  document.querySelectorAll('.recap').forEach(e => e.remove());
+  const esc = (x) => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const thumb = (m) => m.type === 'image' && m.src ? `<img class="th" src="${esc(m.src)}" alt="">`
+    : m.type === 'video' && m.src ? `<video class="th" src="${esc(m.src)}#t=${0.5}" muted preload="metadata"></video>` : '<span class="th">🔊</span>';
+  const memes = d.memes.length ? d.memes.map((m, i) => `<div class="row"><span class="n">${i + 1}</span>${thumb(m)}<span class="name">${esc(m.title)}</span><span class="c">${m.n}×</span></div>`).join('')
+    : `<div class="empty">${esc(tx('recap_none'))}</div>`;
+  const viewers = d.viewers.length ? d.viewers.map((v, i) => `<div class="row"><span class="n">${i + 1}</span><span class="name">@${esc(v.name)}</span><span class="p">${esc(v.platform)}</span><span class="c">${v.n}×</span></div>`).join('')
+    : `<div class="empty">${esc(tx('recap_none'))}</div>`;
+  const el = document.createElement('div'); el.className = 'recap';
+  el.innerHTML = `<h1>${esc(tx('recap'))} <em>${esc(tx('recap_total', d.total))}</em></h1>
+    <div class="cols"><div><h2>${esc(tx('recap_viewers'))}</h2>${viewers}</div><div><h2>${esc(tx('recap_memes'))}</h2>${memes}</div></div>`;
+  stage.append(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 420); }, 12000);
+}
+
 let ws, offlineTimer;
 function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function connect() {
-  ws = new WebSocket(`ws://${location.host}/ws?role=screen`);
+  ws = new WebSocket(`ws://${location.host}/ws?role=${PREVIEW ? 'preview' : 'screen'}`);
   ws.onopen = () => { clearTimeout(offlineTimer); document.getElementById('offline').style.display = 'none'; };
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'view') view = { ...view, ...msg.view };
     if (msg.type === 'show') { view = { ...view, ...msg.view }; enqueue(msg.meme, msg.by); }
+    if (msg.type === 'recap') { view = { ...view, ...msg.view }; showRecap(msg.data); }
     if (msg.type === 'view' && view.queueMode === 'together' && queue.length) { const q = queue.splice(0); q.forEach(n => showMeme(...n, () => {})); }
   };
   ws.onclose = () => {
     clearTimeout(offlineTimer);   // only complain if it stays down
-    offlineTimer = setTimeout(() => { const o = document.getElementById('offline'); o.textContent = tx('offline'); o.style.display = 'block'; }, 10000);
+    if (!PREVIEW) offlineTimer = setTimeout(() => { const o = document.getElementById('offline'); o.textContent = tx('offline'); o.style.display = 'block'; }, 10000);
     setTimeout(connect, 2000);
   };
 }

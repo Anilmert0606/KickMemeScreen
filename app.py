@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.3.1"
+VERSION = "1.4.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -110,8 +110,10 @@ DEFAULTS = {
     "obsPort": 4455,
     "obsPassword": "",
     "obsScene": "",              # the scene "Add to OBS automatically" last added the screen to
+    "rehearsal": False,          # memes show only in the app's preview, not on stream
+    "blockedUsers": [],          # chat names whose commands are ignored
 }
-VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode")
+VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal")
 PLATFORMS = ("kick", "twitch", "youtube")
 
 # ---------------------------------------------------------------- messages
@@ -132,7 +134,7 @@ MSG = {
         "log_kick_conn_err": "Kick connection error: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "no meme uses this command", "why_perm": "this user isn't allowed to trigger memes",
         "why_user_cd": "per-viewer cooldown hasn't passed", "why_meme_cd": "this meme's cooldown hasn't passed",
-        "why_disabled": "this meme is paused",
+        "why_disabled": "this meme is paused", "why_blocked": "this viewer is blocked",
         "no_screen": "The OBS screen isn't connected, so the meme couldn't be shown.",
         "log_voice": "Voice: “{text}” → {name}", "log_screen_on": "OBS screen connected",
         "log_screen_off": "OBS screen disconnected", "screen_warn": "OBS screen: {msg}",
@@ -178,7 +180,7 @@ MSG = {
         "log_kick_conn_err": "Kick bağlantı hatası: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "bu komuta bağlı meme yok", "why_perm": "bu kullanıcının yetkisi yok",
         "why_user_cd": "kişi başı bekleme süresi dolmadı", "why_meme_cd": "memenin bekleme süresi dolmadı",
-        "why_disabled": "bu meme duraklatılmış",
+        "why_disabled": "bu meme duraklatılmış", "why_blocked": "bu izleyici engellenmiş",
         "no_screen": "OBS ekranı bağlı değil, meme gösterilemedi.",
         "log_voice": "Ses: “{text}” → {name}", "log_screen_on": "OBS ekranı bağlandı",
         "log_screen_off": "OBS ekranı ayrıldı", "screen_warn": "OBS ekranı: {msg}",
@@ -224,7 +226,7 @@ MSG = {
         "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
         "why_user_cd": "la espera por espectador no ha terminado", "why_meme_cd": "la espera de este meme no ha terminado",
-        "why_disabled": "este meme está en pausa",
+        "why_disabled": "este meme está en pausa", "why_blocked": "este espectador está bloqueado",
         "no_screen": "La pantalla de OBS no está conectada, así que el meme no se pudo mostrar.",
         "log_voice": "Voz: “{text}” → {name}", "log_screen_on": "Pantalla de OBS conectada",
         "log_screen_off": "Pantalla de OBS desconectada", "screen_warn": "Pantalla de OBS: {msg}",
@@ -269,7 +271,7 @@ MSG = {
         "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
         "why_user_cd": "a espera por espectador ainda não acabou", "why_meme_cd": "a espera deste meme ainda não acabou",
-        "why_disabled": "este meme está pausado",
+        "why_disabled": "este meme está pausado", "why_blocked": "este espectador está bloqueado",
         "no_screen": "A tela do OBS não está conectada, então o meme não pôde aparecer.",
         "log_voice": "Voz: “{text}” → {name}", "log_screen_on": "Tela do OBS conectada",
         "log_screen_off": "Tela do OBS desconectada", "screen_warn": "Tela do OBS: {msg}", "e_nodata": "Nenhum dado recebido",
@@ -1199,7 +1201,7 @@ def import_pack(store, src):
             fname = e.get("file")
             if isinstance(fname, str) and re.fullmatch(r"media/[\w.\-]{1,80}", fname):
                 ext = Path(fname).suffix.lower()
-                if ext not in IMAGE_EXT + VIDEO_EXT:
+                if ext not in IMAGE_EXT + VIDEO_EXT + AUDIO_EXT:
                     continue
                 data = read(fname)
                 h = _sha1(data)
@@ -1209,14 +1211,15 @@ def import_pack(store, src):
                 have.add(h)
                 m["file"] = f"{m['id']}-{ver}{ext}"
                 (MEMES_DIR / m["file"]).write_bytes(data)
-                m["type"] = "video" if ext in VIDEO_EXT else "image"
+                m["type"] = "video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image"
                 m.pop("url", None)
             elif m.get("url"):
                 if m["url"] in have_urls:
                     skipped += 1
                     continue
                 have_urls.add(m["url"])
-                m["type"] = "video" if re.search(r"\.(mp4|webm|mov|m4v|ogv)(\?|$)", m["url"], re.I) else "image"
+                m["type"] = ("video" if re.search(r"\.(mp4|webm|mov|m4v|ogv)(\?|$)", m["url"], re.I)
+                             else "audio" if re.search(r"\.(mp3|wav|ogg|m4a|aac|flac|opus)(\?|$)", m["url"], re.I) else "image")
             else:
                 continue
             sname = e.get("sound")
@@ -1465,7 +1468,7 @@ class App:
         self.args = args
         self.store = Store()
         self.loop = None
-        self.panels, self.screens = set(), set()
+        self.panels, self.screens, self.previews = set(), set(), set()
         self.listener = Listener(self)
         self.chats = {p: CHAT_CLASSES[p](self) for p in PLATFORMS}
         self.chat_state = {p: ("", "chat_off", {}) for p in PLATFORMS}
@@ -1564,6 +1567,8 @@ class App:
             return t("why_nomeme")
         if not m.get("enabled", True):
             return t("why_disabled")
+        if not test and user.lower().lstrip("@") in {str(b).lower().lstrip("@") for b in self.store.settings.get("blockedUsers") or []}:
+            return t("why_blocked")
         if not self.can_trigger(roles):
             return t("why_perm")
         s, now, u = self.store.settings, time.time(), f"{platform}:{user.lower()}"
@@ -1595,17 +1600,44 @@ class App:
         self.hotkeys.apply()
         self.broadcast_state()
 
+    @property
+    def rehearsal(self):
+        return bool(self.store.settings.get("rehearsal"))
+
+    def targets(self):
+        """Where memes go: the OBS screen(s) and the app's preview, or only the preview while rehearsing."""
+        return set(self.previews) if self.rehearsal else self.screens | self.previews
+
     def trigger(self, m, by=None, source="test", text="", phrase=None):
         self.last_fired[m["id"]] = time.time()
-        if source != "test":
+        counted = source != "test" and not self.rehearsal
+        if counted:
             self.stats.add(m["id"], source, by)
-        if not self.screens:
+        if not self.screens and not self.rehearsal:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
-        self.emit({"type": "show", "meme": Store.public(m), "by": by, "view": self.view()}, self.screens)
+        self.emit({"type": "show", "meme": Store.public(m), "by": by, "view": self.view()}, self.targets())
         item = {"id": m["id"], "time": time.strftime("%H:%M:%S"), "source": source, "by": by, "text": text,
-                "phrase": phrase}
+                "phrase": phrase, "rehearsal": self.rehearsal}
         self.history = (self.history + [item])[-30:]
-        self.emit({"type": "fired", "item": item, "stats": self.stats.public() if source != "test" else None})
+        self.emit({"type": "fired", "item": item, "stats": self.stats.public() if counted else None})
+
+    def recap(self):
+        """The end-of-stream card: top viewers and memes of this stream."""
+        st = self.stats.session
+        memes = []
+        for mid, n in sorted(st["memes"].items(), key=lambda kv: -kv[1]):
+            m = self.store.get(mid)
+            if m:
+                p = Store.public(m)
+                memes.append({"title": m.get("title") or (m.get("phrases") or m.get("commands") or [m.get("name") or "meme"])[0],
+                              "src": p["src"], "type": p["type"], "n": n})
+            if len(memes) == 3:
+                break
+        viewers = [{"name": k.split(":", 1)[1], "platform": k.split(":", 1)[0], "n": n}
+                   for k, n in sorted(st["viewers"].items(), key=lambda kv: -kv[1])[:5]]
+        data = {"memes": memes, "viewers": viewers, "total": sum(st["sources"].values())}
+        self.emit({"type": "recap", "data": data, "view": self.view()}, self.targets())
+        return data
 
     def state(self):
         try:
@@ -1630,7 +1662,7 @@ class App:
 
     def broadcast_state(self):
         self.emit({"type": "state", "state": self.state()})
-        self.emit({"type": "view", "view": self.view()}, self.screens)
+        self.emit({"type": "view", "view": self.view()}, self.screens | self.previews)
 
     async def check_updates(self):
         await asyncio.sleep(5)
@@ -1698,13 +1730,17 @@ def build_web(app: App):
     async def ws_handler(request):
         ws = web.WebSocketResponse(heartbeat=20)
         await ws.prepare(request)
-        is_screen = request.query.get("role", request.query.get("rol")) in ("screen", "ekran")
-        group = app.screens if is_screen else app.panels
+        role = request.query.get("role", request.query.get("rol"))
+        is_screen = role in ("screen", "ekran")
+        is_preview = role == "preview"          # the small copy of the OBS screen inside the app
+        group = app.screens if is_screen else app.previews if is_preview else app.panels
         group.add(ws)
         if is_screen:
             await ws.send_json({"type": "view", "view": app.view()})
             app.log("log_screen_on")
             app.broadcast_state()
+        elif is_preview:
+            await ws.send_json({"type": "view", "view": app.view()})
         else:
             await ws.send_json({"type": "state", "state": app.state()})
         try:
@@ -1733,10 +1769,16 @@ def build_web(app: App):
         s = app.store.settings
         watched = ("engine", "whisperModel", "whisperDevice", "micDevice", "speechLang")
         before = tuple(s[k] for k in watched)
+        was_rehearsal = bool(s.get("rehearsal"))
         for k, v in body.items():
+            if k == "blockedUsers":
+                v = sorted({str(x).strip().lstrip("@").lower()[:60] for x in (v if isinstance(v, list) else []) if str(x).strip()})[:500]
             if k in DEFAULTS:
                 s[k] = v
         app.store.save()
+        if was_rehearsal != bool(s.get("rehearsal")):
+            app.last_fired.clear()   # rehearsal tries must not hold memes back on stream
+            app.user_last.clear()
         if tuple(s[k] for k in watched) != before:
             asyncio.ensure_future(app.restart_listener())
         if s.get("listenAuto") and s.get("speechLang") and not app.listener.running and before[4] is None:
@@ -1797,16 +1839,21 @@ def build_web(app: App):
                 (MEMES_DIR / existing["file"]).unlink(missing_ok=True)
             m["file"] = f"{m['id']}-{m['ver']}{ext}"
             os.replace(tmp, MEMES_DIR / m["file"])
-            m.update(name=fname, url=None, type="video" if ext in VIDEO_EXT else "image")
+            m.update(name=fname, url=None, type="video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image")
         elif meta.get("url"):
             if existing and existing.get("file"):
                 (MEMES_DIR / existing["file"]).unlink(missing_ok=True)
             vid = re.search(r"\.(mp4|webm|mov|m4v|ogv)(\?|$)", meta["url"], re.I)
-            m.update(url=meta["url"], file=None, name=meta["url"].split("/")[-1][:60], type="video" if vid else "image")
+            aud = re.search(r"\.(mp3|wav|ogg|m4a|aac|flac|opus)(\?|$)", meta["url"], re.I)
+            m.update(url=meta["url"], file=None, name=meta["url"].split("/")[-1][:60],
+                     type="video" if vid else "audio" if aud else "image")
         elif not existing:
             return web.json_response({"error": app.t("e_nofile")}, status=400)
         if m["type"] == "image" and not m.get("duration"):
             m["duration"] = 4
+        if m["type"] == "audio" and m.get("sound"):     # a sound meme has no separate sound effect
+            (MEMES_DIR / m["sound"]).unlink(missing_ok=True)
+            m["sound"] = None
         if existing:
             app.store.memes[app.store.memes.index(existing)] = m
         else:
@@ -1840,7 +1887,11 @@ def build_web(app: App):
         m = app.store.get(request.match_info["id"])
         if m:
             app.trigger(m, source="test")
-        return web.json_response({"ok": bool(m), "screens": len(app.screens)})
+        return web.json_response({"ok": bool(m), "screens": len(app.screens) or (1 if app.rehearsal else 0)})
+
+    @routes.post("/api/recap")
+    async def recap(_):
+        return web.json_response({"ok": True, **app.recap()})
 
     @routes.post("/api/chat/{platform}")
     async def chat_ctl(request):

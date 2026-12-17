@@ -1,9 +1,12 @@
 # Changelog
 
-## 1.3.1
-- Clearer OBS setup page: "Way 1 · Recommended" (one click) and "Way 2 · Only if Way 1 doesn't work" (by hand, folded away), so nobody adds the screen twice.
-- After the one-click setup, the page says it's done and which scene it went into.
-- A warning when the meme screen is open in more than one place (memes would show twice).
+## 1.4.0
+- **Stream preview and rehearsal mode.** The Live page shows what viewers see. Turn on rehearsal mode to try memes in the preview only: nothing goes on stream and nothing is counted in your stats.
+- **Add many memes at once.** Pick or drop several files. Each becomes a meme, with a trigger phrase made from its file name.
+- **Sound-only memes.** Upload an mp3, wav or ogg file and the meme just plays the sound, with nothing on screen. You can play only a part of it.
+- **Block viewers.** Blocked viewers can't trigger memes from any chat. Add names in Chat → Rules, or click ⊘ next to a viewer in Stats.
+- **End-of-stream card.** One click in Stats shows a card on stream with the top viewers and memes of this stream.
+- Clearer OBS setup page: "Way 1 · Recommended" (one click) and "Way 2 · Only if Way 1 doesn't work" (by hand, folded away), so nobody adds the screen twice. After the one-click setup it says which scene it went into, and it warns when the meme screen is open in more than one place.
 
 ## 1.3.0
 - **One-click update.** When a new version is out, click the notice in the sidebar: the app downloads it, checks its SHA-256 checksum, installs it and opens again. Your memes and settings stay.

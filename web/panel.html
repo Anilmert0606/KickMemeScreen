@@ -289,7 +289,7 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .rank .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rank .bar { height: 6px; border-radius: 99px; background: var(--ink); margin-top: 6px; overflow: hidden; } .rank .bar i { display: block; height: 100%; background: var(--volt); border-radius: 99px; }
 .rank .c { font: 700 15px var(--mono); min-width: 34px; text-align: right; }
-.rank .r.v { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
+.rank .r.v { grid-template-columns: 26px minmax(0, 1fr) auto auto auto; }
 /* editor extras */
 .pickbtns { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .sfx { display: flex; align-items: center; gap: 8px; background: var(--ink); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 8px; }
@@ -340,7 +340,24 @@ details.manual > summary h2 { margin: 0; }
 details.manual > summary::after { content: "›"; margin-left: auto; font-size: 24px; color: var(--muted); transition: transform .2s; }
 details.manual[open] > summary::after { transform: rotate(90deg); }
 details.manual > summary + * { margin-top: 14px; }
-.pw { display: flex; gap: 8px; } .pw input { flex: 1; }
+.pw { display: flex; gap: 8px; }
+.preview { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; border: 1px solid var(--line-2);
+  background: linear-gradient(135deg, #1d1530, #102028 60%, #0f1a14); }
+.preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.preview .lbl { position: absolute; left: 10px; top: 8px; font: 600 11px var(--mono); color: rgba(255,255,255,.55); letter-spacing: .06em; }
+.preview.reh { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,77,141,.18); }
+.reh-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.reh-row .hint { margin: 0; flex: 1; }
+.rehbar { display: none; align-items: center; gap: 10px; margin: -10px 0 18px; padding: 10px 14px; border-radius: 12px; background: rgba(255,77,141,.12); border: 1px solid rgba(255,77,141,.5); font-size: 14px; }
+.rehbar.show { display: flex; } .rehbar b { color: var(--pink); } .rehbar button { margin-left: auto; }
+.pill.reh { border-color: var(--pink); color: var(--pink); } .pill.reh .led { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+.audiothumb { display: grid; place-items: center; width: 100%; height: 100%; font-size: 40px; color: var(--volt);
+  background: radial-gradient(circle at 50% 50%, rgba(198,255,61,.14), transparent 60%); }
+.thumb.audiothumb { font-size: 20px; }
+.drop audio { width: 100%; margin: 30px 0; }
+.bulkover { outline: 2px dashed var(--volt); outline-offset: 8px; border-radius: var(--r); }
+.blk { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 6px; }
+.blk:hover { color: var(--bad, #ff5a5a); background: rgba(255,90,90,.1); } .pw input { flex: 1; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; margin: 16px 0 12px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
@@ -378,7 +395,9 @@ details.manual > summary + * { margin-top: 14px; }
       <span class="pill"><span class="led" id="ledMic"></span><b>MIC</b></span>
       <span class="pill"><span class="led" id="ledObs"></span><b>OBS</b></span>
       <span class="pill"><span class="led" id="ledChat"></span><b data-i="pill_chat">CHAT</b></span>
+      <span class="pill reh" id="pillReh" style="display:none"><span class="led"></span><b data-i="pill_reh">REHEARSAL</b></span>
     </div>
+    <div class="rehbar" id="rehBar"><span data-ih="reh_bar"><b>Rehearsal mode:</b> memes show only in the preview, not on stream.</span><button class="btn sm" id="rehOff" data-i="reh_off">Go back on stream</button></div>
 
     <!-- LIVE -->
     <section class="view active" id="v-live">
@@ -406,6 +425,12 @@ details.manual > summary + * { margin-top: 14px; }
         </div>
         <div>
           <div class="card">
+            <div class="kv" style="margin-bottom:10px"><span class="label" data-i="pv_title">Stream preview</span><span class="label" id="pvState"></span></div>
+            <div class="preview" id="pvBox"><iframe id="pvFrame" title="preview" tabindex="-1"></iframe><span class="lbl" data-i="pv_lbl">WHAT VIEWERS SEE</span></div>
+            <div class="reh-row"><label class="switch"><input type="checkbox" id="rehSw"><span></span></label>
+              <div class="hint"><b data-i="reh">Rehearsal mode</b> · <span data-i="reh_hint">Try your memes here without them showing on stream.</span></div></div>
+          </div>
+          <div class="card">
             <div class="kv"><span class="label" data-i="hearing">What it hears</span><span class="label" id="micName"></span></div>
             <div class="transcript" id="transcript"><div class="empty" data-i="hear_empty">Start listening and say one of your trigger phrases.</div></div>
             <div class="meter"><i id="meter"></i></div>
@@ -422,6 +447,7 @@ details.manual > summary + * { margin-top: 14px; }
     <section class="view" id="v-memes">
       <div class="toolbar">
         <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="search" data-iph="search"></div>
+        <label class="btn" id="bulkBtn"><input type="file" id="bulkFile" accept="image/*,video/*,audio/*" multiple hidden><span data-i="bulk">Add many</span></label>
         <label class="btn" id="packInBtn"><input type="file" id="packFile" accept=".kmspack,.zip" hidden><span data-i="pack_import">Import pack</span></label>
         <button class="btn" id="packOutBtn" data-i="pack_export">Export pack</button>
         <button class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-i="new_meme">New meme</span></button>
@@ -464,6 +490,9 @@ details.manual > summary + * { margin-top: 14px; }
               <input type="range" id="sUserCd" min="0" max="300" step="5"></div>
             <div class="field"><span class="label" data-i="show_user">Show the viewer's name under the meme</span>
               <div class="seg" id="segShowUser"><button data-v="1" data-i="yes">Yes</button><button data-v="0" data-i="no">No</button></div></div>
+            <div class="field"><span class="label" data-i="blocked">Blocked viewers</span>
+              <div class="tags" id="tBlocked"><input type="text" class="mono" data-iph="blocked_ph"></div>
+              <div class="hint" data-i="blocked_hint">Their commands are ignored on every platform. Press Enter after each name. You can also block someone from the Stats page.</div></div>
           </div>
           <div class="card">
             <h2 data-i="kick_try">Try a command</h2>
@@ -479,6 +508,7 @@ details.manual > summary + * { margin-top: 14px; }
       <div class="toolbar">
         <div class="seg" id="segScope" style="min-width:260px"><button data-v="session" data-i="st_session">This stream</button><button data-v="all" data-i="st_all">All time</button></div>
         <span class="hint" id="stSince" style="margin:0 auto 0 0"></span>
+        <button class="btn primary" id="stRecap" data-i="st_recap">Show end-of-stream card</button>
         <button class="btn" id="stCopy" data-i="st_copy">Copy summary</button>
         <button class="btn ghost danger" id="stReset" data-i="st_reset">Reset</button>
       </div>
@@ -610,9 +640,9 @@ details.manual > summary + * { margin-top: 14px; }
   <header><h2 id="dTitle">New meme</h2><button class="btn icon ghost" id="dClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
   <div class="content">
     <div class="drop" id="drop">
-      <input type="file" id="fFile" accept="image/*,video/*" hidden>
+      <input type="file" id="fFile" accept="image/*,video/*,audio/*" hidden>
       <div class="msg" id="dropMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b data-i="drop_title">Photo, GIF or video</b><span data-i="drop_sub">Drag it here or paste it (Ctrl+V)</span>
-        <div class="pickbtns"><button type="button" class="btn sm" id="pickPhoto" data-i="pick_photo">Choose photo</button><button type="button" class="btn sm" id="pickVideo" data-i="pick_video">Choose video</button></div></div>
+        <div class="pickbtns"><button type="button" class="btn sm" id="pickPhoto" data-i="pick_photo">Choose photo</button><button type="button" class="btn sm" id="pickVideo" data-i="pick_video">Choose video</button><button type="button" class="btn sm" id="pickAudio" data-i="pick_audio">Choose sound</button></div></div>
     </div>
     <div class="or"><span data-i="or_link">or paste a direct link</span></div>
     <div class="field"><input type="text" id="fUrl" placeholder="https://…/meme.gif"></div>
@@ -630,7 +660,7 @@ details.manual > summary + * { margin-top: 14px; }
       <div class="field"><div class="kv"><span class="label" data-i="f_dur">Show for</span><output id="oDur"></output></div><input type="range" id="fDur" min="0" max="30" step="0.5"></div>
       <div class="field" id="volField"><div class="kv"><span class="label" data-i="f_vol">Volume</span><output id="oVol"></output></div><input type="range" id="fVol" min="0" max="100" step="5"></div>
     </div>
-    <div class="field"><span class="label" data-i="f_sound">Sound effect</span>
+    <div class="field" id="sfxField"><span class="label" data-i="f_sound">Sound effect</span>
       <input type="file" id="fSound" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
       <div class="sfx"><button type="button" class="btn sm" id="sfxPlay" aria-label="play">▶</button><span class="nm" id="sfxName"></span>
         <button type="button" class="btn sm" id="sfxPick" data-i="sfx_pick">Choose sound</button><button type="button" class="btn sm ghost danger" id="sfxDel" data-i="del">Delete</button></div>
@@ -720,6 +750,7 @@ const I18N = {
     del: "Delete",
     del_q: "Delete this meme?",
     image: "IMAGE",
+    audio: "SOUND",
     video: "VIDEO",
     link: "LINK",
     until_end: "to the end",
@@ -790,7 +821,7 @@ const I18N = {
     no_memes_yet: "Add a meme first.",
     copy_log: "Copy log",
     log_hint: "Attach this when you report a problem.",
-    drop_title: "Photo, GIF or video",
+    drop_title: "Photo, GIF, video or sound",
     drop_sub: "Drag it here or paste it (Ctrl+V)",
     change: "Change",
     or_link: "or paste a direct link",
@@ -933,6 +964,27 @@ const I18N = {
     way2: "Way 2 · Only if Way 1 doesn't work",
     obs_dup: "The meme screen is open in {n} places, so every meme shows up {n} times. In OBS, delete the extra Browser Source (keep the one called “KickMemeScreen”).",
     obs_done: "<b>✓ Done.</b> The meme screen is in your OBS scene “{scene}”. You don't need Way 2.",
+    pill_reh: "REHEARSAL",
+    reh_bar: "<b>Rehearsal mode:</b> memes show only in the preview, not on stream.",
+    reh_off: "Back on stream",
+    pv_title: "Stream preview",
+    pv_lbl: "WHAT VIEWERS SEE",
+    reh: "Rehearsal mode",
+    reh_hint: "Try your memes here without them showing on stream.",
+    reh_on: "Rehearsing — not on stream",
+    reh_short: "rehearsal",
+    bulk: "Add many",
+    bulk_busy: "Adding {n} files…",
+    bulk_done: "{n} memes added. Check their trigger phrases (made from the file names).",
+    blocked: "Blocked viewers",
+    blocked_ph: "name, then Enter",
+    blocked_hint: "Their commands are ignored on every platform. You can also block someone from the Stats page.",
+    block: "Block",
+    block_q: "Block {name}? Their commands will be ignored.",
+    blocked_ok: "{name} is blocked",
+    st_recap: "Show end-of-stream card",
+    recap_sent: "End-of-stream card is on screen for 12 seconds",
+    pick_audio: "Choose sound",
   },
   tr: {
     nav_live: "Canlı",
@@ -978,6 +1030,7 @@ const I18N = {
     del: "Sil",
     del_q: "Bu meme silinsin mi?",
     image: "RESİM",
+    audio: "SES",
     video: "VİDEO",
     link: "LİNK",
     until_end: "sona kadar",
@@ -1048,7 +1101,7 @@ const I18N = {
     no_memes_yet: "Önce bir meme ekle.",
     copy_log: "Günlüğü kopyala",
     log_hint: "Sorun bildirirken bunu ekle.",
-    drop_title: "Fotoğraf, GIF veya video",
+    drop_title: "Fotoğraf, GIF, video veya ses",
     drop_sub: "Buraya sürükle ya da yapıştır (Ctrl+V)",
     change: "Değiştir",
     or_link: "ya da doğrudan link yapıştır",
@@ -1191,6 +1244,27 @@ const I18N = {
     way2: "Yol 2 · Sadece Yol 1 çalışmazsa",
     obs_dup: "Meme ekranı {n} yerde açık, bu yüzden her meme {n} kez çıkar. OBS'te fazla olan Tarayıcı kaynağını sil (“KickMemeScreen” adlı olanı bırak).",
     obs_done: "<b>✓ Tamam.</b> Meme ekranı OBS'teki “{scene}” sahnende. Yol 2'ye gerek yok.",
+    pill_reh: "PROVA",
+    reh_bar: "<b>Prova modu:</b> memeler sadece önizlemede çıkar, yayına gitmez.",
+    reh_off: "Yayına dön",
+    pv_title: "Yayın önizlemesi",
+    pv_lbl: "İZLEYİCİLERİN GÖRDÜĞÜ",
+    reh: "Prova modu",
+    reh_hint: "Memelerini yayına çıkmadan burada dene.",
+    reh_on: "Prova — yayında değil",
+    reh_short: "prova",
+    bulk: "Toplu ekle",
+    bulk_busy: "{n} dosya ekleniyor…",
+    bulk_done: "{n} meme eklendi. Tetikleyici cümleleri (dosya adından geldi) kontrol et.",
+    blocked: "Engellenen izleyiciler",
+    blocked_ph: "ad yaz, Enter",
+    blocked_hint: "Komutları tüm platformlarda yok sayılır. İstatistik sayfasından da engelleyebilirsin.",
+    block: "Engelle",
+    block_q: "{name} engellensin mi? Komutları yok sayılacak.",
+    blocked_ok: "{name} engellendi",
+    st_recap: "Yayın sonu kartını göster",
+    recap_sent: "Yayın sonu kartı 12 saniye ekranda",
+    pick_audio: "Ses seç",
   },
   es: {
     nav_live: "En vivo",
@@ -1236,6 +1310,7 @@ const I18N = {
     del: "Eliminar",
     del_q: "¿Eliminar este meme?",
     image: "IMAGEN",
+    audio: "SONIDO",
     video: "VIDEO",
     link: "ENLACE",
     until_end: "hasta el final",
@@ -1306,7 +1381,7 @@ const I18N = {
     no_memes_yet: "Primero añade un meme.",
     copy_log: "Copiar registro",
     log_hint: "Adjúntalo cuando informes de un problema.",
-    drop_title: "Foto, GIF o video",
+    drop_title: "Foto, GIF, video o sonido",
     drop_sub: "Arrástralo aquí o pégalo (Ctrl+V)",
     change: "Cambiar",
     or_link: "o pega un enlace directo",
@@ -1449,6 +1524,27 @@ const I18N = {
     way2: "Opción 2 · Solo si la opción 1 no funciona",
     obs_dup: "La pantalla de memes está abierta en {n} sitios, así que cada meme sale {n} veces. En OBS, borra la fuente de navegador que sobra (deja la llamada “KickMemeScreen”).",
     obs_done: "<b>✓ Listo.</b> La pantalla de memes está en tu escena de OBS “{scene}”. No necesitas la opción 2.",
+    pill_reh: "ENSAYO",
+    reh_bar: "<b>Modo ensayo:</b> los memes salen solo en la vista previa, no en el directo.",
+    reh_off: "Volver al directo",
+    pv_title: "Vista previa del directo",
+    pv_lbl: "LO QUE VEN LOS ESPECTADORES",
+    reh: "Modo ensayo",
+    reh_hint: "Prueba tus memes aquí sin que salgan en el directo.",
+    reh_on: "Ensayando — no está en el directo",
+    reh_short: "ensayo",
+    bulk: "Añadir varios",
+    bulk_busy: "Añadiendo {n} archivos…",
+    bulk_done: "{n} memes añadidos. Revisa sus frases (salen del nombre del archivo).",
+    blocked: "Espectadores bloqueados",
+    blocked_ph: "nombre y Enter",
+    blocked_hint: "Sus comandos se ignoran en todas las plataformas. También puedes bloquear desde Estadísticas.",
+    block: "Bloquear",
+    block_q: "¿Bloquear a {name}? Sus comandos se ignorarán.",
+    blocked_ok: "{name} está bloqueado",
+    st_recap: "Mostrar tarjeta de fin de directo",
+    recap_sent: "La tarjeta de fin de directo está en pantalla 12 segundos",
+    pick_audio: "Elegir sonido",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1494,6 +1590,7 @@ const I18N = {
     del: "Excluir",
     del_q: "Excluir este meme?",
     image: "IMAGEM",
+    audio: "SOM",
     video: "VÍDEO",
     link: "LINK",
     until_end: "até o fim",
@@ -1564,7 +1661,7 @@ const I18N = {
     no_memes_yet: "Adicione um meme primeiro.",
     copy_log: "Copiar registro",
     log_hint: "Anexe isto quando relatar um problema.",
-    drop_title: "Foto, GIF ou vídeo",
+    drop_title: "Foto, GIF, vídeo ou som",
     drop_sub: "Arraste aqui ou cole (Ctrl+V)",
     change: "Trocar",
     or_link: "ou cole um link direto",
@@ -1707,6 +1804,27 @@ const I18N = {
     way2: "Opção 2 · Só se a opção 1 não funcionar",
     obs_dup: "A tela de memes está aberta em {n} lugares, então cada meme aparece {n} vezes. No OBS, apague a fonte de navegador extra (deixe a chamada “KickMemeScreen”).",
     obs_done: "<b>✓ Pronto.</b> A tela de memes está na sua cena do OBS “{scene}”. Você não precisa da opção 2.",
+    pill_reh: "ENSAIO",
+    reh_bar: "<b>Modo ensaio:</b> os memes aparecem só na prévia, não na live.",
+    reh_off: "Voltar para a live",
+    pv_title: "Prévia da live",
+    pv_lbl: "O QUE OS ESPECTADORES VEEM",
+    reh: "Modo ensaio",
+    reh_hint: "Teste seus memes aqui sem aparecerem na live.",
+    reh_on: "Ensaiando — fora da live",
+    reh_short: "ensaio",
+    bulk: "Adicionar vários",
+    bulk_busy: "Adicionando {n} arquivos…",
+    bulk_done: "{n} memes adicionados. Confira as frases (vieram do nome do arquivo).",
+    blocked: "Espectadores bloqueados",
+    blocked_ph: "nome e Enter",
+    blocked_hint: "Os comandos deles são ignorados em todas as plataformas. Também dá para bloquear pelas Estatísticas.",
+    block: "Bloquear",
+    block_q: "Bloquear {name}? Os comandos serão ignorados.",
+    blocked_ok: "{name} foi bloqueado",
+    st_recap: "Mostrar cartão de fim de live",
+    recap_sent: "O cartão de fim de live fica 12 segundos na tela",
+    pick_audio: "Escolher som",
   },
 };
 let LANG = 'en';
@@ -1743,6 +1861,13 @@ async function api(path, body, method = 'POST') {
 const setSetting = (patch) => api('/api/settings', patch).catch(e => toast(e.message, 'bad'));
 function parseTime(s) { s = String(s ?? '').trim().replace(',', '.'); if (!s) return 0; const p = s.split(':'); if (p.length > 3 || p.some(x => x === '' || isNaN(x))) return NaN; return p.reduce((a, x) => a * 60 + parseFloat(x), 0); }
 function fmtTime(sec) { const m = Math.floor(sec / 60), s = +(sec % 60).toFixed(1); return m + ':' + String(s).padStart(s % 1 ? 4 : 2, '0'); }
+const isAudioFile = (f) => /^audio\//.test(f.type) || /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(f.name || '');
+const fileKind = (f) => isAudioFile(f) ? 'audio' : (f.type || '').startsWith('video') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name || '') ? 'video' : 'image';
+// a small picture of a meme for lists (sound memes get a speaker)
+function thumbOf(m, cls) {
+  if (m.type === 'audio') return h('span', { class: cls + ' audiothumb' }, '🔊');
+  return m.type === 'video' ? h('video', { class: cls, src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata' }) : h('img', { class: cls, src: m.src, alt: '' });
+}
 const memeName = (m) => m.title || (m.phrases && m.phrases[0]) || (m.commands && m.commands[0]) || m.name || 'Meme';
 
 /* ================= navigation ================= */
@@ -1823,6 +1948,11 @@ function render() {
   renderLook(s);
   seg('segUpdate', String(s.updateCheck !== false), v => setSetting({ updateCheck: v === 'true' }));
   seg('segQueue', s.queueMode || 'queue', v => setSetting({ queueMode: v }));
+  const reh = !!s.rehearsal;
+  $('rehSw').checked = reh; $('pillReh').style.display = reh ? '' : 'none'; $('rehBar').classList.toggle('show', reh);
+  $('pvBox').classList.toggle('reh', reh); $('pvState').textContent = reh ? t('reh_on') : '';
+  if (!$('pvFrame').getAttribute('src')) $('pvFrame').src = '/screen?preview=1';
+  if (!tagB.busy) { blocked = [...(s.blockedUsers || [])]; tagB.draw(); }
   drawUpdate();
   if (document.activeElement !== $('obsPort')) $('obsPort').value = s.obsPort || 4455;
   if (document.activeElement !== $('obsPw') && !$('obsPw').dataset.touched) $('obsPw').value = s.obsPassword || '';
@@ -1884,7 +2014,7 @@ function drawStage(st) {
   st.el.querySelector('.tip').textContent = st.disabled ? '' : t('drag_tip');
   st.el.style.opacity = st.disabled ? .45 : 1;
 }
-const sampleSrc = () => { const m = S.memes.find(x => x.type !== 'video' && x.src) || S.memes.find(x => x.src); return m && m.type !== 'video' ? m.src : '/static/icon.svg'; };
+const sampleSrc = () => { const m = S.memes.find(x => x.type === 'image' && x.src); return m ? m.src : '/static/icon.svg'; };
 const mainStage = makeStage($('stage'), {
   get: () => ({ pos: S.settings.position, x: S.settings.posX, y: S.settings.posY }), src: sampleSrc,
   onSet: (c) => { mainStage.cur = null; S.settings.position = 'custom'; S.settings.posX = c.x; S.settings.posY = c.y; setSetting({ position: 'custom', posX: c.x, posY: c.y }); },
@@ -1916,7 +2046,7 @@ function renderStats() {
   const ranked = Object.entries(st.memes).map(([id, n]) => ({ m: S.memes.find(x => x.id === id), n })).filter(r => r.m).sort((a, b) => b.n - a.n);
   const viewers = Object.entries(st.viewers).map(([k, n]) => { const i = k.indexOf(':'); return { p: k.slice(0, i), name: k.slice(i + 1), n }; }).sort((a, b) => b.n - a.n);
   const total = Object.values(st.sources).reduce((a, b) => a + b, 0);
-  const thumb = (m, cls) => m.type === 'video' ? h('video', { class: cls, src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata' }) : h('img', { class: cls, src: m.src, alt: '' });
+  const thumb = thumbOf;
   const top = ranked[0], tv = viewers[0];
   $('stTiles').replaceChildren(
     h('div', { class: 'tile' }, h('div', {}, h('span', { class: 'label k' }, t('st_total')), h('div', { class: 'num' }, String(total)))),
@@ -1931,7 +2061,9 @@ function renderStats() {
     h('span', { class: 'c' }, String(r.n)))) : [h('div', { class: 'empty-state' }, t('st_none'))]));
   $('stViewers').replaceChildren(...(viewers.length ? viewers.slice(0, 12).map((v, i) => h('div', { class: 'r v' },
     h('span', { class: 'n' }, String(i + 1)), h('div', { class: 'name' }, '@' + v.name),
-    h('span', { class: 'src ' + v.p, lang: 'en' }, t('src_' + v.p)), h('span', { class: 'c' }, String(v.n)))) : [h('div', { class: 'empty-state' }, t('st_none'))]));
+    h('span', { class: 'src ' + v.p, lang: 'en' }, t('src_' + v.p)), h('span', { class: 'c' }, String(v.n)),
+    (S.settings.blockedUsers || []).includes(v.name.toLocaleLowerCase()) ? h('span', { class: 'blk', title: t('blocked') }, '⊘')
+      : h('button', { class: 'blk', title: t('block'), onclick: () => blockViewer(v.name) }, '⊘'))) : [h('div', { class: 'empty-state' }, t('st_none'))]));
 }
 $('stCopy').onclick = async () => {
   const st = statsOf(), total = Object.values(st.sources).reduce((a, b) => a + b, 0);
@@ -1944,6 +2076,45 @@ $('stCopy').onclick = async () => {
 };
 $('stReset').onclick = () => { if (confirm(t('st_reset_q'))) api('/api/stats/reset', { scope }); };
 $('credit').onclick = (e) => { e.preventDefault(); api('/api/open', { url: 'https://github.com/Anilmert0606/KickMemeScreen/' }); };
+/* ---------- rehearsal & preview ---------- */
+$('rehSw').onchange = (e) => setSetting({ rehearsal: e.target.checked });
+$('rehOff').onclick = () => setSetting({ rehearsal: false });
+
+/* ---------- end-of-stream card ---------- */
+$('stRecap').onclick = async () => {
+  const r = await api('/api/recap').catch(e => toast(e.message, 'bad'));
+  if (r) toast(S.screens || S.settings.rehearsal ? t('recap_sent') : t('no_screen_toast'), S.screens || S.settings.rehearsal ? 'ok' : 'bad');
+};
+
+/* ---------- bulk add ---------- */
+function phraseFromName(name) {
+  return name.replace(/\.[^.]+$/, '').replace(/[_\-.+]+/g, ' ').replace(/\s+/g, ' ').replace(/\s*\(\d+\)$/, '').trim().toLocaleLowerCase();
+}
+async function bulkAdd(files) {
+  files = [...files].filter(f => /^(image|video|audio)\//.test(f.type) || /\.(png|jpe?g|gif|webp|mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(f.name));
+  if (!files.length) return;
+  let ok = 0;
+  toast(t('bulk_busy', { n: files.length }));
+  for (const f of files) {
+    const p = phraseFromName(f.name) || 'meme';
+    const fd = new FormData();
+    fd.append('data', JSON.stringify({ title: p.slice(0, 40), phrases: [p], commands: [], duration: fileKind(f) === 'image' ? 4 : 0, volume: 80 }));
+    fd.append('file', f);
+    try { const r = await fetch('/api/memes', { method: 'POST', body: fd }); if (r.ok) ok++; } catch (_) {}
+  }
+  toast(t('bulk_done', { n: ok }), ok ? 'ok' : 'bad');
+  show('memes');
+}
+$('bulkFile').onchange = (e) => { bulkAdd(e.target.files); e.target.value = ''; };
+const memesView = $('v-memes');
+memesView.ondragover = (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); memesView.classList.add('bulkover'); } };
+memesView.ondragleave = (e) => { if (!memesView.contains(e.relatedTarget)) memesView.classList.remove('bulkover'); };
+memesView.ondrop = (e) => {
+  e.preventDefault(); memesView.classList.remove('bulkover');
+  const fs = [...e.dataTransfer.files]; if (!fs.length) return;
+  if (fs.length === 1) { openEditor(); pick(fs[0]); } else bulkAdd(fs);
+};
+
 /* ---------- update ---------- */
 let upd = null;   // { phase, text } while an update runs
 function drawUpdate() {
@@ -2029,7 +2200,8 @@ function renderMemes() {
   const grid = $('memes');
   const list = S.memes.filter(m => !q || [m.title, m.name, ...(m.phrases || []), ...(m.commands || [])].join(' ').toLocaleLowerCase().includes(q));
   const cards = list.map(m => {
-    const media = m.type === 'video'
+    const media = m.type === 'audio' ? h('span', { class: 'audiothumb' }, '🔊')
+      : m.type === 'video'
       ? h('video', { src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata', playsinline: '' })
       : h('img', { src: m.src, alt: '', loading: 'lazy' });
     if (m.type === 'video') { media.muted = true; media.onmouseenter = () => media.play().catch(() => {}); media.onmouseleave = () => { media.pause(); }; }
@@ -2039,8 +2211,9 @@ function renderMemes() {
     sw.firstChild.onchange = (e) => api('/api/memes/' + m.id, { enabled: e.target.checked }, 'PATCH');
     const eb = h('button', { class: 'btn icon sm ghost', title: t('edit'), onclick: () => openEditor(m) }); eb.innerHTML = ICON.edit;
     const db = h('button', { class: 'btn icon sm ghost danger', title: t('del'), onclick: async () => { if (confirm(t('del_q'))) await api('/api/memes/' + m.id, null, 'DELETE'); } }); db.innerHTML = ICON.trash;
-    const dur = m.type === 'video' && m.end ? fmtTime(m.start || 0) + '–' + fmtTime(m.end)
-      : m.type === 'video' && !m.duration ? t('until_video_end') : (m.duration || 4) + ' ' + t('sec');
+    const av = m.type === 'video' || m.type === 'audio';
+    const dur = av && m.end ? fmtTime(m.start || 0) + '–' + fmtTime(m.end)
+      : av && !m.duration ? t('until_video_end') : (m.duration || 4) + ' ' + t('sec');
     return h('div', { class: 'meme' + (m.enabled === false ? ' off' : '') + (m.id === flashId ? ' fired' : ''), 'data-id': m.id },
       h('div', { class: 'media' }, media, h('span', { class: 'kind' }, m.src.startsWith('/') ? t(m.type) : t('link')), play),
       h('div', { class: 'body' },
@@ -2068,7 +2241,7 @@ function renderFeed() {
   if (!S.history.length) { f.replaceChildren(h('div', { class: 'empty-state' }, t('recent_empty'))); return; }
   f.replaceChildren(...S.history.slice().reverse().slice(0, 12).map(it => {
     const m = S.memes.find(x => x.id === it.id) || { src: '', type: 'image' };
-    const th = m.type === 'video' ? h('video', { class: 'thumb', src: m.src + (m.start ? '#t=' + m.start : ''), muted: '', preload: 'metadata' }) : h('img', { class: 'thumb', src: m.src, alt: '' });
+    const th = thumbOf(m, 'thumb');
     const said = it.phrase || it.text || '';
     const q = h('q', { class: it.source === 'voice' ? '' : 'cmd' }, said || '—');
     const arrow = h('span'); arrow.innerHTML = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -2076,7 +2249,7 @@ function renderFeed() {
       h('div', { class: 'said', title: it.text || '' }, q, it.by ? h('small', {}, '@' + it.by) : ''),
       arrow.firstChild,
       h('div', { class: 'shows' }, th, h('b', {}, memeName(m))),
-      h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source, lang: 'en' }, t('src_' + it.source)), h('span', { class: 'time' }, it.time)));
+      h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source, lang: 'en' }, t('src_' + it.source) + (it.rehearsal ? ' · ' + t('reh_short') : '')), h('span', { class: 'time' }, it.time)));
   }));
 }
 let lines = [], partial = '';
@@ -2140,15 +2313,23 @@ function tagInput(boxId, get, set, normalize) {
 }
 const tagP = tagInput('tPhrases', () => phrases, v => phrases = v, v => v.trim());
 const tagC = tagInput('tCmds', () => cmds, v => cmds = v, v => { v = v.trim().toLocaleLowerCase().replace(/\s+/g, ''); return v ? (v.startsWith('!') ? v : '!' + v) : ''; });
+let blocked = [];
+const tagB = tagInput('tBlocked', () => blocked, v => { blocked = v; setSetting({ blockedUsers: v }); }, v => v.trim().replace(/^@/, '').toLocaleLowerCase().replace(/\s+/g, ''));
+function blockViewer(name) {
+  name = name.toLocaleLowerCase();
+  if (!confirm(t('block_q', { name: '@' + name }))) return;
+  setSetting({ blockedUsers: [...new Set([...(S.settings.blockedUsers || []), name])] }).then(() => toast(t('blocked_ok', { name: '@' + name }), 'ok'));
+}
 
 function setPreview(src, type) {
   const d = $('drop'); d.querySelectorAll('img,video,.change').forEach(e => e.remove());
   $('dropMsg').style.display = src ? 'none' : '';
-  const isVideo = type === 'video';
-  $('clipField').style.display = isVideo ? '' : 'none'; $('volField').style.display = isVideo ? '' : 'none';
+  const isVideo = type === 'video', isAudio = type === 'audio';
+  $('clipField').style.display = isVideo || isAudio ? '' : 'none'; $('volField').style.display = isVideo || isAudio ? '' : 'none';
+  $('sfxField').style.display = isAudio ? 'none' : ''; $('ownLook').style.display = isAudio ? 'none' : '';
   drawStage(ownStage);
   if (!src) return;
-  const el = isVideo ? h('video', { src, controls: '', playsinline: '', id: 'pv' }) : h('img', { src, alt: '' });
+  const el = isVideo ? h('video', { src, controls: '', playsinline: '', id: 'pv' }) : isAudio ? h('audio', { src, controls: '', id: 'pv' }) : h('img', { src, alt: '' });
   const ch = h('button', { class: 'btn sm change', type: 'button', onclick: (e) => { e.stopPropagation(); $('fFile').click(); } }, t('change'));
   d.append(el, ch);
 }
@@ -2175,8 +2356,9 @@ function updRanges() {
 }
 $('fDur').oninput = updRanges; $('fVol').oninput = updRanges; $('fSVol').oninput = updRanges;
 // photo / video buttons, paste
-$('pickPhoto').onclick = (e) => { e.stopPropagation(); $('fFile').accept = 'image/*'; $('fFile').click(); $('fFile').accept = 'image/*,video/*'; };
-$('pickVideo').onclick = (e) => { e.stopPropagation(); $('fFile').accept = 'video/*'; $('fFile').click(); $('fFile').accept = 'image/*,video/*'; };
+$('pickPhoto').onclick = (e) => { e.stopPropagation(); $('fFile').accept = 'image/*'; $('fFile').click(); $('fFile').accept = 'image/*,video/*,audio/*'; };
+$('pickVideo').onclick = (e) => { e.stopPropagation(); $('fFile').accept = 'video/*'; $('fFile').click(); $('fFile').accept = 'image/*,video/*,audio/*'; };
+$('pickAudio').onclick = (e) => { e.stopPropagation(); $('fFile').accept = 'audio/*,.mp3,.wav,.ogg,.m4a'; $('fFile').click(); $('fFile').accept = 'image/*,video/*,audio/*'; };
 document.addEventListener('paste', (e) => {
   if (!$('drawer').classList.contains('open')) return;
   const f = [...(e.clipboardData?.files || [])].find(x => /^(image|video)\//.test(x.type));
@@ -2249,15 +2431,16 @@ drop.onclick = (e) => { if (!e.target.closest('video')) $('fFile').click(); };
 drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fFile').click(); } };
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
+drop.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
 $('fFile').onchange = (e) => { if (e.target.files[0]) pick(e.target.files[0]); };
 function pick(file) {
   pickedFile = file; $('fUrl').value = '';
   if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(file);
-  setPreview(previewUrl, file.type.startsWith('video') ? 'video' : 'image');
+  setPreview(previewUrl, fileKind(file));
+  if (fileKind(file) !== 'image' && !editing) { $('fDur').value = 0; updRanges(); }
   if (!$('fTitle').value) $('fTitle').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
 }
-$('fUrl').onchange = () => { const u = $('fUrl').value.trim(); if (u) { pickedFile = null; setPreview(u, /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) ? 'video' : 'image'); } drawStage(ownStage); };
+$('fUrl').onchange = () => { const u = $('fUrl').value.trim(); if (u) { pickedFile = null; setPreview(u, /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u) ? 'video' : /\.(mp3|wav|ogg|m4a|aac|flac|opus)(\?|$)/i.test(u) ? 'audio' : 'image'); } drawStage(ownStage); };
 $('setStart').onclick = () => { const v = $('pv'); if (v) $('fStart').value = fmtTime(v.currentTime); };
 $('setEnd').onclick = () => { const v = $('pv'); if (v) $('fEnd').value = fmtTime(v.currentTime); };
 
