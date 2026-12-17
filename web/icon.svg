@@ -1,25 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#17181d"/>
-      <stop offset="1" stop-color="#0a0b0e"/>
-    </linearGradient>
-    <linearGradient id="volt" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#d9ff5c"/>
-      <stop offset="1" stop-color="#9df01f"/>
-    </linearGradient>
-  </defs>
-  <rect width="256" height="256" rx="60" fill="url(#bg)"/>
-  <!-- speech bubble -->
-  <path d="M60 64h136a20 20 0 0 1 20 20v68a20 20 0 0 1-20 20h-70l-38 32v-32H60a20 20 0 0 1-20-20V84a20 20 0 0 1 20-20z" fill="url(#volt)"/>
-  <!-- sound bars -->
-  <g fill="#0b0c0f">
-    <rect x="80" y="104" width="16" height="32" rx="8"/>
-    <rect x="108" y="88" width="16" height="64" rx="8"/>
-    <rect x="136" y="96" width="16" height="48" rx="8"/>
-    <rect x="164" y="108" width="16" height="24" rx="8"/>
-  </g>
-  <!-- spark -->
-  <circle cx="206" cy="58" r="18" fill="#ff4d8d"/>
-  <path d="M206 44v28M192 58h28" stroke="#0b0c0f" stroke-width="7" stroke-linecap="round"/>
+  <rect width="256" height="256" rx="58" fill="#c6ff3d"/>
+  <rect x="60.15" y="93.75" width="22.3" height="68.5" rx="11.15" fill="#0b0c0f"/>
+  <rect x="88.50" y="71.30" width="22.3" height="113.4" rx="11.15" fill="#0b0c0f"/>
+  <rect x="116.85" y="51.05" width="22.3" height="153.9" rx="11.15" fill="#0b0c0f"/>
+  <rect x="145.20" y="71.30" width="22.3" height="113.4" rx="11.15" fill="#0b0c0f"/>
+  <rect x="173.55" y="93.75" width="22.3" height="68.5" rx="11.15" fill="#0b0c0f"/>
+  <circle cx="195" cy="56" r="12.2" fill="#ff4d8d"/>
 </svg>

@@ -22,7 +22,7 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 
 <img src="docs/examples.png" alt="Say “I heard that” and the I heard that meme pops up; viewers type !tea for the tea meme" width="100%">
 
-<img src="docs/overlay.png" alt="A meme popping up on stream" width="820">
+<img src="docs/flow.png" alt="1. You say “Don't even try” 2. KickMemeScreen hears it and finds the meme 3. The meme pops up in OBS" width="100%">
 
 </div>
 
@@ -134,6 +134,8 @@ MIT © Anilmert0606
 **Yayında söyle, meme ekrana gelsin.** KickMemeScreen mikrofonunu dinler. Ayarladığın bir cümleyi söylediğinde, ona bağlı meme anında OBS'te çıkar. İzleyiciler de Kick sohbetine `!bruh` gibi komutlar yazarak meme gösterebilir.
 
 <img src="docs/examples-tr.png" alt="Cümleyi söyle, meme ekrana gelsin" width="100%">
+
+<img src="docs/flow-tr.png" alt="1. “He dayı” dersin 2. KickMemeScreen duyar ve memeyi bulur 3. Meme OBS'te yayına gelir" width="100%">
 
 <img src="docs/live-tr.png" alt="Türkçe arayüz" width="100%">
 
