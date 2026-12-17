@@ -349,6 +349,9 @@ details.manual > summary + * { margin-top: 14px; }
 .reh-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .reh-row .hint { margin: 0; flex: 1; }
 .rehbar { display: none; align-items: center; gap: 10px; margin: -10px 0 18px; padding: 10px 14px; border-radius: 12px; background: rgba(255,77,141,.12); border: 1px solid rgba(255,77,141,.5); font-size: 14px; }
+.winbar { display: none; align-items: center; gap: 12px; margin: -10px 0 18px; padding: 12px 14px; border-radius: 12px; background: rgba(200,255,62,.08); border: 1px solid rgba(200,255,62,.4); font-size: 14px; }
+.winbar.show { display: flex; } .winbar.bad { background: rgba(255,92,92,.1); border-color: rgba(255,92,92,.5); } .winbar button { margin-left: auto; flex: none; }
+.winbar .spinner { width: 18px; height: 18px; flex: none; border-width: 2px; }
 .rehbar.show { display: flex; } .rehbar b { color: var(--pink); } .rehbar button { margin-left: auto; }
 .pill.reh { border-color: var(--pink); color: var(--pink); } .pill.reh .led { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
 .audiothumb { display: grid; place-items: center; width: 100%; height: 100%; font-size: 40px; color: var(--volt);
@@ -397,6 +400,7 @@ details.manual > summary + * { margin-top: 14px; }
       <span class="pill"><span class="led" id="ledChat"></span><b data-i="pill_chat">CHAT</b></span>
       <span class="pill reh" id="pillReh" style="display:none"><span class="led"></span><b data-i="pill_reh">REHEARSAL</b></span>
     </div>
+    <div class="winbar" id="winBar"><div class="spinner" id="winSpin"></div><span id="winText"></span><button class="btn sm reportBtn" id="winReport" data-i="report">Report a problem</button></div>
     <div class="rehbar" id="rehBar"><span data-ih="reh_bar"><b>Rehearsal mode:</b> memes show only in the preview, not on stream.</span><button class="btn sm" id="rehOff" data-i="reh_off">Go back on stream</button></div>
 
     <!-- LIVE -->
@@ -701,6 +705,7 @@ details.manual > summary + * { margin-top: 14px; }
 </div>
 
 <div class="offline" id="offline"><div class="box"><div class="spinner"></div><h2 data-i="off_title">Reconnecting…</h2><p data-i="off_sub">The KickMemeScreen window was closed or restarted. Keep it open while you stream.</p></div></div>
+<div class="offline" id="closeTab"><div class="box"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><h2 data-i="win_open_title">KickMemeScreen is open in its own window</h2><p data-i="win_open_sub">Everything is ready. You can close this browser tab.</p></div></div>
 <div class="toasts" id="toasts"></div>
 
 <script>
@@ -985,6 +990,11 @@ const I18N = {
     st_recap: "Show end-of-stream card",
     recap_sent: "End-of-stream card is on screen for 12 seconds",
     pick_audio: "Choose sound",
+    win_installing: "<b>Getting the app window ready.</b> Windows needs Microsoft's free WebView2 component for it. It's being installed now, only once (about a minute). You can use the panel here meanwhile.",
+    win_no_wv2: "<b>The app window couldn't open:</b> Microsoft's WebView2 component could not be installed. The panel works here in the browser. Keep this tab open while you stream.",
+    win_failed: "<b>The app window couldn't open</b> ({err}). The panel works here in the browser. Keep this tab open while you stream.",
+    win_open_title: "KickMemeScreen is open in its own window",
+    win_open_sub: "Everything is ready. You can close this browser tab.",
   },
   tr: {
     nav_live: "Canlı",
@@ -1265,6 +1275,11 @@ const I18N = {
     st_recap: "Yayın sonu kartını göster",
     recap_sent: "Yayın sonu kartı 12 saniye ekranda",
     pick_audio: "Ses seç",
+    win_installing: "<b>Programın penceresi hazırlanıyor.</b> Bunun için Windows'a Microsoft'un ücretsiz WebView2 bileşeni kuruluyor; sadece bir kez, yaklaşık 1 dakika. Bu sırada paneli buradan kullanabilirsin.",
+    win_no_wv2: "<b>Programın penceresi açılamadı:</b> Microsoft'un WebView2 bileşeni kurulamadı. Panel burada, tarayıcıda çalışıyor. Yayın boyunca bu sekmeyi açık tut.",
+    win_failed: "<b>Programın penceresi açılamadı</b> ({err}). Panel burada, tarayıcıda çalışıyor. Yayın boyunca bu sekmeyi açık tut.",
+    win_open_title: "KickMemeScreen kendi penceresinde açıldı",
+    win_open_sub: "Her şey hazır. Bu tarayıcı sekmesini kapatabilirsin.",
   },
   es: {
     nav_live: "En vivo",
@@ -1545,6 +1560,11 @@ const I18N = {
     st_recap: "Mostrar tarjeta de fin de directo",
     recap_sent: "La tarjeta de fin de directo está en pantalla 12 segundos",
     pick_audio: "Elegir sonido",
+    win_installing: "<b>Preparando la ventana de la app.</b> Windows necesita el componente gratuito WebView2 de Microsoft. Se está instalando ahora, solo una vez (alrededor de un minuto). Mientras tanto puedes usar el panel aquí.",
+    win_no_wv2: "<b>No se pudo abrir la ventana de la app:</b> no se pudo instalar el componente WebView2 de Microsoft. El panel funciona aquí en el navegador. Deja esta pestaña abierta durante el directo.",
+    win_failed: "<b>No se pudo abrir la ventana de la app</b> ({err}). El panel funciona aquí en el navegador. Deja esta pestaña abierta durante el directo.",
+    win_open_title: "KickMemeScreen está abierto en su propia ventana",
+    win_open_sub: "Todo listo. Puedes cerrar esta pestaña del navegador.",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1825,6 +1845,11 @@ const I18N = {
     st_recap: "Mostrar cartão de fim de live",
     recap_sent: "O cartão de fim de live fica 12 segundos na tela",
     pick_audio: "Escolher som",
+    win_installing: "<b>Preparando a janela do app.</b> O Windows precisa do componente gratuito WebView2 da Microsoft. Ele está sendo instalado agora, só uma vez (cerca de um minuto). Enquanto isso, use o painel aqui.",
+    win_no_wv2: "<b>A janela do app não abriu:</b> não foi possível instalar o componente WebView2 da Microsoft. O painel funciona aqui no navegador. Deixe esta aba aberta durante a live.",
+    win_failed: "<b>A janela do app não abriu</b> ({err}). O painel funciona aqui no navegador. Deixe esta aba aberta durante a live.",
+    win_open_title: "O KickMemeScreen está aberto na própria janela",
+    win_open_sub: "Tudo pronto. Pode fechar esta aba do navegador.",
   },
 };
 let LANG = 'en';
@@ -1962,6 +1987,7 @@ function render() {
   $('obsDup').classList.toggle('show', S.screens > 1); $('obsDup').textContent = t('obs_dup', { n: S.screens });
   $('obsDone').classList.toggle('show', !!s.obsScene); if (s.obsScene) $('obsDone').innerHTML = t('obs_done', { scene: s.obsScene.replace(/[&<>]/g, '') });
   $('ver').textContent = 'v' + S.version;
+  drawWindow();
 }
 
 const POS = ['tl', 'tc', 'tr', 'cl', 'center', 'cr', 'bl', 'bc', 'br'];
@@ -2495,6 +2521,7 @@ function onMsg(msg) {
       if (first) $('log').textContent = S.logs.join('\n');
       render(); break;
     }
+    case 'window': if (S) { S.window = msg.window; drawWindow(); } break;
     case 'listen': S.listen = { state: msg.state, text: msg.text, running: msg.running || msg.state === 'on' || msg.state === 'wait' }; render(); break;
     case 'chat': S.chats[msg.platform] = { state: msg.state, text: msg.text }; render(); break;
     case 'level': {
@@ -2514,10 +2541,23 @@ function onMsg(msg) {
   }
 }
 function connect() {
-  const ws = new WebSocket(`ws://${location.host}/ws?role=panel`);
+  const ws = new WebSocket(`ws://${location.host}/ws?role=panel` + (IN_APP ? '&app=1' : ''));
   ws.onopen = () => $('offline').classList.remove('show');
   ws.onmessage = (ev) => onMsg(JSON.parse(ev.data));
-  ws.onclose = () => { $('offline').classList.add('show'); setTimeout(connect, 2000); };
+  ws.onclose = () => { if (!tabDone) $('offline').classList.add('show'); setTimeout(connect, 2000); };
+}
+// the program's own window loads the panel with ?app; a browser tab is only used while it can't open
+var IN_APP = new URLSearchParams(location.search).has('app');
+var tabDone = false;
+function drawWindow() {
+  const w = (S && S.window) || {};
+  if (IN_APP) return;
+  if (w.state === 'opened') { tabDone = true; $('winBar').classList.remove('show'); $('offline').classList.remove('show'); $('closeTab').classList.add('show'); return; }
+  const on = w.state === 'installing' || w.state === 'failed';
+  $('winBar').classList.toggle('show', on); $('winBar').classList.toggle('bad', w.state === 'failed');
+  $('winSpin').style.display = w.state === 'installing' ? '' : 'none';
+  $('winReport').style.display = w.state === 'failed' ? '' : 'none';
+  if (on) $('winText').innerHTML = t(w.state === 'installing' ? 'win_installing' : (w.err === 'WebView2' ? 'win_no_wv2' : 'win_failed'), { err: String(w.err || '').replace(/[&<>]/g, '') });
 }
 LANG = UI_LANGS.find(l => (navigator.language || 'en').toLowerCase().startsWith(l)) || 'en';
 applyLang();

@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.4.1"
+VERSION = "1.4.2"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1652,7 +1652,7 @@ class App:
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
             "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
             "selfUpdate": Updater.supported(), "os": f"{platform.system()} {platform.release()} ({platform.version()})",
-            "starter": (PACKS_DIR / "starter" / "pack.json").exists(),
+            "starter": (PACKS_DIR / "starter" / "pack.json").exists(), "window": dict(WINDOW),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
             "langs": [{"code": c, "name": v[0], "vosk": bool(v[1]),
@@ -1743,6 +1743,10 @@ def build_web(app: App):
             await ws.send_json({"type": "view", "view": app.view()})
         else:
             await ws.send_json({"type": "state", "state": app.state()})
+            if request.query.get("app") and WINDOW["state"] == "installing":
+                # the program's own window is up: the browser tab used meanwhile can be closed
+                WINDOW.update(state="opened", err="")
+                app.emit({"type": "window", "window": dict(WINDOW)})
         try:
             async for msg in ws:
                 if is_screen and msg.type == WSMsgType.TEXT:
@@ -2107,6 +2111,109 @@ QUIT_TEXT = {
 }
 
 
+# The program's own window needs Microsoft's WebView2 (built into Windows 11, missing on some
+# Windows 10 PCs). When it is missing the app installs it by itself, once, and meanwhile the
+# panel is shown in the web browser. WINDOW tells the panel what is going on.
+WINDOW = {"state": None, "err": ""}     # state: None | installing | failed | opened
+WEBVIEW2_URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"   # Microsoft's Evergreen bootstrapper
+
+
+def webview2_version():
+    """The installed WebView2 Runtime version (Windows), or None."""
+    if sys.platform != "win32":
+        return "n/a"
+    import winreg
+    key = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    for root, path in ((winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\WOW6432Node\{key}"),
+                       (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\{key}"),
+                       (winreg.HKEY_CURRENT_USER, rf"SOFTWARE\{key}")):
+        try:
+            with winreg.OpenKey(root, path) as k:
+                v = str(winreg.QueryValueEx(k, "pv")[0])
+                if v and v != "0.0.0.0":
+                    return v
+        except OSError:
+            pass
+    return None
+
+
+PREPARING_TEXT = {
+    "en": "KickMemeScreen is getting ready for its first start (about a minute).\n\nIt is installing Microsoft's free WebView2 component, which Windows needs for the app window. The app opens by itself when it's done.",
+    "tr": "KickMemeScreen ilk açılış için hazırlanıyor (yaklaşık 1 dakika).\n\nProgram penceresi için Windows'un ihtiyaç duyduğu, Microsoft'un ücretsiz WebView2 bileşeni kuruluyor. Bitince program kendiliğinden açılacak.",
+    "es": "KickMemeScreen se está preparando para su primer inicio (alrededor de un minuto).\n\nEstá instalando el componente gratuito WebView2 de Microsoft, que Windows necesita para la ventana de la app. La app se abrirá sola al terminar.",
+    "pt": "O KickMemeScreen está se preparando para o primeiro início (cerca de um minuto).\n\nEstá instalando o componente gratuito WebView2 da Microsoft, que o Windows precisa para a janela do app. O app abre sozinho quando terminar.",
+}
+
+
+def preparing_box(lang):
+    """A small Windows message box shown while WebView2 is installed. Returns a function that closes it."""
+    if sys.platform != "win32":
+        return lambda: None
+    import ctypes
+    title = f"{APP_NAME} {VERSION}"
+    text = PREPARING_TEXT.get(lang, PREPARING_TEXT["en"])
+    threading.Thread(target=lambda: ctypes.windll.user32.MessageBoxW(0, text, title, 0x40 | 0x40000), daemon=True).start()
+
+    def close():
+        for _ in range(20):
+            hwnd = ctypes.windll.user32.FindWindowW(None, title)
+            if hwnd:
+                ctypes.windll.user32.PostMessageW(hwnd, 0x0010, 0, 0)    # WM_CLOSE
+                return
+            time.sleep(0.1)
+    return close
+
+
+def ui_lang():
+    try:
+        return json.loads(SETTINGS_FILE.read_text("utf-8"))["settings"].get("uiLang") or "en"
+    except Exception:
+        return "en"
+
+
+def set_window(ready, state, err=""):
+    WINDOW.update(state=state, err=err)
+    app = ready.get("app")
+    if app is not None and app.loop is not None:
+        app.call(app.emit, {"type": "window", "window": dict(WINDOW)})
+
+
+def install_webview2():
+    """Downloads Microsoft's WebView2 installer, checks that Microsoft signed it and runs it
+    silently (per user, no admin needed). Returns an error text, or None when it worked."""
+    if os.environ.get("KMS_WEBVIEW2_TEST"):            # build tests: pretend the install worked
+        time.sleep(3)
+        return None
+    exe = Path(tempfile.gettempdir()) / f"MicrosoftEdgeWebview2Setup-{os.getpid()}.exe"
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        req = Request(WEBVIEW2_URL, headers={"User-Agent": f"{APP_NAME}/{VERSION}"})
+        with urlopen(req, timeout=60) as r, open(exe, "wb") as f:
+            shutil.copyfileobj(r, f)
+        ps = ("$s = Get-AuthenticodeSignature -LiteralPath $env:KMS_FILE; "
+              "Write-Output ($s.Status.ToString() + '|' + $s.SignerCertificate.Subject)")
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}   # a PowerShell 7 path breaks 5.1
+        env["KMS_FILE"] = str(exe)
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, timeout=60, creationflags=no_window, env=env)
+        out = r.stdout.strip()
+        if not out.startswith("Valid|") or "O=Microsoft Corporation" not in out:
+            return f"the installer is not signed by Microsoft ({(out or r.stderr.strip())[:160]})"
+        subprocess.run([str(exe), "/silent", "/install"], timeout=900, creationflags=no_window)
+        for _ in range(15):
+            if webview2_version():
+                return None
+            time.sleep(1)
+        return "WebView2 was not installed"
+    except Exception as e:
+        return str(e) or type(e).__name__
+    finally:
+        try:
+            exe.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def start_server(args, ready):
     """Runs the server in a background thread and waits until it is up (or found busy)."""
     t = threading.Thread(target=lambda: asyncio.run(main(args, ready)), daemon=True)
@@ -2117,18 +2224,15 @@ def start_server(args, ready):
 
 
 def run_window(args, ready):
-    """Desktop mode: the server runs in the background and the panel opens in the
-    program's own window (Windows' built-in WebView2), not in a web browser."""
+    """Desktop mode: the panel opens in the program's own window (Windows' WebView2), not in
+    a web browser. The server is already running in the background (start_server)."""
 
     import webview
 
-    start_server(args, ready)
-    lang = "en"
-    try:
-        lang = json.loads(SETTINGS_FILE.read_text("utf-8"))["settings"].get("uiLang") or "en"
-    except Exception:
-        pass
-    webview.create_window(APP_NAME, f"http://localhost:{PORT}/", width=1320, height=860, min_size=(980, 640),
+    if os.environ.get("KMS_WINDOW_FAIL"):               # build tests: act as if the window can't open
+        raise RuntimeError("window test failure")
+    lang = ui_lang()
+    webview.create_window(APP_NAME, f"http://localhost:{PORT}/?app", width=1320, height=860, min_size=(980, 640),
                           background_color="#0b0c0f", confirm_close=True, text_select=True)
     icon = RES_DIR / "web" / "icon.png"
     webview.start(private_mode=False, storage_path=str(DATA / "webview"),
@@ -2197,23 +2301,52 @@ if __name__ == "__main__":
     if not a.no_browser and not a.browser:
         ready = {"event": threading.Event()}
         try:
-            run_window(a, ready)
-            os._exit(0)
-        except Exception as e:  # no WebView2 / GUI available: fall back to the web browser
-            import traceback
-            print(f"Window could not open ({e!r}); using the web browser instead.")
-            traceback.print_exc()
-            t = ready.get("thread")
-            if t is not None and t.is_alive():
-                # the server is already running in the background: keep it, just show the panel in the browser
-                # (starting a second one would find the port busy and the program would quit under the open page)
-                webbrowser.open(f"http://localhost:{PORT}")
+            start_server(a, ready)
+        except Exception as e:
+            print(f"Server could not start ({e!r})")
+            os._exit(1)
+        url = f"http://localhost:{PORT}"
+        if ready.get("busy"):                           # already running: just show it
+            try:
+                with urlopen(f"{url}/api/state", timeout=5) as r:
+                    if json.load(r).get("window", {}).get("state") == "installing":
+                        os._exit(0)                     # the first start is still getting ready; it opens by itself
+            except Exception:
+                pass
+            if webview2_version():
                 try:
-                    t.join()
-                except KeyboardInterrupt:
+                    run_window(a, ready)
+                    os._exit(0)
+                except Exception:
                     pass
+            webbrowser.open(url)
+            os._exit(0)
+        if not webview2_version() or os.environ.get("KMS_WEBVIEW2_TEST"):
+            # no WebView2 yet: install it by itself (a small message says what's going on), then open the window
+            print("WebView2 is missing; installing it.")
+            set_window(ready, "installing")
+            close_box = preparing_box(ui_lang())
+            err = install_webview2()
+            close_box()
+            if err:
+                print(f"WebView2 install failed: {err}")
+        if webview2_version():
+            try:
+                run_window(a, ready)
                 os._exit(0)
-            a.browser = True
+            except Exception as e:  # the window can't open: keep the panel in the web browser
+                import traceback
+                print(f"Window could not open ({e!r}); using the web browser instead.")
+                traceback.print_exc()
+                set_window(ready, "failed", str(e) or type(e).__name__)
+        else:
+            set_window(ready, "failed", "WebView2")
+        webbrowser.open(url)
+        try:
+            ready["thread"].join()      # keep the server running; it ends when the program is closed
+        except KeyboardInterrupt:
+            pass
+        os._exit(0)
     try:
         asyncio.run(main(a))
     except KeyboardInterrupt:

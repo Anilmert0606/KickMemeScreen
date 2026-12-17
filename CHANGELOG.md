@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+- **No more setup for the app window.** The app's own window needs Microsoft's free WebView2 component, which is missing on some Windows 10 PCs. The app now installs it by itself on the first start, once and without admin rights, after checking that Microsoft signed the installer. A small message says what's going on, and the app window opens by itself when it's done.
+- If the app window still can't open, the panel stays usable in the browser and shows why, with a button to report it.
+
 ## 1.4.1
 - Fixed: when the app's own window could not open, the panel opened in the web browser and the app then closed by itself ("Reconnecting…"). Now the app keeps running, and the reason the window failed is written to the log.
 
