@@ -41,7 +41,7 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 - 🎬 **Made for OBS.** Add one Browser Source with a transparent background. You don't need a chroma key or window capture.
 - 🌍 **18 speech languages.** English, Türkçe, Español, Deutsch, Français, Português, Italiano, Русский, Українська, Polski, Nederlands, العربية, فارسی, हिन्दी, 日本語, 한국어, 中文 and Tiếng Việt. The app itself is in **English, Türkçe, Español and Português**.
 - ⚡ **Two engines.** **Vosk** is light and reacts while you're still talking. **Whisper** is more accurate and can run on an NVIDIA GPU.
-- 🔔 **Alerts.** When someone follows, subscribes, gifts subs or raids, show the meme you picked with your own text, like “{user} just followed!”. Works with Kick, Twitch and YouTube.
+- 🔔 **Alerts.** When someone follows, subscribes, gifts subs or raids, show your own photo, GIF, video or sound with your own text, like “{user} just followed!”. Works with Kick, Twitch and YouTube.
 - 🖥️ **Desktop shortcut.** The app puts a shortcut on your desktop the first time it starts.
 - 🧺 **Meme queue.** When several memes fire at once, they show one after another instead of piling up.
 - 👀 **Preview and rehearsal.** The app shows what your viewers see. In rehearsal mode memes show only there, so you can test without going on stream.
@@ -195,7 +195,7 @@ Official downloads come only from this repository's [Releases](https://github.co
 - 📊 **Yayın istatistikleri.** Hangi memenin en çok çıktığını, en çok tetikleyen izleyicileri gör, özeti kopyalayıp paylaş.
 - 🎬 **OBS'e tek Tarayıcı Kaynağı** olarak eklenir. Arka planı şeffaftır, yeşil perde gerekmez.
 - 🌍 **18 dilde ses tanıma.** Ses tanıma için iki motor var: hızlı **Vosk** ve daha isabetli **Whisper**.
-- 🔔 **Bildirimler.** Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında seçtiğin meme kendi yazınla çıkar (örneğin “{user} takip etti!”). Kick, Twitch ve YouTube'da çalışır.
+- 🔔 **Bildirimler.** Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında yüklediğin fotoğraf, GIF, video ya da ses kendi yazınla çıkar (örneğin “{user} takip etti!”). Kick, Twitch ve YouTube'da çalışır.
 - 🖥️ **Masaüstü kısayolu.** Program ilk açılışta masaüstüne kısayol koyar.
 - 🧺 **Meme kuyruğu.** Aynı anda birkaç meme gelirse üst üste binmez, sırayla çıkar.
 - 👀 **Önizleme ve prova modu.** Program, izleyicilerin ne gördüğünü gösterir. Prova modunda memeler sadece orada çıkar; yayına gitmeden deneyebilirsin.

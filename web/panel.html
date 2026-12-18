@@ -380,6 +380,11 @@ details.manual > summary + * { margin-top: 14px; }
 .alh { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .alh h2 { margin: 0 0 2px; } .alh .switch { margin-left: auto; }
 .alic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 18px; color: var(--volt); flex: none; }
 .alertc.off .field, .alertc.off .alTest { opacity: .5; }
+.almedia { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.almedia.over { border-color: var(--volt); background: rgba(198,255,61,.06); }
+.alprev { width: 96px; height: 64px; border-radius: 9px; background: var(--ink-2); flex: none; display: grid; place-items: center; overflow: hidden; color: var(--muted); font-size: 12px; text-align: center; padding: 4px; }
+.alprev img, .alprev video { width: 100%; height: 100%; object-fit: cover; }
+.albtns { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .albtns small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #v-alerts .grid2 > .card { margin-top: 0; }
 
 /* OBS guide: simplified pictures of OBS's own windows */
@@ -564,7 +569,11 @@ details.manual > summary + * { margin-top: 14px; }
           <div class="alh"><span class="alic">♥</span><div><h2 data-i="al_t_follow"></h2><span class="label">Kick</span></div>
             <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
           <div class="hint" data-i="al_follow_note"></div>
-          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_media"></span>
+            <div class="almedia"><div class="alprev"></div>
+              <div class="albtns"><button class="btn sm alPick" type="button" data-i="al_pick"></button><button class="btn sm ghost alDel" type="button" data-i="al_del"></button></div></div>
+            <input type="file" class="alFile" accept="image/*,video/*,audio/*" hidden>
+            <div class="field alVolF" style="margin:10px 0 0"><div class="kv"><span class="label" data-i="f_vol"></span><output class="alVolO"></output></div><input type="range" class="alVol" min="0" max="100" step="5"></div></div>
           <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
             <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user}</span></div></div>
           <button class="btn sm alTest" data-i="al_test"></button>
@@ -572,7 +581,11 @@ details.manual > summary + * { margin-top: 14px; }
         <div class="card alertc" id="al-sub">
           <div class="alh"><span class="alic">★</span><div><h2 data-i="al_t_sub"></h2><span class="label">Kick · Twitch · YouTube</span></div>
             <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
-          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_media"></span>
+            <div class="almedia"><div class="alprev"></div>
+              <div class="albtns"><button class="btn sm alPick" type="button" data-i="al_pick"></button><button class="btn sm ghost alDel" type="button" data-i="al_del"></button></div></div>
+            <input type="file" class="alFile" accept="image/*,video/*,audio/*" hidden>
+            <div class="field alVolF" style="margin:10px 0 0"><div class="kv"><span class="label" data-i="f_vol"></span><output class="alVolO"></output></div><input type="range" class="alVol" min="0" max="100" step="5"></div></div>
           <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
             <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {months}</span></div></div>
           <button class="btn sm alTest" data-i="al_test"></button>
@@ -580,7 +593,11 @@ details.manual > summary + * { margin-top: 14px; }
         <div class="card alertc" id="al-gift">
           <div class="alh"><span class="alic">🎁</span><div><h2 data-i="al_t_gift"></h2><span class="label">Kick · Twitch · YouTube</span></div>
             <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
-          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_media"></span>
+            <div class="almedia"><div class="alprev"></div>
+              <div class="albtns"><button class="btn sm alPick" type="button" data-i="al_pick"></button><button class="btn sm ghost alDel" type="button" data-i="al_del"></button></div></div>
+            <input type="file" class="alFile" accept="image/*,video/*,audio/*" hidden>
+            <div class="field alVolF" style="margin:10px 0 0"><div class="kv"><span class="label" data-i="f_vol"></span><output class="alVolO"></output></div><input type="range" class="alVol" min="0" max="100" step="5"></div></div>
           <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
             <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {count}</span></div></div>
           <button class="btn sm alTest" data-i="al_test"></button>
@@ -588,7 +605,11 @@ details.manual > summary + * { margin-top: 14px; }
         <div class="card alertc" id="al-raid">
           <div class="alh"><span class="alic">⚑</span><div><h2 data-i="al_t_raid"></h2><span class="label">Kick · Twitch</span></div>
             <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
-          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_media"></span>
+            <div class="almedia"><div class="alprev"></div>
+              <div class="albtns"><button class="btn sm alPick" type="button" data-i="al_pick"></button><button class="btn sm ghost alDel" type="button" data-i="al_del"></button></div></div>
+            <input type="file" class="alFile" accept="image/*,video/*,audio/*" hidden>
+            <div class="field alVolF" style="margin:10px 0 0"><div class="kv"><span class="label" data-i="f_vol"></span><output class="alVolO"></output></div><input type="range" class="alVol" min="0" max="100" step="5"></div></div>
           <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
             <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {viewers}</span></div></div>
           <button class="btn sm alTest" data-i="al_test"></button>
@@ -1134,15 +1155,13 @@ const I18N = {
     tip_refresh: "Still nothing? Right-click the source → <b>Properties</b> → <b>Refresh cache of current page</b>.",
     nav_alerts: "Alerts",
     al_title: "Alerts",
-    al_intro: "When someone follows, subscribes, gifts subs or raids you, a meme and your text show up on stream. Alerts skip cooldowns and permissions, and wait their turn with the other memes. They arrive while that platform is connected on the <b>Chat</b> page.",
+    al_intro: "When someone follows, subscribes, gifts subs or raids you, your own photo, GIF, video or sound shows up on stream with your text. Alerts skip cooldowns and permissions, and wait their turn with the memes. They arrive while that platform is connected on the <b>Chat</b> page.",
     al_nochat: "No chat is connected. Connect your channel on the <b>Chat</b> page, otherwise alerts can't arrive.",
     al_t_follow: "New follower",
     al_t_sub: "New subscriber",
     al_t_gift: "Gifted subs",
     al_t_raid: "Raid / host",
     al_follow_note: "Twitch and YouTube don't share follows without signing in, so follow alerts come from Kick.",
-    al_meme: "Meme to show",
-    al_nomeme: "No meme, text only",
     al_text: "Text on screen",
     al_vars: "You can use:",
     al_test: "Test",
@@ -1173,6 +1192,13 @@ const I18N = {
     ls_title: "Show my channel in the list of streamers",
     ls_hint: "Only your channel name is shared; turning it off removes it.",
     ls_see: "See the list",
+    al_media: "Photo, GIF, video or sound",
+    al_pick: "Upload file",
+    al_change: "Change",
+    al_del: "Remove",
+    al_nomedia: "No file: only the text shows",
+    al_badfile: "Choose a photo, GIF, video or sound file.",
+    al_saved: "Saved ✓",
   },
   tr: {
     nav_live: "Canlı",
@@ -1469,15 +1495,13 @@ const I18N = {
     tip_refresh: "Hâlâ yok mu? Kaynağa sağ tıkla → <b>Özellikler</b> → <b>Geçerli sayfanın önbelleğini yenile</b>.",
     nav_alerts: "Bildirimler",
     al_title: "Bildirimler",
-    al_intro: "Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında yayında bir meme ve senin yazın çıkar. Bildirimler bekleme süresine ve izinlere takılmaz, diğer memelerle sırayla gelir. O platform <b>Sohbet</b> sayfasında bağlıyken çalışır.",
+    al_intro: "Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında yayında senin yüklediğin fotoğraf, GIF, video ya da ses, senin yazınla çıkar. Bildirimler bekleme süresine ve izinlere takılmaz, memelerle sırayla gelir. O platform <b>Sohbet</b> sayfasında bağlıyken çalışır.",
     al_nochat: "Bağlı sohbet yok. Kanalını <b>Sohbet</b> sayfasından bağla, yoksa bildirimler gelemez.",
     al_t_follow: "Yeni takipçi",
     al_t_sub: "Yeni abone",
     al_t_gift: "Hediye abonelik",
     al_t_raid: "Baskın / host",
     al_follow_note: "Twitch ve YouTube giriş yapmadan takipleri paylaşmıyor, bu yüzden takip bildirimleri Kick'ten gelir.",
-    al_meme: "Gösterilecek meme",
-    al_nomeme: "Meme yok, sadece yazı",
     al_text: "Ekranda çıkacak yazı",
     al_vars: "Kullanabileceklerin:",
     al_test: "Dene",
@@ -1508,6 +1532,13 @@ const I18N = {
     ls_title: "Kanalımı kullanan yayıncılar listesinde göster",
     ls_hint: "Sadece kanal adın paylaşılır; kapatınca listeden silinir.",
     ls_see: "Listeyi gör",
+    al_media: "Fotoğraf, GIF, video veya ses",
+    al_pick: "Dosya yükle",
+    al_change: "Değiştir",
+    al_del: "Kaldır",
+    al_nomedia: "Dosya yok: sadece yazı çıkar",
+    al_badfile: "Fotoğraf, GIF, video ya da ses dosyası seç.",
+    al_saved: "Kaydedildi ✓",
   },
   es: {
     nav_live: "En vivo",
@@ -1804,15 +1835,13 @@ const I18N = {
     tip_refresh: "¿Sigue sin verse? Clic derecho en la fuente → <b>Propiedades</b> → <b>Actualizar caché de la página actual</b>.",
     nav_alerts: "Alertas",
     al_title: "Alertas",
-    al_intro: "Cuando alguien te sigue, se suscribe, regala suscripciones o te hace una raid, sale en el stream un meme con tu texto. Las alertas no esperan tiempos de espera ni piden permisos, y van en orden con los demás memes. Llegan mientras esa plataforma está conectada en la página <b>Chat</b>.",
+    al_intro: "Cuando alguien te sigue, se suscribe, regala suscripciones o te hace una raid, sale en el stream tu propia foto, GIF, vídeo o sonido con tu texto. Las alertas no esperan tiempos de espera ni piden permisos, y van en orden con los memes. Llegan mientras esa plataforma está conectada en la página <b>Chat</b>.",
     al_nochat: "No hay ningún chat conectado. Conecta tu canal en la página <b>Chat</b>; si no, las alertas no pueden llegar.",
     al_t_follow: "Nuevo seguidor",
     al_t_sub: "Nueva suscripción",
     al_t_gift: "Suscripciones regaladas",
     al_t_raid: "Raid / host",
     al_follow_note: "Twitch y YouTube no comparten los follows sin iniciar sesión, así que las alertas de follow vienen de Kick.",
-    al_meme: "Meme que se muestra",
-    al_nomeme: "Sin meme, solo texto",
     al_text: "Texto en pantalla",
     al_vars: "Puedes usar:",
     al_test: "Probar",
@@ -1843,6 +1872,13 @@ const I18N = {
     ls_title: "Mostrar mi canal en la lista de streamers",
     ls_hint: "Solo se comparte el nombre de tu canal; al desactivarlo se quita.",
     ls_see: "Ver la lista",
+    al_media: "Foto, GIF, vídeo o sonido",
+    al_pick: "Subir archivo",
+    al_change: "Cambiar",
+    al_del: "Quitar",
+    al_nomedia: "Sin archivo: solo sale el texto",
+    al_badfile: "Elige una foto, GIF, vídeo o sonido.",
+    al_saved: "Guardado ✓",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2139,15 +2175,13 @@ const I18N = {
     tip_refresh: "Ainda nada? Clique com o botão direito na fonte → <b>Propriedades</b> → <b>Atualizar cache da página atual</b>.",
     nav_alerts: "Alertas",
     al_title: "Alertas",
-    al_intro: "Quando alguém segue, se inscreve, dá inscrições de presente ou faz uma raid, aparece na live um meme com o seu texto. Os alertas ignoram tempos de espera e permissões, e entram na fila com os outros memes. Chegam enquanto a plataforma está conectada na página <b>Chat</b>.",
+    al_intro: "Quando alguém segue, se inscreve, dá inscrições de presente ou faz uma raid, aparece na live a sua própria foto, GIF, vídeo ou som com o seu texto. Os alertas ignoram tempos de espera e permissões, e entram na fila com os memes. Chegam enquanto a plataforma está conectada na página <b>Chat</b>.",
     al_nochat: "Nenhum chat conectado. Conecte o seu canal na página <b>Chat</b>, senão os alertas não chegam.",
     al_t_follow: "Novo seguidor",
     al_t_sub: "Novo inscrito",
     al_t_gift: "Inscrições de presente",
     al_t_raid: "Raid / host",
     al_follow_note: "A Twitch e o YouTube não compartilham follows sem login, então os alertas de follow vêm da Kick.",
-    al_meme: "Meme que aparece",
-    al_nomeme: "Sem meme, só texto",
     al_text: "Texto na tela",
     al_vars: "Você pode usar:",
     al_test: "Testar",
@@ -2178,6 +2212,13 @@ const I18N = {
     ls_title: "Mostrar meu canal na lista de streamers",
     ls_hint: "Só o nome do canal é compartilhado; ao desativar, ele sai da lista.",
     ls_see: "Ver a lista",
+    al_media: "Foto, GIF, vídeo ou som",
+    al_pick: "Enviar arquivo",
+    al_change: "Trocar",
+    al_del: "Remover",
+    al_nomedia: "Sem arquivo: só o texto aparece",
+    al_badfile: "Escolha uma foto, GIF, vídeo ou som.",
+    al_saved: "Salvo ✓",
   },
 };
 let LANG = 'en';
@@ -2327,31 +2368,67 @@ function render() {
 
 /* ================= alerts ================= */
 const ALERT_KINDS = ['follow', 'sub', 'gift', 'raid'];
-const alertCfg = (k) => ({ on: false, meme: '', text: '', ...(((S.settings.alerts || {})[k]) || {}) });
+const alertCfg = (k) => ({ on: false, text: '', volume: 80, ...(((S.settings.alerts || {})[k]) || {}) });
 function saveAlert(k, patch) {
   const all = {}; for (const x of ALERT_KINDS) all[x] = alertCfg(x);
   all[k] = { ...all[k], ...patch }; S.settings.alerts = all;
   return setSetting({ alerts: all });
+}
+// each alert has its own photo, GIF, video or sound, uploaded like a meme's
+function drawAlertMedia(k, card, a) {
+  const m = (S.alertMedia || {})[k], prev = card.querySelector('.alprev'), box = card.querySelector('.almedia');
+  const key = m ? m.src : '';
+  if (prev.dataset.key !== key) {
+    prev.dataset.key = key;
+    prev.replaceChildren(!m ? t('al_nomedia') : m.type === 'image' ? h('img', { src: m.src, alt: '' })
+      : m.type === 'video' ? h('video', { src: m.src + '#t=0.5', muted: '', preload: 'metadata' }) : '🔊');
+  }
+  const btns = card.querySelector('.albtns');
+  btns.querySelector('small')?.remove();
+  if (m) btns.prepend(h('small', { title: m.name }, m.name));
+  card.querySelector('.alPick').textContent = t(m ? 'al_change' : 'al_pick');
+  card.querySelector('.alDel').style.display = m ? '' : 'none';
+  const volF = card.querySelector('.alVolF'), vol = card.querySelector('.alVol');
+  volF.style.display = m && m.type !== 'image' ? '' : 'none';
+  if (document.activeElement !== vol) vol.value = a.volume ?? 80;
+  card.querySelector('.alVolO').textContent = vol.value + '%';
+  vol.oninput = () => card.querySelector('.alVolO').textContent = vol.value + '%';
+  vol.onchange = () => saveAlert(k, { volume: parseInt(vol.value, 10) });
+  const file = card.querySelector('.alFile');
+  const upload = async (f) => {
+    if (!f) return;
+    if (!/^(image|video|audio)\//.test(f.type)) return toast(t('al_badfile'), 'bad');
+    const fd = new FormData(); fd.append('file', f);
+    card.querySelector('.alPick').disabled = true;
+    try {
+      const r = await fetch('/api/alerts/' + k + '/media', { method: 'POST', body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      toast(t('al_saved'), 'ok');
+    } catch (e) { toast(e.message, 'bad'); }
+    card.querySelector('.alPick').disabled = false;
+  };
+  card.querySelector('.alPick').onclick = () => file.click();
+  file.onchange = () => { upload(file.files[0]); file.value = ''; };
+  card.querySelector('.alDel').onclick = () => api('/api/alerts/' + k + '/media', null, 'DELETE').catch(e => toast(e.message, 'bad'));
+  box.ondragover = (e) => { e.preventDefault(); box.classList.add('over'); };
+  box.ondragleave = () => box.classList.remove('over');
+  box.ondrop = (e) => { e.preventDefault(); box.classList.remove('over'); upload(e.dataTransfer.files[0]); };
 }
 function renderAlerts() {
   const s = S.settings;
   $('alNoChat').classList.toggle('show', !PLATS.some(p => s[p + 'Auto']));
   for (const k of ALERT_KINDS) {
     const card = $('al-' + k), a = alertCfg(k);
-    const on = card.querySelector('.alOn'), sel = card.querySelector('.alMeme'), txt = card.querySelector('.alText');
+    const on = card.querySelector('.alOn'), txt = card.querySelector('.alText');
     on.checked = !!a.on; card.classList.toggle('off', !a.on);
     on.onchange = () => saveAlert(k, { on: on.checked });
-    if (document.activeElement !== sel) {
-      sel.replaceChildren(h('option', { value: '' }, t('al_nomeme')),
-        ...S.memes.map(m => h('option', { value: m.id }, m.title || (m.phrases || [])[0] || (m.commands || [])[0] || m.name || 'meme')));
-      sel.value = S.memes.some(m => m.id === a.meme) ? a.meme : '';
-    }
-    sel.onchange = () => saveAlert(k, { meme: sel.value });
+    drawAlertMedia(k, card, a);
     txt.placeholder = t('al_def_' + k);
     if (document.activeElement !== txt) txt.value = a.text || '';
     txt.onchange = () => saveAlert(k, { text: txt.value.trim() });
     card.querySelector('.alTest').onclick = async () => {
-      const r = await api('/api/alerts/test', { kind: k, text: txt.value.trim(), meme: sel.value }).catch(e => toast(e.message, 'bad'));
+      const r = await api('/api/alerts/test', { kind: k, text: txt.value.trim() }).catch(e => toast(e.message, 'bad'));
       if (r && !r.screens) toast(t('no_screen_toast'), 'bad');
     };
   }

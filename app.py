@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -111,7 +111,7 @@ DEFAULTS = {
     "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
-    "alerts": {},                # follow/sub/gift/raid → {"on", "meme", "text"}; empty text = the default text
+    "alerts": {},                # follow/sub/gift/raid → {"on", "text", "file", "type", "name", "volume"}; empty text = the default text
     "chatAsked": False,
     "listOptIn": None,           # shown in the public list of streamers using the app: None = not asked yet
     "listId": "",                # random id of this copy, so only it can change or remove its channels there
@@ -1474,6 +1474,7 @@ class App:
         self.history = []       # recent triggers
         self.alert_seen = {}    # (kind, platform, user) → time, so one event that arrives twice shows once
         self._list_task, self._list_again = None, False
+        self._alerts_from_memes()
 
     @property
     def lang(self):
@@ -1576,8 +1577,8 @@ class App:
         self.trigger(m, user, source="test" if test else platform, text=first, phrase=first)
         return None
 
-    def alert(self, kind, platform, user, test=False, meme=None, text=None, **vals):
-        """A follow, sub, gift or raid: shows the chosen meme with the streamer's text.
+    def alert(self, kind, platform, user, test=False, text=None, **vals):
+        """A follow, sub, gift or raid: shows the streamer's own photo, video or sound with their text.
         Alerts skip cooldowns and permissions and wait their turn in the screen's queue."""
         if kind not in ALERT_KINDS:
             return False
@@ -1602,18 +1603,43 @@ class App:
         for k, v in fill.items():
             msg = msg.replace("{" + k + "}", str(v))
         msg = msg[:200]
-        mid = meme if meme is not None else cfg.get("meme")
-        m = self.store.get(mid) if mid else None
+        m = self.alert_media(kind)
         self.log("log_alert", {"p": self.chats[platform].label if platform in self.chats else "Test", "text": msg})
         if not self.screens and not self.rehearsal:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
-        self.emit({"type": "show", "meme": Store.public(m) if m else None, "by": None, "view": self.view(),
+        self.emit({"type": "show", "meme": m, "by": None, "view": self.view(),
                    "alert": {"kind": kind, "text": msg}}, self.targets())
-        item = {"id": m["id"] if m else None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
+        item = {"id": None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
                 "by": user, "text": msg, "phrase": None, "rehearsal": self.rehearsal, "alert": kind}
         self.history = (self.history + [item])[-30:]
         self.emit({"type": "fired", "item": item, "stats": None})
         return True
+
+    def _alerts_from_memes(self):
+        """1.5.0 let an alert pick one of the memes; alerts now have their own file. Copy it over once."""
+        alerts, changed = self.store.settings.get("alerts") or {}, False
+        for kind, cfg in alerts.items():
+            if not isinstance(cfg, dict) or "meme" not in cfg:
+                continue
+            changed, m = True, self.store.get(cfg.pop("meme") or "")
+            if m and m.get("file") and not cfg.get("file") and (MEMES_DIR / m["file"]).exists():
+                ext = Path(m["file"]).suffix
+                cfg["file"] = f"alert-{kind}-{int(time.time() * 1000)}{ext}"
+                shutil.copyfile(MEMES_DIR / m["file"], MEMES_DIR / cfg["file"])
+                cfg.update(type=m.get("type") or "image", name=m.get("name") or m["file"], volume=m.get("volume", 80))
+                changed = True
+        if changed:
+            self.store.save()
+
+    def alert_media(self, kind):
+        """The photo, video or sound the streamer uploaded for this alert, shaped like a meme for the screen."""
+        cfg = (self.store.settings.get("alerts") or {}).get(kind) or {}
+        f = cfg.get("file")
+        if not f or not (MEMES_DIR / f).exists():
+            return None
+        t = cfg.get("type") or "image"
+        return {"id": "alert-" + kind, "type": t, "src": f"/memes/{f}", "volume": cfg.get("volume", 80),
+                "duration": 5 if t == "image" else 0, "start": 0, "end": 0, "name": cfg.get("name") or f}
 
     def list_channels(self):
         """The connected channels as the public list stores them ("platform:name")."""
@@ -1737,7 +1763,8 @@ class App:
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
             "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
-            "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "listUrl": LIST_URL, "os": f"{platform.system()} {platform.release()} ({platform.version()})",
+            "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "listUrl": LIST_URL,
+            "alertMedia": {k: self.alert_media(k) for k in ALERT_KINDS}, "os": f"{platform.system()} {platform.release()} ({platform.version()})",
             "starter": (PACKS_DIR / "starter" / "pack.json").exists(), "window": dict(WINDOW),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
@@ -1866,7 +1893,10 @@ def build_web(app: App):
             if k == "listOptIn":
                 v = bool(v)
             if k == "alerts":
-                v = {kind: {"on": bool(x.get("on")), "meme": str(x.get("meme") or "")[:64], "text": str(x.get("text") or "").strip()[:160]}
+                old = s.get("alerts") or {}
+                v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name") if (old.get(kind) or {}).get(f)},
+                            "on": bool(x.get("on")), "text": str(x.get("text") or "").strip()[:160],
+                            "volume": max(0, min(100, int(x.get("volume", 80)) if str(x.get("volume", 80)).isdigit() else 80))}
                      for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
             if k == "blockedUsers":
                 v = sorted({str(x).strip().lstrip("@").lower()[:60] for x in (v if isinstance(v, list) else []) if str(x).strip()})[:500]
@@ -1993,9 +2023,53 @@ def build_web(app: App):
     @routes.post("/api/alerts/test")
     async def alert_test(request):
         b = await request.json()
-        ok = app.alert(str(b.get("kind")), "test", "Viewer123", test=True, meme=str(b.get("meme") or ""),
+        ok = app.alert(str(b.get("kind")), "test", "Viewer123", test=True,
                        text=str(b.get("text") or "")[:160], months=3, count=5, viewers=42)
         return web.json_response({"ok": ok, "screens": len(app.screens) or (1 if app.rehearsal else 0)})
+
+    @routes.post("/api/alerts/{kind}/media")
+    async def alert_media_upload(request):
+        """The alert's own photo, GIF, video or sound (uploaded like a meme's)."""
+        kind = request.match_info["kind"]
+        if kind not in ALERT_KINDS:
+            raise web.HTTPNotFound()
+        tmp = None
+        async for part in await request.multipart():
+            if part.name == "file" and part.filename:
+                ext = Path(part.filename).suffix.lower()[:8]
+                if ext not in IMAGE_EXT + VIDEO_EXT + AUDIO_EXT:
+                    return web.json_response({"error": app.t("e_nofile")}, status=400)
+                tmp = MEMES_DIR / f"upload-{uuid.uuid4().hex}{ext}"
+                with open(tmp, "wb") as f:
+                    while chunk := await part.read_chunk(1 << 16):
+                        f.write(chunk)
+                name = part.filename
+        if not tmp:
+            return web.json_response({"error": app.t("e_nofile")}, status=400)
+        alerts = app.store.settings.setdefault("alerts", {})
+        cfg = alerts.setdefault(kind, {})
+        if cfg.get("file"):
+            (MEMES_DIR / cfg["file"]).unlink(missing_ok=True)
+        ext = tmp.suffix
+        cfg["file"] = f"alert-{kind}-{int(time.time() * 1000)}{ext}"
+        os.replace(tmp, MEMES_DIR / cfg["file"])
+        cfg.update(name=name[:80], type="video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image")
+        cfg.pop("meme", None)
+        app.store.save()
+        app.broadcast_state()
+        return web.json_response({"ok": True})
+
+    @routes.delete("/api/alerts/{kind}/media")
+    async def alert_media_delete(request):
+        kind = request.match_info["kind"]
+        cfg = (app.store.settings.get("alerts") or {}).get(kind) or {}
+        if cfg.get("file"):
+            (MEMES_DIR / cfg["file"]).unlink(missing_ok=True)
+        for f in ("file", "type", "name", "meme"):
+            cfg.pop(f, None)
+        app.store.save()
+        app.broadcast_state()
+        return web.json_response({"ok": True})
 
     @routes.post("/api/shortcut")
     async def shortcut(_):

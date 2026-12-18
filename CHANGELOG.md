@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1
+- **Alerts have their own file.** Instead of picking one of your memes, upload a photo, GIF, video or sound for each alert (follow, sub, gifted subs, raid), with its own volume. Alerts set up in 1.5.0 keep the meme they had, copied as their own file.
+
 ## 1.5.0
 - **Alerts.** A new Alerts page: when someone follows, subscribes, gifts subs or raids (hosts on Kick), show the meme you picked with your own text, for example “{user} just followed!”. Each alert can be turned on separately and tried with the Test button. Works with Kick, Twitch and YouTube (follows come from Kick: Twitch and YouTube don't share them without signing in).
 - **Desktop shortcut.** The app puts a KickMemeScreen shortcut on the desktop the first time it starts. If you delete it, it stays deleted; you can add it again in Settings.
