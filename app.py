@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.4"
+VERSION = "1.5.5"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1990,6 +1990,14 @@ def build_web(app: App):
                     upload = (tmp, part.filename, ext)
                 else:
                     sound = (tmp, part.filename, ext)
+        try:
+            return await _save_meme(meta, upload, sound)
+        finally:
+            for x in (upload, sound):
+                if x and x[0].exists():
+                    remove_file(x[0])
+
+    async def _save_meme(meta, upload, sound):
         if meta is None:
             return web.json_response({"error": app.t("e_nodata")}, status=400)
         existing = app.store.get(meta.get("id")) if meta.get("id") else None
@@ -2003,7 +2011,7 @@ def build_web(app: App):
         m["ver"] = int(time.time() * 1000)
         if sound or meta.get("removeSound"):
             if m.get("sound"):
-                (MEMES_DIR / m["sound"]).unlink(missing_ok=True)
+                remove_file(MEMES_DIR / m["sound"])
             m["sound"] = None
         if sound:
             tmp, fname, ext = sound
@@ -2013,13 +2021,13 @@ def build_web(app: App):
         if upload:
             tmp, fname, ext = upload
             if existing and existing.get("file"):
-                (MEMES_DIR / existing["file"]).unlink(missing_ok=True)
+                remove_file(MEMES_DIR / existing["file"])
             m["file"] = f"{m['id']}-{m['ver']}{ext}"
             os.replace(tmp, MEMES_DIR / m["file"])
             m.update(name=fname, url=None, type="video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image")
         elif meta.get("url"):
             if existing and existing.get("file"):
-                (MEMES_DIR / existing["file"]).unlink(missing_ok=True)
+                remove_file(MEMES_DIR / existing["file"])
             vid = re.search(r"\.(mp4|webm|mov|m4v|ogv)(\?|$)", meta["url"], re.I)
             aud = re.search(r"\.(mp3|wav|ogg|m4a|aac|flac|opus)(\?|$)", meta["url"], re.I)
             m.update(url=meta["url"], file=None, name=meta["url"].split("/")[-1][:60],
@@ -2029,7 +2037,7 @@ def build_web(app: App):
         if m["type"] == "image" and not m.get("duration"):
             m["duration"] = 4
         if m["type"] == "audio" and m.get("sound"):     # a sound meme has no separate sound effect
-            (MEMES_DIR / m["sound"]).unlink(missing_ok=True)
+            remove_file(MEMES_DIR / m["sound"])
             m["sound"] = None
         if existing:
             app.store.memes[app.store.memes.index(existing)] = m
@@ -2054,7 +2062,7 @@ def build_web(app: App):
         if m:
             for k in ("file", "sound"):
                 if m.get(k):
-                    (MEMES_DIR / m[k]).unlink(missing_ok=True)
+                    remove_file(MEMES_DIR / m[k])
             app.store.memes.remove(m)
             app.memes_changed()
         return web.json_response({"ok": True})
@@ -2095,7 +2103,7 @@ def build_web(app: App):
         alerts = app.store.settings.setdefault("alerts", {})
         cfg = alerts.setdefault(kind, {})
         if cfg.get("file"):
-            (MEMES_DIR / cfg["file"]).unlink(missing_ok=True)
+            remove_file(MEMES_DIR / cfg["file"])
         ext = tmp.suffix
         cfg["file"] = f"alert-{kind}-{int(time.time() * 1000)}{ext}"
         os.replace(tmp, MEMES_DIR / cfg["file"])
@@ -2110,7 +2118,7 @@ def build_web(app: App):
         kind = request.match_info["kind"]
         cfg = (app.store.settings.get("alerts") or {}).get(kind) or {}
         if cfg.get("file"):
-            (MEMES_DIR / cfg["file"]).unlink(missing_ok=True)
+            remove_file(MEMES_DIR / cfg["file"])
         for f in ("file", "type", "name", "meme"):
             cfg.pop(f, None)
         app.store.save()
@@ -2273,14 +2281,14 @@ def build_web(app: App):
             prev = app.store.get(m["id"])
             if prev:
                 if prev.get("file"):
-                    (MEMES_DIR / prev["file"]).unlink(missing_ok=True)
+                    remove_file(MEMES_DIR / prev["file"])
                 app.store.memes.remove(prev)
             app.store.memes.append(m)
             n += 1
         app.memes_changed()
         return web.json_response({"ok": True, "count": n})
 
-    wa = web.Application(client_max_size=1024 ** 3)
+    wa = web.Application(client_max_size=1024 ** 3, middlewares=[json_errors])
     wa.add_routes(routes)
     wa.router.add_static("/static", web_dir)
     wa.router.add_static("/memes", MEMES_DIR)    # supports Range requests, so videos can seek
@@ -2326,6 +2334,11 @@ async def main(args, ready=None):
         app.loop.call_later(20, app.sync_list)   # keeps the channel on the list (it drops off after 30 days unused)
     app.hotkeys.apply()
     asyncio.ensure_future(app.check_updates())
+    asyncio.ensure_future(retry_deletes())
+    try:
+        clean_memes_dir(app.store)
+    except Exception:
+        pass
     if args.browser:
         webbrowser.open(f"http://localhost:{PORT}")
     await asyncio.Event().wait()
@@ -2488,6 +2501,55 @@ async def latest_release():
         dl = f"https://github.com/{REPO}/releases/download/{tag}/"
         return {"tag_name": tag, "html_url": f"https://github.com/{REPO}/releases/tag/{tag}",
                 "assets": [{"name": n, "browser_download_url": dl + n} for n in ("KickMemeScreen-Windows.zip", "SHA256SUMS.txt")]}
+
+
+PENDING_DELETE = set()
+
+
+def remove_file(path):
+    """Deletes a meme's old file. On Windows a file can't be deleted while it is still being sent
+    (a video the panel or OBS has open): then it is deleted a little later instead of the save failing."""
+    try:
+        Path(path).unlink(missing_ok=True)
+    except OSError:
+        PENDING_DELETE.add(Path(path))
+
+
+async def retry_deletes():
+    while True:
+        await asyncio.sleep(30)
+        for p in list(PENDING_DELETE):
+            try:
+                p.unlink(missing_ok=True)
+                PENDING_DELETE.discard(p)
+            except OSError:
+                pass
+
+
+def clean_memes_dir(store):
+    """Leftovers of the app's own files that nothing uses any more (an upload cut off, an old file
+    that couldn't be deleted before the app closed)."""
+    used = {m.get(k) for m in store.memes for k in ("file", "sound")}
+    used |= {a.get("file") for a in (store.settings.get("alerts") or {}).values() if isinstance(a, dict)}
+    own = re.compile(r"^(upload-[0-9a-f]{32}|[0-9a-f]{32}-\d+(-sfx)?|alert-(follow|sub|gift|raid)-\d+)\.\w{1,8}$")
+    for f in MEMES_DIR.glob("*"):
+        if f.is_file() and f.name not in used and own.match(f.name) and time.time() - f.stat().st_mtime > 600:
+            remove_file(f)
+
+
+@web.middleware
+async def json_errors(request, handler):
+    """An unexpected error in /api/ answers with its message as JSON (the panel shows it), not an HTML page."""
+    try:
+        return await handler(request)
+    except web.HTTPException:
+        raise
+    except Exception as e:
+        if not request.path.startswith("/api/"):
+            raise
+        import traceback
+        traceback.print_exc()
+        return web.json_response({"error": f"{type(e).__name__}: {e}"[:300]}, status=500)
 
 
 def alert_timing(x, kind=None):

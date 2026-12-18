@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.5
+- **Saving or deleting a meme no longer fails until you restart.** On Windows a video can't be deleted while it is still being played (in the panel's preview or in OBS). Changing a meme's file or deleting the meme then failed, and kept failing until the app was closed. The old file is now deleted a little later instead, and the save works right away.
+- Errors while saving now show their real message instead of "Unexpected token".
+
 ## 1.5.4
 - **The update box shows up on more connections.** GitHub answers only 60 update questions an hour per internet address, and on mobile data and many home connections lots of people share one address, so the check could quietly fail. When that happens, the app now reads the version from the release page instead.
 
