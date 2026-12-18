@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.0
+- **Kick follow alerts work again** (and subs and gifted subs are reliable). Kick stopped sending follows on the public chat connection, so the follow alert never fired. They now come through Kick's official API: Kick sends them to the KickMemeScreen events server (`server/events-worker`), which passes them to your app right away. Nothing to set up and no Kick login: connect your channel and turn the alert on. The follower's name is shown as before.
+
 ## 1.5.5
 - **Saving or deleting a meme no longer fails until you restart.** On Windows a video can't be deleted while it is still being played (in the panel's preview or in OBS). Changing a meme's file or deleting the meme then failed, and kept failing until the app was closed. The old file is now deleted a little later instead, and the save works right away.
 - Errors while saving now show their real message instead of "Unexpected token".

@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.5"
+VERSION = "1.6.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -122,7 +122,8 @@ DEFAULTS = {
 ALERT_KINDS = ("follow", "sub", "gift", "raid")
 ANIMATIONS = ("pop", "slide", "drop", "left", "right", "zoom", "spin", "shake", "fade")
 EXIT_ANIMATIONS = ("shrink", "fade", "drop", "rise", "left", "right", "zoom", "spin")
-LIST_URL = os.environ.get("KMS_LIST_URL") or "https://kms-list.mcwikidiscord.workers.dev"   # opt-in list of streamers using the app
+LIST_URL = os.environ.get("KMS_LIST_URL") or "https://kms-list.mcwikidiscord.workers.dev"
+EVENTS_URL = os.environ.get("KMS_EVENTS_URL") or "wss://kms-events.mcwikidiscord.workers.dev"   # opt-in list of streamers using the app
 VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal", "hearLocal", "fill")
 PLATFORMS = ("kick", "twitch", "youtube")
 
@@ -140,6 +141,7 @@ MSG = {
         "kick_fail": "Can't connect — see the log.", "kick_404": "Channel not found. Check the name or enter the chatroom ID.",
         "log_kick_channel": "Kick: channel {slug}", "log_kick_http": "Kick: couldn't read channel info (HTTP {code})",
         "log_kick_exc": "Kick: couldn't read channel info ({err})", "log_kick_room": "Kick: chatroom {room}",
+        "log_kick_ev_on": "Kick: follow, sub and gift alerts are connected", "log_kick_ev_err": "Kick alerts (follow, sub, gift) couldn't connect: {err}",
         "log_kick_joined": "Kick: joined the chat", "log_kick_error": "Kick returned an error: {data}",
         "log_kick_conn_err": "Kick connection error: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "no meme uses this command", "why_perm": "this user isn't allowed to trigger memes",
@@ -182,6 +184,7 @@ MSG = {
         "kick_fail": "Bağlanılamıyor — günlüğe bak.", "kick_404": "Kanal bulunamadı. Adı kontrol et ya da sohbet odası ID gir.",
         "log_kick_channel": "Kick: kanal {slug}", "log_kick_http": "Kick: kanal bilgisi alınamadı (HTTP {code})",
         "log_kick_exc": "Kick: kanal bilgisi alınamadı ({err})", "log_kick_room": "Kick: sohbet odası {room}",
+        "log_kick_ev_on": "Kick: takip, abone ve hediye bildirimleri bağlandı", "log_kick_ev_err": "Kick bildirimleri (takip, abone, hediye) bağlanamadı: {err}",
         "log_kick_joined": "Kick: sohbete katılındı", "log_kick_error": "Kick hata verdi: {data}",
         "log_kick_conn_err": "Kick bağlantı hatası: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "bu komuta bağlı meme yok", "why_perm": "bu kullanıcının yetkisi yok",
@@ -223,6 +226,7 @@ MSG = {
         "kick_404": "Canal no encontrado. Revisa el nombre o escribe el ID de la sala de chat.",
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: no se pudo leer el canal (HTTP {code})",
         "log_kick_exc": "Kick: no se pudo leer el canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
+        "log_kick_ev_on": "Kick: alertas de follow, sub y regalo conectadas", "log_kick_ev_err": "Las alertas de Kick (follow, sub, regalo) no se conectaron: {err}",
         "log_kick_joined": "Kick: conectado al chat", "log_kick_error": "Kick devolvió un error: {data}",
         "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
@@ -263,6 +267,7 @@ MSG = {
         "kick_404": "Canal não encontrado. Confira o nome ou digite o ID da sala de chat.",
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: não foi possível ler o canal (HTTP {code})",
         "log_kick_exc": "Kick: não foi possível ler o canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
+        "log_kick_ev_on": "Kick: alertas de follow, sub e presente conectados", "log_kick_ev_err": "Os alertas do Kick (follow, sub, presente) não conectaram: {err}",
         "log_kick_joined": "Kick: entrou no chat", "log_kick_error": "O Kick retornou um erro: {data}",
         "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
@@ -654,6 +659,9 @@ class ChatClient:
         if self.task:
             self.task.cancel()
             self.task = None
+        if getattr(self, "side", None):
+            self.side.cancel()
+            self.side = None
         self.status("", "chat_off")
 
     async def _guard(self):
@@ -699,13 +707,15 @@ class Kick(ChatClient):
         async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
             manual = str(s["kickChatroom"]).isdigit()
             room = s["kickChatroom"] if manual else None
-            chan = None             # the channel's own id: follows and stream events come on its channel
+            chan = None             # the channel's own id: hosts come on its channel
+            uid = None              # the streamer's user id: follows, subs and gifts come through Kick's official API
             for v in ("v2", "v1"):
                 try:
                     async with http.get(f"https://kick.com/api/{v}/channels/{slug}", headers=BROWSER_HEADERS) as r:
                         if r.status == 200:
                             j = await r.json(content_type=None)
                             chan = j.get("id")
+                            uid = uid or j.get("user_id")
                             room = room or (j.get("chatroom") or {}).get("id")
                         elif not manual:
                             log("log_kick_http", {"code": r.status})
@@ -718,6 +728,8 @@ class Kick(ChatClient):
             self.status("err", "kick_404")
             return
         log("log_kick_room", {"room": room})
+        if uid and not getattr(self, "side", None):
+            self.side = asyncio.ensure_future(self._official(uid))
         keys = list(KICK_KEYS)
         if re.fullmatch(r"[a-z0-9]+", s.get("kickCustomKey") or "", re.I):
             keys.insert(0, (s["kickCustomKey"], "us2"))
@@ -777,6 +789,82 @@ class Kick(ChatClient):
             too_many = fails >= len(keys) * 2
             self.status("err" if too_many else "wait", "chat_fail" if too_many else "chat_retry")
             await asyncio.sleep(30 if too_many else 3)
+
+    def wants_events(self):
+        alerts = self.app.store.settings.get("alerts") or {}
+        return any((alerts.get(k) or {}).get("on") for k in ("follow", "sub", "gift"))
+
+    async def _official(self, uid):
+        """Follows, subs and gifted subs. Kick doesn't send them on the chat connection any more; its official
+        API sends them to our events server (server/events-worker), which passes them on right away.
+        Only connected while one of those alerts is on; no Kick login is needed."""
+        delay, gifted, said = 5, {}, None
+        while True:
+            if not self.wants_events():
+                await asyncio.sleep(5)
+                continue
+            try:
+                async with ClientSession(trust_env=True) as h, h.ws_connect(
+                        f"{EVENTS_URL}/watch?b={uid}", timeout=15, autoping=True) as ws:
+                    pinger = asyncio.ensure_future(self._ping(ws))
+                    try:
+                        async for msg in ws:
+                            if msg.type != WSMsgType.TEXT:
+                                break
+                            if msg.data == "pong":
+                                continue
+                            ev = json.loads(msg.data)
+                            if ev.get("type") == "ready":
+                                delay = 5
+                                if said != "on":
+                                    said = "on"
+                                    self.app.log("log_kick_ev_on", {})
+                            elif ev.get("type") == "error":
+                                if said != ev.get("error"):
+                                    said = ev.get("error")
+                                    self.app.log("log_kick_ev_err", {"err": said})
+                            elif isinstance(ev.get("data"), dict):
+                                self.safe(self._official_event, ev.get("type"), ev["data"], gifted)
+                            if not self.wants_events():
+                                break
+                    finally:
+                        pinger.cancel()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                err = str(e) or type(e).__name__
+                if said != err:
+                    said = err
+                    self.app.log("log_kick_ev_err", {"err": err})
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 300)
+
+    @staticmethod
+    async def _ping(ws):
+        while True:
+            await asyncio.sleep(30)
+            await ws.send_str("ping")
+
+    def _official_event(self, kind, d, gifted):
+        def name(u):
+            u = u or {}
+            return "" if u.get("is_anonymous") else str(u.get("username") or "")
+        now = time.time()
+        if kind == "channel.followed":
+            if name(d.get("follower")):
+                self.event("follow", name(d.get("follower")))
+        elif kind in ("channel.subscription.new", "channel.subscription.renewal"):
+            user = name(d.get("subscriber"))
+            if user and now - gifted.get(user.lower(), 0) > 120:
+                self.event("sub", user, months=d.get("duration") or 1)
+        elif kind == "channel.subscription.gifts":
+            names = [name(g) for g in d.get("giftees") or []]
+            for n in names:
+                if n:
+                    gifted[n.lower()] = now
+            if len(gifted) > 2000:
+                gifted.clear()
+            self.event("gift", name(d.get("gifter")) or "Anonymous", count=len(names) or 1)
 
     def _kick_event(self, name, d, gifted):
         """Follows, subs, gifted subs and hosts (Kick's raids), as kick.com's own page receives them."""
