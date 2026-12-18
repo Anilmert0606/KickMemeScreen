@@ -190,7 +190,7 @@ function checkVideoTrack(el, m) {
 // an alert without a picture (no meme chosen, or a sound-only meme): just the text
 function showTextAlert(m, alert, done) {
   if (m) playAudioMeme(m, () => {});
-  const box = makeBox(document.createElement('span'), { textOnly: true }, null, alert);
+  const box = makeBox(document.createElement('span'), { ...(alert.look || {}), textOnly: true }, null, alert);
   box.classList.add('textonly');
   stage.appendChild(box); box.fit();
   setTimeout(() => box.leave(done), Math.max(m && m.duration || 0, 5) * 1000);

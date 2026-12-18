@@ -119,6 +119,8 @@ DEFAULTS = {
     "shortcut": {},              # the desktop shortcut made at first start (Windows build): {"exe", "lnk"}
 }
 ALERT_KINDS = ("follow", "sub", "gift", "raid")
+ANIMATIONS = ("pop", "slide", "drop", "left", "right", "zoom", "spin", "shake", "fade")
+EXIT_ANIMATIONS = ("shrink", "fade", "drop", "rise", "left", "right", "zoom", "spin")
 LIST_URL = os.environ.get("KMS_LIST_URL") or "https://kms-list.mcwikidiscord.workers.dev"   # opt-in list of streamers using the app
 VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal", "hearLocal", "fill")
 PLATFORMS = ("kick", "twitch", "youtube")
@@ -1608,7 +1610,7 @@ class App:
         if not self.screens and not self.rehearsal:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
         self.emit({"type": "show", "meme": m, "by": None, "view": self.view(),
-                   "alert": {"kind": kind, "text": msg}}, self.targets())
+                   "alert": {"kind": kind, "text": msg, "look": alert_look(cfg)}}, self.targets())
         item = {"id": None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
                 "by": user, "text": msg, "phrase": None, "rehearsal": self.rehearsal, "alert": kind}
         self.history = (self.history + [item])[-30:]
@@ -1639,7 +1641,7 @@ class App:
             return None
         t = cfg.get("type") or "image"
         return {"id": "alert-" + kind, "type": t, "src": f"/memes/{f}", "volume": cfg.get("volume", 80),
-                "duration": 5 if t == "image" else 0, "start": 0, "end": 0, "name": cfg.get("name") or f}
+                "duration": 5 if t == "image" else 0, "start": 0, "end": 0, "name": cfg.get("name") or f, **alert_look(cfg)}
 
     def list_channels(self):
         """The connected channels as the public list stores them ("platform:name")."""
@@ -1896,7 +1898,8 @@ def build_web(app: App):
                 old = s.get("alerts") or {}
                 v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name") if (old.get(kind) or {}).get(f)},
                             "on": bool(x.get("on")), "text": str(x.get("text") or "").strip()[:160],
-                            "volume": max(0, min(100, int(x.get("volume", 80)) if str(x.get("volume", 80)).isdigit() else 80))}
+                            "volume": max(0, min(100, int(x.get("volume", 80)) if str(x.get("volume", 80)).isdigit() else 80)),
+                            **alert_look(x)}
                      for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
             if k == "blockedUsers":
                 v = sorted({str(x).strip().lstrip("@").lower()[:60] for x in (v if isinstance(v, list) else []) if str(x).strip()})[:500]
@@ -2405,6 +2408,24 @@ def unblock_own_files():
                     pass
     if n:
         print(f"Unblocked {n} files downloaded from the internet.")
+
+
+def alert_look(x):
+    """An alert's own entrance, exit, spot on screen and size mode (like a meme's own look)."""
+    out = {}
+    if x.get("animation") in ANIMATIONS:
+        out["animation"] = x["animation"]
+    if x.get("exitAnimation") in EXIT_ANIMATIONS:
+        out["exitAnimation"] = x["exitAnimation"]
+    if x.get("position") == "custom":
+        try:
+            out.update(position="custom", posX=max(0.0, min(100.0, float(x.get("posX", 50)))),
+                       posY=max(0.0, min(100.0, float(x.get("posY", 50)))))
+        except (TypeError, ValueError):
+            pass
+    if x.get("fill") in ("fit", "cover"):
+        out["fill"] = x["fill"]
+    return out
 
 
 def make_shortcut():
