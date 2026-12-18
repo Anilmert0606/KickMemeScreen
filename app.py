@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1781,32 +1781,39 @@ class App:
         self.emit({"type": "state", "state": self.state()})
         self.emit({"type": "view", "view": self.view()}, self.screens | self.previews)
 
+    async def check_update_once(self):
+        """Asks GitHub for the latest release. Returns its version, or raises when GitHub can't be reached."""
+        test = os.environ.get("KMS_UPDATE_TEST")     # build tests: {"tag", "zip", "sums"} with local files
+        if test:
+            t = json.loads(test)
+            j = {"tag_name": t["tag"], "assets": [{"name": "KickMemeScreen-Windows.zip", "browser_download_url": t["zip"]},
+                                                  {"name": "SHA256SUMS.txt", "browser_download_url": t["sums"]}]}
+        else:
+            async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
+                async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                    headers={"User-Agent": f"{APP_NAME}/{VERSION}",
+                                             "Accept": "application/vnd.github+json"}) as r:
+                    if r.status != 200:
+                        raise RuntimeError(f"HTTP {r.status}")
+                    j = await r.json()
+        tag = str(j.get("tag_name") or "")
+        if tag and version_tuple(tag) > version_tuple(VERSION) and (self.update or {}).get("version") != tag.lstrip("v"):
+            assets = {a.get("name"): a.get("browser_download_url") for a in j.get("assets") or []}
+            self.update = {"version": tag.lstrip("v"), "url": j.get("html_url") or f"https://github.com/{REPO}/releases/latest",
+                           "zip": assets.get("KickMemeScreen-Windows.zip"), "sums": assets.get("SHA256SUMS.txt")}
+            self.log("log_update", {"v": self.update["version"]})
+            self.broadcast_state()
+        return tag.lstrip("v")
+
     async def check_updates(self):
         await asyncio.sleep(5)
         while True:
             if self.store.settings.get("updateCheck", True) and not self.args.wav:
                 try:
-                    test = os.environ.get("KMS_UPDATE_TEST")     # build tests: {"tag", "zip", "sums"} with local files
-                    if test:
-                        t = json.loads(test)
-                        j = {"tag_name": t["tag"], "assets": [{"name": "KickMemeScreen-Windows.zip", "browser_download_url": t["zip"]},
-                                                              {"name": "SHA256SUMS.txt", "browser_download_url": t["sums"]}]}
-                    else:
-                        async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
-                            async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
-                                                headers={"User-Agent": f"{APP_NAME}/{VERSION}",
-                                                         "Accept": "application/vnd.github+json"}) as r:
-                                j = await r.json() if r.status == 200 else {}
-                    tag = str(j.get("tag_name") or "")
-                    if tag and version_tuple(tag) > version_tuple(VERSION) and (self.update or {}).get("version") != tag.lstrip("v"):
-                        assets = {a.get("name"): a.get("browser_download_url") for a in j.get("assets") or []}
-                        self.update = {"version": tag.lstrip("v"), "url": j.get("html_url") or f"https://github.com/{REPO}/releases/latest",
-                                       "zip": assets.get("KickMemeScreen-Windows.zip"), "sums": assets.get("SHA256SUMS.txt")}
-                        self.log("log_update", {"v": self.update["version"]})
-                        self.broadcast_state()
+                    await self.check_update_once()
                 except Exception:
                     pass        # offline or rate-limited: try again later
-            await asyncio.sleep(6 * 3600)
+            await asyncio.sleep(30 * 60)
 
     async def restart_listener(self):
         if self.listener.running:
@@ -2140,6 +2147,15 @@ def build_web(app: App):
         if url.startswith((f"https://github.com/{REPO}/", "https://anilmert0606.github.io/KickMemeScreen/")):
             webbrowser.open(url)
         return web.json_response({"ok": True})
+
+    @routes.post("/api/update/check")
+    async def update_check(_):
+        """The "Check now" button in Settings."""
+        try:
+            latest = await app.check_update_once()
+        except Exception as e:
+            return web.json_response({"error": str(e) or type(e).__name__}, status=502)
+        return web.json_response({"current": VERSION, "latest": latest, "update": (app.update or {}).get("version")})
 
     @routes.post("/api/update/install")
     async def update_install(_):

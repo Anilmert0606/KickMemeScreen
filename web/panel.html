@@ -269,7 +269,7 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .update .bar { height: 4px; border-radius: 4px; background: rgba(198,255,61,.18); margin-top: 8px; overflow: hidden; display: none; }
 .update .bar i { display: block; height: 100%; width: 0; background: var(--volt); transition: width .3s; }
 .update.busy { cursor: progress; } .update.busy .bar { display: block; } .update.err { border-color: var(--bad, #ff5a5a); }
-.update a { display: inline-block; margin-top: 6px; color: var(--muted); font-size: 12px; text-decoration: underline; }
+.update a { display: table; margin-top: 6px; color: var(--muted); font-size: 12px; text-decoration: underline; }
 .update.show { display: block; } .update b { display: block; color: var(--volt); font-size: 14px; } .update:hover { border-color: var(--volt); }
 /* chat platforms */
 .plat { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
@@ -768,7 +768,8 @@ details.manual > summary + * { margin-top: 14px; }
             <h2 data-i="app_title">App</h2>
             <div class="field"><span class="label" data-i="upd_check">Tell me when a new version is out</span>
               <div class="seg" id="segUpdate"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
-              <div class="hint" data-i="upd_hint">Checks GitHub a few times a day. Nothing is downloaded or installed by itself.</div></div>
+              <div class="hint" data-i="upd_hint">Checks GitHub a few times a day. Nothing is downloaded or installed by itself.</div>
+              <div class="kv" style="margin-top:10px"><span class="hint" style="margin:0" id="updVer"></span><button class="btn sm" type="button" id="updCheckBtn" data-i="upd_check_now"></button></div></div>
             <div class="field"><span class="label" data-i="ls_title"></span>
               <div class="seg" id="segList"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
               <div class="hint"><span data-i="ls_hint"></span> <a href="#" id="lsSite" data-i="ls_see"></a></div></div>
@@ -1134,7 +1135,7 @@ const I18N = {
     ex_spin: "Spin",
     app_title: "App",
     upd_check: "Tell me when a new version is out",
-    upd_hint: "Checks GitHub a few times a day. Nothing is downloaded or installed by itself.",
+    upd_hint: "Checks GitHub every 30 minutes and shows a green box in the left menu. Nothing is installed until you click it.",
     pick_photo: "Choose photo",
     pick_video: "Choose video",
     f_hotkey: "Keyboard shortcut",
@@ -1281,6 +1282,11 @@ const I18N = {
     al_look: "Look: animation and spot on screen",
     al_clip: "Play only a part",
     al_clip_hint: "Play it here, stop where you want, then press “Use current time”. With an end time, “Show for” is ignored.",
+    upd_check_now: "Check now",
+    upd_yours: "You have {v}",
+    upd_found: "{v} is out: click the green box in the left menu to update.",
+    upd_latest: "You have the latest version ({v}).",
+    upd_fail: "Couldn't reach GitHub: {err}",
   },
   tr: {
     nav_live: "Canlı",
@@ -1477,7 +1483,7 @@ const I18N = {
     ex_spin: "Dön",
     app_title: "Program",
     upd_check: "Yeni sürüm çıkınca haber ver",
-    upd_hint: "Günde birkaç kez GitHub'a bakar. Kendiliğinden hiçbir şey indirmez veya kurmaz.",
+    upd_hint: "30 dakikada bir GitHub'a bakar, yeni sürüm varsa sol menüde yeşil bir kutu çıkar. Sen tıklamadan hiçbir şey kurulmaz.",
     pick_photo: "Fotoğraf seç",
     pick_video: "Video seç",
     f_hotkey: "Kısayol tuşu",
@@ -1624,6 +1630,11 @@ const I18N = {
     al_look: "Görünüm: animasyon ve ekrandaki yeri",
     al_clip: "Sadece bir kısmını oynat",
     al_clip_hint: "Burada oynat, istediğin yerde durdur, sonra “Şu anki saniye” düğmesine bas. Bitiş zamanı varsa gösterim süresine bakılmaz.",
+    upd_check_now: "Şimdi kontrol et",
+    upd_yours: "Sendeki sürüm: {v}",
+    upd_found: "{v} çıktı: güncellemek için sol menüdeki yeşil kutuya tıkla.",
+    upd_latest: "En son sürüm sende ({v}).",
+    upd_fail: "GitHub'a ulaşılamadı: {err}",
   },
   es: {
     nav_live: "En vivo",
@@ -1820,7 +1831,7 @@ const I18N = {
     ex_spin: "Girar",
     app_title: "App",
     upd_check: "Avisarme cuando salga una nueva versión",
-    upd_hint: "Consulta GitHub unas pocas veces al día. No descarga ni instala nada por su cuenta.",
+    upd_hint: "Consulta GitHub cada 30 minutos y muestra un recuadro verde en el menú de la izquierda. No se instala nada hasta que hagas clic.",
     pick_photo: "Elegir foto",
     pick_video: "Elegir video",
     f_hotkey: "Atajo de teclado",
@@ -1967,6 +1978,11 @@ const I18N = {
     al_look: "Aspecto: animación y lugar en pantalla",
     al_clip: "Reproducir solo una parte",
     al_clip_hint: "Reprodúcelo aquí, páralo donde quieras y pulsa “Usar el tiempo actual”. Con un tiempo de fin, “Mostrar durante” no cuenta.",
+    upd_check_now: "Comprobar ahora",
+    upd_yours: "Tienes la {v}",
+    upd_found: "Salió la {v}: haz clic en el recuadro verde del menú de la izquierda para actualizar.",
+    upd_latest: "Tienes la última versión ({v}).",
+    upd_fail: "No se pudo conectar con GitHub: {err}",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2163,7 +2179,7 @@ const I18N = {
     ex_spin: "Girar",
     app_title: "App",
     upd_check: "Avisar quando sair uma nova versão",
-    upd_hint: "Consulta o GitHub algumas vezes por dia. Nada é baixado ou instalado sozinho.",
+    upd_hint: "Consulta o GitHub a cada 30 minutos e mostra uma caixa verde no menu da esquerda. Nada é instalado até você clicar.",
     pick_photo: "Escolher foto",
     pick_video: "Escolher vídeo",
     f_hotkey: "Atalho de teclado",
@@ -2310,6 +2326,11 @@ const I18N = {
     al_look: "Visual: animação e posição na tela",
     al_clip: "Tocar só uma parte",
     al_clip_hint: "Toque aqui, pare onde quiser e aperte “Usar o tempo atual”. Com um tempo de fim, “Mostrar por” não conta.",
+    upd_check_now: "Verificar agora",
+    upd_yours: "Você tem a {v}",
+    upd_found: "Saiu a {v}: clique na caixa verde do menu da esquerda para atualizar.",
+    upd_latest: "Você tem a versão mais recente ({v}).",
+    upd_fail: "Não deu para acessar o GitHub: {err}",
   },
 };
 let LANG = 'en';
@@ -2432,6 +2453,7 @@ function render() {
   $('sSize').oninput = () => { $('oSize').textContent = $('sSize').value + '%'; drawStage(mainStage); };
   renderLook(s);
   seg('segUpdate', String(s.updateCheck !== false), v => setSetting({ updateCheck: v === 'true' }));
+  $('updVer').textContent = t('upd_yours', { v: 'v' + S.version });
   seg('segQueue', s.queueMode || 'queue', v => setSetting({ queueMode: v }));
   const fm = fillMode(s.fill);
   seg('segFill', fm, v => setSetting({ fill: v || false }));
@@ -2761,6 +2783,15 @@ memesView.ondrop = (e) => {
 };
 
 /* ---------- update ---------- */
+$('updCheckBtn').onclick = async () => {
+  const b = $('updCheckBtn'); b.disabled = true;
+  try {
+    const r = await api('/api/update/check', {});
+    if (r.update) toast(t('upd_found', { v: 'v' + r.update }), 'ok');
+    else toast(t('upd_latest', { v: 'v' + r.current }), 'ok');
+  } catch (e) { toast(t('upd_fail', { err: e.message }), 'bad'); }
+  b.disabled = false;
+};
 let upd = null;   // { phase, text } while an update runs
 function drawUpdate() {
   const box = $('updateBox');

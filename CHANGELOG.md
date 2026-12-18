@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+- **Updates show up sooner.** The app now looks for a new version every 30 minutes (it was every 6 hours), so the green "New version" box in the left menu appears even if the app stayed open.
+- **Check now.** Settings → App has a "Check now" button and shows which version you have.
+
 ## 1.5.1
 - **Alerts have their own file.** Instead of picking one of your memes, upload a photo, GIF, video or sound for each alert (follow, sub, gifted subs, raid), with its own volume. Alerts set up in 1.5.0 keep the meme they had, copied as their own file.
 - **Alert look.** Each alert can have its own entrance and exit animation, its own spot on the screen (drag it on the small preview), its own size and size mode. Left on "Same as Settings", it looks like your memes. The alert text grows and shrinks with the size.
