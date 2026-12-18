@@ -112,10 +112,14 @@ DEFAULTS = {
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
     "alerts": {},                # follow/sub/gift/raid → {"on", "meme", "text"}; empty text = the default text
-    "chatAsked": False,          # the "connect your chat" step was shown (first run, or first start of 1.5)
+    "chatAsked": False,
+    "listOptIn": None,           # shown in the public list of streamers using the app: None = not asked yet
+    "listId": "",                # random id of this copy, so only it can change or remove its channels there
+    "listJoined": [],            # "platform:channel" entries this copy added to the list          # the "connect your chat" step was shown (first run, or first start of 1.5)
     "shortcut": {},              # the desktop shortcut made at first start (Windows build): {"exe", "lnk"}
 }
 ALERT_KINDS = ("follow", "sub", "gift", "raid")
+LIST_URL = os.environ.get("KMS_LIST_URL") or "https://kms-list.mcwikidiscord.workers.dev"   # opt-in list of streamers using the app
 VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal", "hearLocal", "fill")
 PLATFORMS = ("kick", "twitch", "youtube")
 
@@ -1469,6 +1473,7 @@ class App:
         self.logs = []          # (time, key, params)
         self.history = []       # recent triggers
         self.alert_seen = {}    # (kind, platform, user) → time, so one event that arrives twice shows once
+        self._list_task, self._list_again = None, False
 
     @property
     def lang(self):
@@ -1610,6 +1615,61 @@ class App:
         self.emit({"type": "fired", "item": item, "stats": None})
         return True
 
+    def list_channels(self):
+        """The connected channels as the public list stores them ("platform:name")."""
+        s, out = self.store.settings, set()
+        for p in PLATFORMS:
+            raw = str(s.get(p + "Channel") or "").strip()
+            if not raw or not s.get(p + "Auto"):
+                continue
+            if p == "youtube":
+                kind, ident = youtube_target(raw)
+                name = ident[1:] if kind == "channel" and ident.startswith("@") else ""
+            elif p == "twitch":
+                name = twitch_channel(raw)
+            else:
+                name = raw.lower()
+            if re.fullmatch(r"[A-Za-z0-9_.-]{2,40}", name or ""):
+                out.add(f"{p}:{name}")
+        return out
+
+    def sync_list(self):
+        """Adds the streamer's channels to the public list (only after they said yes), and takes
+        them off again when they say no or disconnect a channel."""
+        if self.args.wav or self.args.no_browser and not os.environ.get("KMS_LIST_TEST"):
+            return
+        if self._list_task and not self._list_task.done():
+            self._list_again = True
+            return
+        self._list_task = asyncio.ensure_future(self._sync_list())
+
+    async def _sync_list(self):
+        s = self.store.settings
+        if not s.get("listId"):
+            s["listId"] = uuid.uuid4().hex
+        want = self.list_channels() if s.get("listOptIn") else set()
+        joined = set(s.get("listJoined") or [])
+        try:
+            async with ClientSession(timeout=ClientTimeout(total=20), trust_env=True) as http:
+                for entry in sorted(joined - want) + sorted(want):
+                    p, name = entry.split(":", 1)
+                    path = "/join" if entry in want else "/leave"
+                    async with http.post(LIST_URL + path, json={"platform": p, "channel": name, "id": s["listId"]},
+                                         headers={"User-Agent": f"{APP_NAME}/{VERSION}"}) as r:
+                        if r.status == 200:
+                            joined = joined | {entry} if path == "/join" else joined - {entry}
+                        elif r.status == 409:
+                            joined.discard(entry)       # someone else's copy already lists this channel
+                        else:
+                            print(f"List {path} {entry}: HTTP {r.status}")
+        except Exception as e:
+            print(f"List update failed: {e!r}")       # offline: tried again at the next start
+        s["listJoined"] = sorted(joined)
+        self.store.save()
+        if self._list_again:
+            self._list_again = False
+            self.sync_list()
+
     def on_hotkey(self, mid):
         m = self.store.get(mid)
         if m and m.get("enabled", True):
@@ -1677,7 +1737,7 @@ class App:
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
             "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
-            "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "os": f"{platform.system()} {platform.release()} ({platform.version()})",
+            "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "listUrl": LIST_URL, "os": f"{platform.system()} {platform.release()} ({platform.version()})",
             "starter": (PACKS_DIR / "starter" / "pack.json").exists(), "window": dict(WINDOW),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
@@ -1801,8 +1861,10 @@ def build_web(app: App):
         before = tuple(s[k] for k in watched)
         was_rehearsal = bool(s.get("rehearsal"))
         for k, v in body.items():
-            if k == "shortcut":
+            if k in ("shortcut", "listId", "listJoined"):
                 continue
+            if k == "listOptIn":
+                v = bool(v)
             if k == "alerts":
                 v = {kind: {"on": bool(x.get("on")), "meme": str(x.get("meme") or "")[:64], "text": str(x.get("text") or "").strip()[:160]}
                      for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
@@ -1811,6 +1873,8 @@ def build_web(app: App):
             if k in DEFAULTS:
                 s[k] = v
         app.store.save()
+        if "listOptIn" in body:
+            app.sync_list()
         if was_rehearsal != bool(s.get("rehearsal")):
             app.last_fired.clear()   # rehearsal tries must not hold memes back on stream
             app.user_last.clear()
@@ -1975,6 +2039,7 @@ def build_web(app: App):
             s[platform + "Auto"] = False
             client.disconnect()
         app.store.save()
+        app.sync_list()
         app.broadcast_state()
         return web.json_response({"ok": True})
 
@@ -1993,7 +2058,7 @@ def build_web(app: App):
     async def open_link(request):
         """Opens a release page in the real web browser (links can't leave the app window)."""
         url = str((await request.json()).get("url", ""))
-        if url.startswith(f"https://github.com/{REPO}/"):
+        if url.startswith((f"https://github.com/{REPO}/", "https://anilmert0606.github.io/KickMemeScreen/")):
             webbrowser.open(url)
         return web.json_response({"ok": True})
 
@@ -2128,6 +2193,8 @@ async def main(args, ready=None):
             client.connect()
     if not args.no_browser:
         asyncio.ensure_future(auto_shortcut(app))
+    if app.store.settings.get("listOptIn"):
+        app.loop.call_later(20, app.sync_list)   # keeps the channel on the list (it drops off after 30 days unused)
     app.hotkeys.apply()
     asyncio.ensure_future(app.check_updates())
     if args.browser:

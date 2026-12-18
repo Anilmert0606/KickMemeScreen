@@ -54,6 +54,11 @@ h2 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.03em; margin: 0 0 10px
 .sub { color: var(--muted); margin: 0 0 34px; max-width: 700px; }
 .flow img { width: 100%; border-radius: 18px; border: 1px solid var(--line); display: block; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.stsub { color: var(--muted); margin: -6px 0 18px; }
+.streamers { display: flex; flex-wrap: wrap; gap: 10px; }
+.streamers a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px 9px 10px; border-radius: 999px; background: var(--ink-2); border: 1px solid var(--line); color: inherit; text-decoration: none; font-weight: 600; }
+.streamers a:hover { border-color: var(--volt, #c6ff3d); }
+.streamers i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font: 800 11px monospace; font-style: normal; color: #0b0c0f; }
 .f { background: var(--ink-2); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
 .f i { font-style: normal; font-size: 26px; display: block; margin-bottom: 10px; }
 .f b { display: block; font-size: 18px; margin-bottom: 4px; letter-spacing: -.01em; }
@@ -154,6 +159,12 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
   </div>
 </div></section>
 
+<section id="streamers" hidden><div class="wrap">
+  <h2 data-i="st_title">Streamers using KickMemeScreen</h2>
+  <p class="stsub" data-i="st_sub">Streamers who chose to be listed in the app. Drop by and say a meme phrase in chat!</p>
+  <div class="streamers" id="streamerList"></div>
+</div></section>
+
 <section class="faq"><div class="wrap">
   <h2 data-i="faq">Questions</h2>
   <details><summary data-i="q1">Does it work with Streamlabs or other apps?</summary><p data-i="a1">Yes. Anything that has a Browser Source works: OBS, Streamlabs Desktop, Meld and others.</p></details>
@@ -204,6 +215,7 @@ const T = {
     q2: 'Oyunumu yavaşlatır mı?', a2: 'Vosk çok az işlemci kullanır. Whisper daha ağırdır; NVIDIA ekran kartında çalıştırabilirsin.',
     q3: 'Mac ya da Linux?', a3: 'Hazır indirme Windows için. Mac ve Linux\'ta kaynak koddan Python ile çalıştırabilirsin.',
     q4: 'Gerçekten ücretsiz mi?', a4: 'Evet. GPL-3.0 lisanslı açık kaynak. Reklam, hesap ya da abonelik yok.',
+    st_title: 'KickMemeScreen kullanan yayıncılar', st_sub: 'Programdan listede görünmeyi seçen yayıncılar. Uğra, sohbete bir meme cümlesi yaz!',
     final: 'Meme atmaya hazır mısın?', final_sub: 'İndir, OBS\'e ekle, cümleyi söyle.', foot: 'Kick, Twitch, YouTube veya OBS ile bağlantılı değildir.',
   },
   es: {
@@ -234,6 +246,7 @@ const T = {
     q2: '¿Hace más lento mi juego?', a2: 'Vosk usa muy poca CPU. Whisper es más pesado; puedes ejecutarlo en una GPU NVIDIA.',
     q3: '¿Mac o Linux?', a3: 'La descarga lista es para Windows. En Mac y Linux puedes ejecutarlo desde el código fuente con Python.',
     q4: '¿De verdad es gratis?', a4: 'Sí. Es código abierto con licencia GPL-3.0. Sin anuncios, sin cuenta, sin suscripción.',
+    st_title: 'Streamers que usan KickMemeScreen', st_sub: 'Streamers que eligieron salir en la lista desde la app. ¡Pásate y escribe una frase de meme en el chat!',
     final: '¿Listo para los memes?', final_sub: 'Descárgalo, añádelo a OBS y di la frase.', foot: 'No está afiliado a Kick, Twitch, YouTube ni OBS.',
   },
   pt: {
@@ -264,6 +277,7 @@ const T = {
     q2: 'Deixa meu jogo mais lento?', a2: 'O Vosk usa muito pouca CPU. O Whisper é mais pesado; dá para rodar numa GPU NVIDIA.',
     q3: 'Mac ou Linux?', a3: 'O download pronto é para Windows. No Mac e no Linux você pode rodar pelo código-fonte com Python.',
     q4: 'É grátis mesmo?', a4: 'Sim. É código aberto com licença GPL-3.0. Sem anúncios, sem conta, sem assinatura.',
+    st_title: 'Streamers que usam o KickMemeScreen', st_sub: 'Streamers que escolheram aparecer na lista pelo app. Passe lá e diga uma frase de meme no chat!',
     final: 'Pronto para os memes?', final_sub: 'Baixe, adicione ao OBS e fale a frase.', foot: 'Não é afiliado à Kick, Twitch, YouTube ou OBS.',
   },
 };
@@ -286,6 +300,21 @@ document.querySelectorAll('.langs button').forEach(b => b.onclick = () => setLan
 let saved = null; try { saved = localStorage.getItem('kms-lang'); } catch (_) {}
 const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
 setLang(saved || (T[nav] ? nav : 'en'));
+// streamers who chose "show my channel in the list" in the app
+fetch('https://kms-list.mcwikidiscord.workers.dev/list').then(r => r.json()).then(j => {
+  const P = { kick: ['K', '#53fc18', 'https://kick.com/'], twitch: ['T', '#a970ff', 'https://www.twitch.tv/'], youtube: ['▶', '#ff4e45', 'https://www.youtube.com/@'] };
+  const list = (j.streamers || []).filter(x => P[x.platform] && /^[A-Za-z0-9_.-]{2,40}$/.test(x.channel));
+  if (!list.length) return;
+  list.sort(() => Math.random() - .5);           // nobody is always first
+  const box = document.getElementById('streamerList');
+  for (const x of list.slice(0, 200)) {
+    const [l, c, u] = P[x.platform], a = document.createElement('a'), i = document.createElement('i');
+    a.href = u + x.channel; a.target = '_blank'; a.rel = 'noopener';
+    i.textContent = l; i.style.background = c; if (x.platform === 'youtube') i.style.color = '#fff';
+    a.append(i, x.channel); box.append(a);
+  }
+  document.getElementById('streamers').hidden = false;
+}).catch(() => {});
 fetch('https://api.github.com/repos/Anilmert0606/KickMemeScreen/releases/latest').then(r => r.json()).then(j => {
   if (j.tag_name) document.getElementById('ver').textContent = j.tag_name + ' · Windows 10/11';
 }).catch(() => {});
