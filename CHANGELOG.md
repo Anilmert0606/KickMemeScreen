@@ -4,6 +4,7 @@
 - **Alerts.** A new Alerts page: when someone follows, subscribes, gifts subs or raids (hosts on Kick), show the meme you picked with your own text, for example “{user} just followed!”. Each alert can be turned on separately and tried with the Test button. Works with Kick, Twitch and YouTube (follows come from Kick: Twitch and YouTube don't share them without signing in).
 - **Desktop shortcut.** The app puts a KickMemeScreen shortcut on the desktop the first time it starts. If you delete it, it stays deleted; you can add it again in Settings.
 - **OBS setup with pictures.** The OBS page now shows each step with a picture of the OBS window. The "Add to OBS automatically" button (OBS WebSocket) is gone: setting up the WebSocket password took longer than adding the source by hand.
+- **Connect your chat on the first start.** Right after choosing the language, the app asks for your Kick, Twitch or YouTube channel, so chat commands and alerts work from the start. People updating who never connected a chat are asked once too; "Skip for now" keeps it voice only.
 - Meme editor: once you choose a photo, video or sound, the link field is hidden, so typing the meme's name there no longer replaces your file.
 
 ## 1.4.4

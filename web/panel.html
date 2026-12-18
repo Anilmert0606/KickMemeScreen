@@ -322,6 +322,11 @@ details.adv[open] summary::before { transform: rotate(90deg); }
 .welcome .box { width: min(520px, 92vw); background: var(--ink-2); border: 1px solid var(--line); border-radius: 22px; padding: 34px; text-align: center; animation: rise .3s ease; }
 .welcome img { width: 74px; } .welcome h2 { font-size: 26px; margin: 16px 0 6px; letter-spacing: -.02em; } .welcome p { color: var(--muted); margin: 0 0 22px; }
 .welcome .field { text-align: left; }
+.welcome .wstep { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--volt); }
+.welcome #wBox2 h2 { margin-top: 8px; }
+.wchat { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.wchat i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font: 800 14px var(--mono); font-style: normal; color: #0b0c0f; flex: none; }
+.wchat input { flex: 1; }
 .welcome .seg button { padding-left: 4px; padding-right: 4px; }
 .check { display: flex; gap: 10px; align-items: center; margin-top: 18px; text-align: left; cursor: pointer; font-size: 14px; color: var(--muted); }
 .check input { width: 18px; height: 18px; accent-color: var(--volt); flex: none; margin: 0; }
@@ -792,7 +797,7 @@ details.manual > summary + * { margin-top: 14px; }
 </div>
 
 <div class="welcome" id="welcome">
-  <div class="box">
+  <div class="box" id="wBox1">
     <img src="/static/icon.svg" alt="">
     <h2 data-i="w_title">Welcome to KickMemeScreen</h2>
     <p data-i="w_sub">Say a phrase on stream — the meme pops up. Pick your languages to start.</p>
@@ -800,6 +805,17 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="field"><span class="label" data-i="speech_lang">Language you speak on stream</span><select id="wSpeech"></select></div>
     <label class="check" id="wStarterRow"><input type="checkbox" id="wStarter" checked><span data-ih="w_starter">Add an example meme to try: say <b>“he dayı”</b> or type <b>!dayı</b> in chat</span></label>
     <button class="btn primary" id="wGo" style="width:100%; margin-top:24px" data-i="w_go">Let's go</button>
+  </div>
+  <div class="box" id="wBox2" style="display:none">
+    <div class="wstep" data-i="wc_step"></div>
+    <h2 data-i="wc_title"></h2>
+    <p data-i="wc_sub"></p>
+    <div class="wchat"><i style="background:#53fc18">K</i><input type="text" id="wc-kick" placeholder="kick.com/yourchannel" autocomplete="off"></div>
+    <div class="wchat"><i style="background:#a970ff">T</i><input type="text" id="wc-twitch" placeholder="twitch.tv/yourchannel" autocomplete="off"></div>
+    <div class="wchat"><i style="background:#ff4e45; color:#fff">▶</i><input type="text" id="wc-youtube" placeholder="youtube.com/@yourchannel" autocomplete="off"></div>
+    <p class="hint" style="margin:10px 0 0; text-align:left" data-i="wc_hint"></p>
+    <button class="btn primary" id="wcGo" style="width:100%; margin-top:20px" data-i="wc_go"></button>
+    <button class="btn ghost" id="wcSkip" style="width:100%; margin-top:8px" data-i="wc_skip"></button>
   </div>
 </div>
 
@@ -1125,6 +1141,14 @@ const I18N = {
     sc_btn: "Put a shortcut on the desktop",
     sc_hint: "Opens KickMemeScreen from the desktop, no need to find the folder.",
     sc_done: "Shortcut added to the desktop ✓",
+    wc_step: "Step 2 of 2",
+    wc_title: "Connect your chat",
+    wc_sub: "So viewers can trigger memes with !commands and follow/sub alerts can show up. Type your channel name; fill in only the platforms you stream on.",
+    wc_hint: "Read-only, no login or password needed. You can change it later on the Chat page.",
+    wc_go: "Connect",
+    wc_skip: "Skip for now (voice only)",
+    wc_none: "Type at least one channel name, or click Skip.",
+    wc_done: "Chat connected ✓",
   },
   tr: {
     nav_live: "Canlı",
@@ -1441,6 +1465,14 @@ const I18N = {
     sc_btn: "Masaüstüne kısayol koy",
     sc_hint: "KickMemeScreen'i masaüstünden açarsın, klasörü bulmana gerek kalmaz.",
     sc_done: "Masaüstüne kısayol eklendi ✓",
+    wc_step: "Adım 2 / 2",
+    wc_title: "Sohbetini bağla",
+    wc_sub: "Böylece izleyiciler !komutlarla meme atabilir, takip/abone bildirimleri gelir. Kanal adını yaz; sadece yayın yaptığın platformları doldur.",
+    wc_hint: "Sadece okur, giriş ya da şifre gerekmez. Sonra Sohbet sayfasından değiştirebilirsin.",
+    wc_go: "Bağla",
+    wc_skip: "Şimdilik geç (sadece ses)",
+    wc_none: "En az bir kanal adı yaz ya da Geç'e tıkla.",
+    wc_done: "Sohbet bağlandı ✓",
   },
   es: {
     nav_live: "En vivo",
@@ -1757,6 +1789,14 @@ const I18N = {
     sc_btn: "Poner un acceso directo en el escritorio",
     sc_hint: "Abre KickMemeScreen desde el escritorio, sin buscar la carpeta.",
     sc_done: "Acceso directo añadido al escritorio ✓",
+    wc_step: "Paso 2 de 2",
+    wc_title: "Conecta tu chat",
+    wc_sub: "Así los espectadores pueden lanzar memes con !comandos y llegan las alertas de follows y subs. Escribe el nombre de tu canal; rellena solo las plataformas donde transmites.",
+    wc_hint: "Solo lectura, sin iniciar sesión ni contraseña. Puedes cambiarlo luego en la página Chat.",
+    wc_go: "Conectar",
+    wc_skip: "Omitir por ahora (solo voz)",
+    wc_none: "Escribe al menos un nombre de canal, o haz clic en Omitir.",
+    wc_done: "Chat conectado ✓",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2073,6 +2113,14 @@ const I18N = {
     sc_btn: "Colocar um atalho na área de trabalho",
     sc_hint: "Abre o KickMemeScreen pela área de trabalho, sem procurar a pasta.",
     sc_done: "Atalho adicionado à área de trabalho ✓",
+    wc_step: "Passo 2 de 2",
+    wc_title: "Conecte o seu chat",
+    wc_sub: "Assim os espectadores podem mandar memes com !comandos e chegam os alertas de follow e inscrição. Digite o nome do seu canal; preencha só as plataformas onde você faz live.",
+    wc_hint: "Só leitura, sem login nem senha. Você pode mudar depois na página Chat.",
+    wc_go: "Conectar",
+    wc_skip: "Pular por agora (só voz)",
+    wc_none: "Digite pelo menos um nome de canal, ou clique em Pular.",
+    wc_done: "Chat conectado ✓",
   },
 };
 let LANG = 'en';
@@ -2768,8 +2816,32 @@ function welcome() {
   const paint = () => { LANG = ui; applyLang(); seg('wUi', ui, v => { ui = v; paint(); }); };
   paint(); $('welcome').classList.add('show');
   $('wGo').onclick = async () => {
-    await setSetting({ uiLang: ui, speechLang: sel.value }); $('welcome').classList.remove('show');
+    await setSetting({ uiLang: ui, speechLang: sel.value });
     if (S.starter && !S.memes.length && $('wStarter').checked) addStarter();
+    if (needChat()) chatStep(true); else $('welcome').classList.remove('show');
+  };
+}
+// connecting the chat is easy to miss on its own page, so the first start asks for it right away
+// (also once for people updating from a version without this step)
+const needChat = () => !S.settings.chatAsked && !PLATS.some(p => S.settings[p + 'Channel']);
+function chatStep(second) {
+  document.querySelector('#wBox2 .wstep').style.display = second ? '' : 'none';
+  $('wBox1').style.display = 'none'; $('wBox2').style.display = ''; $('welcome').classList.add('show');
+  $('wc-kick').focus();
+  const done = () => { setSetting({ chatAsked: true }); $('welcome').classList.remove('show'); };
+  $('wcSkip').onclick = done;
+  for (const p of PLATS) $('wc-' + p).onkeydown = (e) => { if (e.key === 'Enter') $('wcGo').click(); };
+  $('wcGo').onclick = async () => {
+    const todo = PLATS.filter(p => $('wc-' + p).value.trim());
+    if (!todo.length) { toast(t('wc_none'), 'bad'); $('wc-kick').focus(); return; }
+    $('wcGo').disabled = true;
+    let ok = 0;
+    for (const p of todo) {
+      try { await api('/api/chat/' + p, { connect: true, channel: $('wc-' + p).value.trim() }); ok++; }
+      catch (e) { toast(e.message, 'bad'); }
+    }
+    $('wcGo').disabled = false;
+    if (ok) { toast(t('wc_done'), 'ok'); done(); }
   };
 }
 
@@ -2780,6 +2852,7 @@ function onMsg(msg) {
       const first = !S; S = msg.state;
       if (S.settings.uiLang && S.settings.uiLang !== LANG) { LANG = S.settings.uiLang; applyLang(); }
       if (first && !S.settings.uiLang) welcome();
+      else if (first && needChat()) chatStep();
       if (first) $('log').textContent = S.logs.join('\n');
       render(); break;
     }

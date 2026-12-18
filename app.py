@@ -112,6 +112,7 @@ DEFAULTS = {
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
     "alerts": {},                # follow/sub/gift/raid → {"on", "meme", "text"}; empty text = the default text
+    "chatAsked": False,          # the "connect your chat" step was shown (first run, or first start of 1.5)
     "shortcut": {},              # the desktop shortcut made at first start (Windows build): {"exe", "lnk"}
 }
 ALERT_KINDS = ("follow", "sub", "gift", "raid")
