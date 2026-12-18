@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+- **Voice commands for OBS.** A new Voice commands page: say your wake word and then a command, for example “Jarvis, game mode”, and OBS switches to your game scene. Commands can also mute, unmute or toggle a sound source, and start or stop recording. You choose the wake word yourself (the page shows how the app hears you, so you can pick a word it understands), and commands only work right after it, so OBS never changes by accident while you talk. The words of a command don't also fire a meme.
+- **OBS WebSocket only for those who want it.** Voice commands need OBS's own WebSocket server (OBS 28 or later). The page explains with pictures how to turn it on and, if OBS asks for one, where to copy the password; nobody else has to touch it. Your scenes and sound sources are read from OBS, so you pick them from a list, and each command has a Try button.
+
 ## 1.6.0
 - **Kick follow alerts work again** (and subs and gifted subs are reliable). Kick stopped sending follows on the public chat connection, so the follow alert never fired. They now come through Kick's official API: Kick sends them to the KickMemeScreen events server (`server/events-worker`), which passes them to your app right away. Nothing to set up and no Kick login: connect your channel and turn the alert on. The follower's name is shown as before.
 

@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -112,6 +112,11 @@ DEFAULTS = {
     "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
+    "cmdOn": False,              # voice commands for OBS ("Jarvis, game mode" → switch scene)
+    "cmdWake": "",               # the word said before a command
+    "cmds": [],                  # [{"id", "phrase", "action", "target"}]
+    "obsPort": 4455,             # OBS WebSocket (only for voice commands)
+    "obsPassword": "",
     "alerts": {},                # follow/sub/gift/raid → {"on", "text", "file", "type", "name", "volume", "duration", "start", "end", look}; empty text = the default text
     "chatAsked": False,
     "listOptIn": None,           # shown in the public list of streamers using the app: None = not asked yet
@@ -142,6 +147,7 @@ MSG = {
         "log_kick_channel": "Kick: channel {slug}", "log_kick_http": "Kick: couldn't read channel info (HTTP {code})",
         "log_kick_exc": "Kick: couldn't read channel info ({err})", "log_kick_room": "Kick: chatroom {room}",
         "log_kick_ev_on": "Kick: follow, sub and gift alerts are connected", "log_kick_ev_err": "Kick alerts (follow, sub, gift) couldn't connect: {err}",
+        "log_cmd": "Voice command “{text}” → {what}", "log_cmd_err": "Voice command “{text}” didn't work: {err}", "cmd_do_scene": "scene “{target}”", "cmd_do_mute": "mute “{target}”", "cmd_do_unmute": "unmute “{target}”", "cmd_do_muteToggle": "mute / unmute “{target}”", "cmd_do_recStart": "start recording", "cmd_do_recStop": "stop recording", "obs_e_conn": "Couldn't reach OBS on port {port}. Is OBS open, with the WebSocket server turned on (Tools → WebSocket Server Settings)?", "obs_e_needpass": "OBS asks for a password: copy the Server Password from OBS (Tools → WebSocket Server Settings → Show Connect Info).", "obs_e_pass": "OBS didn't accept the password. Copy it again from Show Connect Info in OBS.", "obs_e_req": "OBS said: {err}", "obs_e_target": "Choose what this command should change.",
         "log_kick_joined": "Kick: joined the chat", "log_kick_error": "Kick returned an error: {data}",
         "log_kick_conn_err": "Kick connection error: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "no meme uses this command", "why_perm": "this user isn't allowed to trigger memes",
@@ -185,6 +191,7 @@ MSG = {
         "log_kick_channel": "Kick: kanal {slug}", "log_kick_http": "Kick: kanal bilgisi alınamadı (HTTP {code})",
         "log_kick_exc": "Kick: kanal bilgisi alınamadı ({err})", "log_kick_room": "Kick: sohbet odası {room}",
         "log_kick_ev_on": "Kick: takip, abone ve hediye bildirimleri bağlandı", "log_kick_ev_err": "Kick bildirimleri (takip, abone, hediye) bağlanamadı: {err}",
+        "log_cmd": "Sesli komut “{text}” → {what}", "log_cmd_err": "Sesli komut “{text}” çalışmadı: {err}", "cmd_do_scene": "“{target}” sahnesi", "cmd_do_mute": "“{target}” sesini kapat", "cmd_do_unmute": "“{target}” sesini aç", "cmd_do_muteToggle": "“{target}” sesini kapat / aç", "cmd_do_recStart": "kaydı başlat", "cmd_do_recStop": "kaydı durdur", "obs_e_conn": "OBS'e {port} portundan ulaşılamadı. OBS açık mı, WebSocket sunucusu açık mı (Araçlar → WebSocket Sunucu Ayarları)?", "obs_e_needpass": "OBS şifre istiyor: şifreyi OBS'ten kopyala (Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster).", "obs_e_pass": "OBS şifreyi kabul etmedi. OBS'te Bağlantı Bilgilerini Göster'den tekrar kopyala.", "obs_e_req": "OBS şunu dedi: {err}", "obs_e_target": "Bu komutun neyi değiştireceğini seç.",
         "log_kick_joined": "Kick: sohbete katılındı", "log_kick_error": "Kick hata verdi: {data}",
         "log_kick_conn_err": "Kick bağlantı hatası: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "bu komuta bağlı meme yok", "why_perm": "bu kullanıcının yetkisi yok",
@@ -227,6 +234,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: no se pudo leer el canal (HTTP {code})",
         "log_kick_exc": "Kick: no se pudo leer el canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub y regalo conectadas", "log_kick_ev_err": "Las alertas de Kick (follow, sub, regalo) no se conectaron: {err}",
+        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_err": "El comando de voz “{text}” no funcionó: {err}", "cmd_do_scene": "escena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "activar “{target}”", "cmd_do_muteToggle": "silenciar / activar “{target}”", "cmd_do_recStart": "empezar a grabar", "cmd_do_recStop": "parar la grabación", "obs_e_conn": "No se pudo conectar con OBS en el puerto {port}. ¿Está OBS abierto, con el servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket)?", "obs_e_needpass": "OBS pide una contraseña: cópiala de OBS (Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión).", "obs_e_pass": "OBS no aceptó la contraseña. Vuelve a copiarla desde Mostrar información de conexión.", "obs_e_req": "OBS dijo: {err}", "obs_e_target": "Elige qué debe cambiar este comando.",
         "log_kick_joined": "Kick: conectado al chat", "log_kick_error": "Kick devolvió un error: {data}",
         "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
@@ -268,6 +276,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: não foi possível ler o canal (HTTP {code})",
         "log_kick_exc": "Kick: não foi possível ler o canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub e presente conectados", "log_kick_ev_err": "Os alertas do Kick (follow, sub, presente) não conectaram: {err}",
+        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_err": "O comando de voz “{text}” não funcionou: {err}", "cmd_do_scene": "cena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "ativar “{target}”", "cmd_do_muteToggle": "silenciar / ativar “{target}”", "cmd_do_recStart": "começar a gravar", "cmd_do_recStop": "parar a gravação", "obs_e_conn": "Não deu para conectar ao OBS na porta {port}. O OBS está aberto, com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket)?", "obs_e_needpass": "O OBS pede uma senha: copie-a do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão).", "obs_e_pass": "O OBS não aceitou a senha. Copie de novo em Mostrar informações de conexão.", "obs_e_req": "O OBS disse: {err}", "obs_e_target": "Escolha o que este comando deve mudar.",
         "log_kick_joined": "Kick: entrou no chat", "log_kick_error": "O Kick retornou um erro: {data}",
         "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
@@ -1592,6 +1601,7 @@ class App:
         self.last_fired = {}
         self.fired_keys = set()
         self.partial_hits = set()
+        self.last_cmd = {}
         self.listen_state = ("", "off", {})
         self.logs = []          # (time, key, params)
         self.history = []       # recent triggers
@@ -1657,6 +1667,8 @@ class App:
             return
         s, now = self.store.settings, time.time()
         seen, self.partial_hits = self.partial_hits, set()
+        if s.get("cmdOn") and self.voice_command(n, text, key, final, seen):
+            return      # "Jarvis, game mode" is for OBS: no meme from the same words
         for m in self.store.memes:
             k = key + "|" + m["id"]
             if (not m.get("enabled", True) or k in self.fired_keys
@@ -1673,6 +1685,52 @@ class App:
                 self.trigger(m, source="voice", text=text, phrase=hit)
         if len(self.fired_keys) > 2000:
             self.fired_keys.clear()
+
+    def voice_command(self, n, text, key, final, seen):
+        """The wake word, then a command said right after it. Returns True when it is a command
+        (or will be, once Vosk's next guess still has it), so the same words don't fire a meme."""
+        s = self.store.settings
+        wake, cmds = norm(s.get("cmdWake") or ""), [c for c in s.get("cmds") or [] if c.get("phrase")]
+        if not wake or not cmds:
+            return False
+        words, wn = n.split(), len(wake.split())
+        for i in range(len(words) - wn + 1):
+            cand = " ".join(words[i:i + wn])
+            if cand != wake and not (len(wake) > 4 and cand[0] == wake[0] and lev(cand, wake) <= 1):
+                continue
+            rest = " ".join(words[i + wn:])
+            c = next((c for c in cmds if matches(rest, norm(c["phrase"]), 0.85)), None)
+            if not c:
+                continue
+            k = key + "|cmd|" + c["id"]
+            if k in self.fired_keys:
+                return True
+            if not final and key.startswith("v") and k not in seen:
+                self.partial_hits.add(k)      # wait for the next guess
+                return True
+            if time.time() - self.last_cmd.get(c["id"], 0) < 4:
+                return True
+            self.fired_keys.add(k)
+            self.last_cmd[c["id"]] = time.time()
+            asyncio.ensure_future(self.run_cmd(c, text))
+            return True
+        return False
+
+    async def run_cmd(self, c, text=""):
+        """Does a voice command in OBS. Returns an error message, or None when it worked."""
+        what = self.t("cmd_do_" + c["action"], target=c.get("target") or "")
+        short = text if len(text) < 60 else text[:57] + "…"
+        try:
+            req = obs_request(c)
+            await obs_call(self.store.settings, [req])
+        except ObsError as e:
+            err = self.t(e.key, **e.kw)
+            self.log("log_cmd_err", {"text": short or c["phrase"], "err": err})
+            self.emit({"type": "cmd", "ok": False, "text": err})
+            return err
+        self.log("log_cmd", {"text": short or c["phrase"], "what": what})
+        self.emit({"type": "cmd", "ok": True, "text": what})
+        return None
 
     def can_trigger(self, roles):
         who = self.store.settings["kickWho"]
@@ -2025,6 +2083,23 @@ def build_web(app: App):
                 continue
             if k == "listOptIn":
                 v = bool(v)
+            if k == "cmdOn":
+                v = bool(v)
+            if k == "cmdWake":
+                v = str(v or "").strip()[:40]
+            if k == "obsPassword":
+                v = str(v or "")[:200]
+            if k == "obsPort":
+                try:
+                    v = max(1, min(65535, int(v)))
+                except (TypeError, ValueError):
+                    v = 4455
+            if k == "cmds":
+                v = [{"id": re.sub(r"[^\w-]", "", str(c.get("id") or uuid.uuid4().hex))[:40] or uuid.uuid4().hex,
+                      "phrase": str(c.get("phrase") or "").strip()[:60],
+                      "action": c.get("action") if c.get("action") in OBS_ACTIONS else "scene",
+                      "target": str(c.get("target") or "")[:120]}
+                     for c in (v if isinstance(v, list) else []) if isinstance(c, dict)][:50]
             if k == "alerts":
                 old = s.get("alerts") or {}
                 v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name") if (old.get(kind) or {}).get(f)},
@@ -2212,6 +2287,34 @@ def build_web(app: App):
         app.store.save()
         app.broadcast_state()
         return web.json_response({"ok": True})
+
+    @routes.post("/api/obs/check")
+    async def obs_check(request):
+        """Voice commands page: is OBS reachable, and which scenes and sound sources does it have."""
+        body = await request.json() if request.can_read_body else {}
+        cfg = dict(app.store.settings)
+        for k in ("obsPort", "obsPassword"):
+            if k in body:
+                cfg[k] = body[k]
+        try:
+            ver, scenes, inputs = await obs_call(cfg, [("GetVersion", {}), ("GetSceneList", {}), ("GetInputList", {})])
+        except ObsError as e:
+            return web.json_response({"error": app.t(e.key, **e.kw)}, status=400)
+        return web.json_response({
+            "ok": True, "version": ver.get("obsVersion"),
+            "scenes": [x.get("sceneName") for x in reversed(scenes.get("scenes") or [])],
+            "inputs": [x.get("inputName") for x in inputs.get("inputs") or []
+                       if AUDIO_KINDS.search(str(x.get("inputKind") or x.get("unversionedInputKind") or ""))],
+        })
+
+    @routes.post("/api/cmds/run")
+    async def cmd_run(request):
+        body = await request.json()
+        c = next((c for c in app.store.settings.get("cmds") or [] if c.get("id") == body.get("id")), None)
+        if not c:
+            return web.json_response({"error": "?"}, status=404)
+        err = await app.run_cmd(c, c.get("phrase") or "")
+        return web.json_response({"error": err}, status=400) if err else web.json_response({"ok": True})
 
     @routes.post("/api/shortcut")
     async def shortcut(_):
@@ -2589,6 +2692,72 @@ async def latest_release():
         dl = f"https://github.com/{REPO}/releases/download/{tag}/"
         return {"tag_name": tag, "html_url": f"https://github.com/{REPO}/releases/tag/{tag}",
                 "assets": [{"name": n, "browser_download_url": dl + n} for n in ("KickMemeScreen-Windows.zip", "SHA256SUMS.txt")]}
+
+
+OBS_ACTIONS = ("scene", "mute", "unmute", "muteToggle", "recStart", "recStop")
+
+
+class ObsError(Exception):
+    def __init__(self, key, **kw):
+        super().__init__(key)
+        self.key, self.kw = key, kw
+
+
+def obs_request(c):
+    """A voice command as an OBS WebSocket (v5) request."""
+    a, target = c.get("action"), c.get("target") or ""
+    if a in ("recStart", "recStop"):
+        return ("StartRecord" if a == "recStart" else "StopRecord"), {}
+    if not target:
+        raise ObsError("obs_e_target")
+    if a == "scene":
+        return "SetCurrentProgramScene", {"sceneName": target}
+    if a == "muteToggle":
+        return "ToggleInputMute", {"inputName": target}
+    return "SetInputMute", {"inputName": target, "inputMuted": a == "mute"}
+
+
+async def obs_call(settings, requests):
+    """Connects to OBS's own WebSocket server (Tools → WebSocket Server Settings, OBS 28 or later),
+    sends the requests and returns their answers. One short connection each time: nothing stays open."""
+    port = settings.get("obsPort") or 4455
+    async with ClientSession(timeout=ClientTimeout(total=10)) as http:
+        try:
+            ws = await http.ws_connect(f"ws://127.0.0.1:{port}", protocols=("obswebsocket.json",), timeout=5)
+        except Exception:
+            raise ObsError("obs_e_conn", port=port)
+        async with ws:
+            try:
+                hello = await ws.receive_json(timeout=5)
+            except Exception:
+                raise ObsError("obs_e_conn", port=port)
+            ident = {"rpcVersion": 1, "eventSubscriptions": 0}
+            auth = (hello.get("d") or {}).get("authentication")
+            if auth:
+                pw = settings.get("obsPassword") or ""
+                if not pw:
+                    raise ObsError("obs_e_needpass")
+                secret = base64.b64encode(hashlib.sha256((pw + auth["salt"]).encode()).digest()).decode()
+                ident["authentication"] = base64.b64encode(hashlib.sha256((secret + auth["challenge"]).encode()).digest()).decode()
+            await ws.send_json({"op": 1, "d": ident})
+            msg = await ws.receive(timeout=5)
+            if msg.type != WSMsgType.TEXT:
+                raise ObsError("obs_e_pass" if ws.close_code == 4009 or auth else "obs_e_conn", port=port)
+            out = []
+            for i, (rtype, data) in enumerate(requests):
+                await ws.send_json({"op": 6, "d": {"requestType": rtype, "requestId": str(i), "requestData": data or {}}})
+                while True:
+                    r = await ws.receive_json(timeout=5)
+                    if r.get("op") == 7 and (r.get("d") or {}).get("requestId") == str(i):
+                        break
+                st = r["d"].get("requestStatus") or {}
+                if not st.get("result"):
+                    raise ObsError("obs_e_req", err=st.get("comment") or f"code {st.get('code')}")
+                out.append(r["d"].get("responseData") or {})
+            return out
+
+
+AUDIO_KINDS = re.compile(r"wasapi|pulse|alsa|coreaudio|jack|audio|sndio|oss_input", re.I)
 
 
 PENDING_DELETE = set()

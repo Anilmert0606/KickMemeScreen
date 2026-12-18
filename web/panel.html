@@ -376,6 +376,18 @@ details.manual > summary + * { margin-top: 14px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 /* alerts */
+.vchead { display: flex; align-items: center; gap: 14px; } .vchead h2 { margin: 0 0 4px; } .vchead .switch { margin-left: auto; }
+.vcrow { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(120px, 1fr) minmax(120px, 1.2fr) auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.vcrow .vcSay { font-weight: 600; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.vcrow select:disabled { opacity: .45; }
+.vcwake { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .vcwake input { max-width: 240px; }
+.vcheard { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--ink-2); font-size: 13.5px; min-height: 20px; }
+.vcheard b { color: var(--volt); }
+.vcobs { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: end; max-width: 640px; }
+.vcstat { margin-top: 10px; font-size: 13px; } .vcstat.ok { color: var(--volt); } .vcstat.bad { color: var(--bad, #ff5a5a); }
+.om-l.w { width: auto; min-width: 110px; }
+.vcoff .vclist, .vcoff #vcAdd { opacity: .55; }
+@media (max-width: 900px) { .vcrow { grid-template-columns: 1fr 1fr; } }
 .alertc { display: flex; flex-direction: column; } .alertc .alTest { align-self: flex-start; margin-top: 4px; }
 .alh { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .alh h2 { margin: 0 0 2px; } .alh .switch { margin-left: auto; }
 .alic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 18px; color: var(--volt); flex: none; }
@@ -439,6 +451,7 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="nav" data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="nav_stats">Stats</span></div>
     <div class="nav" data-view="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span data-i="nav_chat">Chat</span></div>
     <div class="nav" data-view="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span data-i="nav_alerts">Alerts</span></div>
+    <div class="nav" data-view="cmds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg><span data-i="nav_cmds">Voice commands</span></div>
     <div class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i="nav_settings">Settings</span></div>
     <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obs">OBS setup</span></div>
     <div class="nav" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_log">Log</span></div>
@@ -713,6 +726,49 @@ details.manual > summary + * { margin-top: 14px; }
     </section>
 
     <!-- SETTINGS -->
+    <section class="view" id="v-cmds">
+      <div class="card">
+        <div class="vchead"><div><h2 data-i="vc_title">Voice commands for OBS</h2>
+          <p class="sub" style="margin:0" data-i="vc_sub">Say your wake word and then a command, for example “Jarvis, game mode”, and OBS switches the scene for you. Only needed if you want it: nothing else changes.</p></div>
+          <label class="switch"><input type="checkbox" id="vcOn" aria-label="on"><span></span></label></div>
+      </div>
+      <div class="card">
+        <h2 data-i="vc_s1">1. Turn on OBS WebSocket (one time)</h2>
+        <p class="sub" data-i="vc_s1_sub">This lets the app switch scenes in OBS. It's built into OBS 28 and later. Do what the pictures show (the green parts):</p>
+        <div class="guide">
+          <div class="gstep"><div class="gt"><span class="gn">1</span><div data-ih="vg1">In OBS, open the <b>Tools</b> menu and click <b>WebSocket Server Settings</b>.</div></div>
+            <div class="om"><div class="om-h"><span class="hl" style="padding:0 6px;border-radius:3px" data-i="vom_tools">Tools</span></div>
+              <div class="om-menu"><i></i><i class="s"></i><div class="om-mi hl"><span class="om-ic">🔌</span><span data-i="vom_ws">WebSocket Server Settings</span></div><i class="s"></i></div></div></div>
+          <div class="gstep"><div class="gt"><span class="gn">2</span><div data-ih="vg2">Tick <b>Enable WebSocket server</b> and leave the port at <b>4455</b>. If <b>Enable Authentication</b> is ticked, click <b>Show Connect Info</b> and copy the <b>Server Password</b>. Then click <b>OK</b>.</div></div>
+            <div class="om"><div class="om-body">
+              <div class="om-f"><span class="om-cb on hl"></span><span data-i="vom_enable">Enable WebSocket server</span></div>
+              <div class="om-f"><span class="om-l w" data-i="vom_port">Server Port</span><span class="om-in num">4455</span></div>
+              <div class="om-f"><span class="om-cb on"></span><span data-i="vom_auth">Enable Authentication</span></div>
+              <div class="om-f"><span class="om-l w" data-i="vom_pass">Server Password</span><span class="om-in">••••••••••</span></div>
+              <div class="om-foot" style="gap:8px"><span class="om-btn hl" data-i="vom_info">Show Connect Info</span><span class="om-btn hl" data-i="om_ok">OK</span></div></div></div></div>
+          <div class="gstep wide"><div class="gt"><span class="gn">3</span><div><span data-ih="vg3">Paste the password here (leave it empty if <b>Enable Authentication</b> is off) and click <b>Check connection</b>.</span>
+            <div class="vcobs" style="margin-top:12px">
+              <div class="field" style="margin:0"><span class="label" data-i="vc_port">Port</span><input type="number" id="vcPort" min="1" max="65535"></div>
+              <div class="field" style="margin:0"><span class="label" data-i="vc_pass">Password</span><input type="password" id="vcPass" autocomplete="off" data-iph="vc_pass_ph"></div>
+              <button class="btn primary" id="vcCheck" data-i="vc_check">Check connection</button></div>
+            <div class="vcstat" id="vcStat"></div></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i="vc_s2">2. Your wake word</h2>
+        <p class="sub" data-i="vc_s2_sub">Commands only work when you say this word first, so OBS never changes by accident while you talk. Pick a word the app hears well: say it and look below.</p>
+        <div class="vcwake"><input type="text" id="vcWake" maxlength="40" data-iph="vc_wake_ph"></div>
+        <div class="vcheard"><span data-i="vc_heard">The app hears:</span> <span id="vcHeard" class="mono"></span></div>
+        <div class="hint" data-i="vc_heard_hint">Listening must be on (Live → Start). If it writes your word differently (for example “carvis”), use the word as it is written here, or pick another one.</div>
+      </div>
+      <div class="card">
+        <h2 data-i="vc_s3">3. Commands</h2>
+        <p class="sub" data-i="vc_s3_sub">What to say after the wake word, and what OBS should do. Check the connection first, so your scenes and sound sources show up in the lists.</p>
+        <div class="vclist" id="vcList"></div>
+        <button class="btn" id="vcAdd" data-i="vc_add">+ Add command</button>
+      </div>
+    </section>
+
     <section class="view" id="v-settings">
       <div class="card" style="margin-bottom:18px">
         <div class="kv"><div><h2 data-i="look">On-screen look</h2><p class="sub" data-i="look_sub">Drag the meme to where it should appear on stream.</p></div>
@@ -1287,6 +1343,47 @@ const I18N = {
     upd_found: "{v} is out: click the green box in the left menu to update.",
     upd_latest: "You have the latest version ({v}).",
     upd_fail: "Couldn't reach GitHub: {err}",
+    nav_cmds: "Voice commands",
+    vc_title: "Voice commands for OBS",
+    vc_sub: "Say your wake word and then a command, for example “Jarvis, game mode”, and OBS switches the scene for you. Only needed if you want it: nothing else changes.",
+    vc_s1: "1. Turn on OBS WebSocket (one time)",
+    vc_s1_sub: "This lets the app switch scenes in OBS. It's built into OBS 28 and later. Do what the pictures show (the green parts):",
+    vg1: "In OBS, open the <b>Tools</b> menu and click <b>WebSocket Server Settings</b>.",
+    vg2: "Tick <b>Enable WebSocket server</b> and leave the port at <b>4455</b>. If <b>Enable Authentication</b> is ticked, click <b>Show Connect Info</b> and copy the <b>Server Password</b>. Then click <b>OK</b>.",
+    vg3: "Paste the password here (leave it empty if <b>Enable Authentication</b> is off) and click <b>Check connection</b>.",
+    vom_tools: "Tools",
+    vom_ws: "WebSocket Server Settings",
+    vom_enable: "Enable WebSocket server",
+    vom_port: "Server Port",
+    vom_auth: "Enable Authentication",
+    vom_pass: "Server Password",
+    vom_info: "Show Connect Info",
+    vc_port: "Port",
+    vc_pass: "Password",
+    vc_pass_ph: "empty if there's none",
+    vc_check: "Check connection",
+    vc_checking: "Checking…",
+    vc_ok: "✓ Connected to OBS {v} ({n} scenes).",
+    vc_s2: "2. Your wake word",
+    vc_s2_sub: "Commands only work when you say this word first, so OBS never changes by accident while you talk. Pick a word the app hears well: say it and look below.",
+    vc_wake_ph: "for example: jarvis",
+    vc_heard: "The app hears:",
+    vc_heard_hint: "Listening must be on (Live → Start). If it writes your word differently (for example “carvis”), use the word as it is written here, or pick another one.",
+    vc_s3: "3. Commands",
+    vc_s3_sub: "What to say after the wake word, and what OBS should do. Check the connection first, so your scenes and sound sources show up in the lists.",
+    vc_add: "+ Add command",
+    vc_phrase_ph: "for example: game mode",
+    vc_a_scene: "Switch to scene",
+    vc_a_muteToggle: "Mute / unmute",
+    vc_a_mute: "Mute",
+    vc_a_unmute: "Unmute",
+    vc_a_recStart: "Start recording",
+    vc_a_recStop: "Stop recording",
+    vc_pick_scene: "Choose a scene",
+    vc_pick_input: "Choose a sound source",
+    vc_check_first: "Check the connection first",
+    vc_test: "Try",
+    vc_none: "No commands yet. Add one, for example “game mode” → your game scene.",
   },
   tr: {
     nav_live: "Canlı",
@@ -1635,6 +1732,47 @@ const I18N = {
     upd_found: "{v} çıktı: güncellemek için sol menüdeki yeşil kutuya tıkla.",
     upd_latest: "En son sürüm sende ({v}).",
     upd_fail: "GitHub'a ulaşılamadı: {err}",
+    nav_cmds: "Sesli komutlar",
+    vc_title: "OBS için sesli komutlar",
+    vc_sub: "Uyandırma kelimeni, ardından bir komutu söyle (örneğin “Jarvis, oyun modu”), OBS sahneyi senin yerine değiştirsin. Sadece istersen gerekiyor: başka hiçbir şey değişmez.",
+    vc_s1: "1. OBS WebSocket'i aç (bir kere)",
+    vc_s1_sub: "Bu, programın OBS'te sahne değiştirmesini sağlar. OBS 28 ve sonrasında hazır geliyor. Resimlerdekini yap (yeşil yerler):",
+    vg1: "OBS'te <b>Araçlar</b> menüsünü aç ve <b>WebSocket Sunucu Ayarları</b>'na tıkla.",
+    vg2: "<b>WebSocket sunucusunu etkinleştir</b> kutusunu işaretle, portu <b>4455</b> bırak. <b>Kimlik doğrulamayı etkinleştir</b> işaretliyse <b>Bağlantı Bilgilerini Göster</b>'e tıkla ve <b>Sunucu Parolası</b>'nı kopyala. Sonra <b>Tamam</b>'a tıkla.",
+    vg3: "Parolayı buraya yapıştır (<b>Kimlik doğrulama</b> kapalıysa boş bırak) ve <b>Bağlantıyı dene</b>'ye tıkla.",
+    vom_tools: "Araçlar",
+    vom_ws: "WebSocket Sunucu Ayarları",
+    vom_enable: "WebSocket sunucusunu etkinleştir",
+    vom_port: "Sunucu Portu",
+    vom_auth: "Kimlik doğrulamayı etkinleştir",
+    vom_pass: "Sunucu Parolası",
+    vom_info: "Bağlantı Bilgilerini Göster",
+    vc_port: "Port",
+    vc_pass: "Parola",
+    vc_pass_ph: "yoksa boş bırak",
+    vc_check: "Bağlantıyı dene",
+    vc_checking: "Deneniyor…",
+    vc_ok: "✓ OBS {v} bağlandı ({n} sahne).",
+    vc_s2: "2. Uyandırma kelimen",
+    vc_s2_sub: "Komutlar sadece önce bu kelimeyi söylersen çalışır; böylece konuşurken OBS yanlışlıkla değişmez. Programın iyi duyduğu bir kelime seç: söyle ve aşağıya bak.",
+    vc_wake_ph: "örneğin: jarvis",
+    vc_heard: "Programın duyduğu:",
+    vc_heard_hint: "Dinleme açık olmalı (Canlı → Başlat). Kelimeni farklı yazıyorsa (örneğin “carvis”), kelimeyi burada yazıldığı gibi gir ya da başka bir kelime seç.",
+    vc_s3: "3. Komutlar",
+    vc_s3_sub: "Uyandırma kelimesinden sonra ne söyleyeceğin ve OBS'in ne yapacağı. Önce bağlantıyı dene ki sahnelerin ve ses kaynakların listelerde çıksın.",
+    vc_add: "+ Komut ekle",
+    vc_phrase_ph: "örneğin: oyun modu",
+    vc_a_scene: "Sahneye geç",
+    vc_a_muteToggle: "Sesi kapat / aç",
+    vc_a_mute: "Sesi kapat",
+    vc_a_unmute: "Sesi aç",
+    vc_a_recStart: "Kaydı başlat",
+    vc_a_recStop: "Kaydı durdur",
+    vc_pick_scene: "Sahne seç",
+    vc_pick_input: "Ses kaynağı seç",
+    vc_check_first: "Önce bağlantıyı dene",
+    vc_test: "Dene",
+    vc_none: "Henüz komut yok. Bir tane ekle, örneğin “oyun modu” → oyun sahnen.",
   },
   es: {
     nav_live: "En vivo",
@@ -1983,6 +2121,47 @@ const I18N = {
     upd_found: "Salió la {v}: haz clic en el recuadro verde del menú de la izquierda para actualizar.",
     upd_latest: "Tienes la última versión ({v}).",
     upd_fail: "No se pudo conectar con GitHub: {err}",
+    nav_cmds: "Comandos de voz",
+    vc_title: "Comandos de voz para OBS",
+    vc_sub: "Di tu palabra de activación y luego un comando, por ejemplo “Jarvis, modo juego”, y OBS cambia la escena por ti. Solo hace falta si lo quieres: nada más cambia.",
+    vc_s1: "1. Activa OBS WebSocket (una vez)",
+    vc_s1_sub: "Así la app puede cambiar escenas en OBS. Viene incluido en OBS 28 y posteriores. Haz lo que muestran las imágenes (las partes verdes):",
+    vg1: "En OBS, abre el menú <b>Herramientas</b> y haz clic en <b>Ajustes del servidor WebSocket</b>.",
+    vg2: "Marca <b>Habilitar servidor WebSocket</b> y deja el puerto en <b>4455</b>. Si <b>Habilitar autenticación</b> está marcado, haz clic en <b>Mostrar información de conexión</b> y copia la <b>Contraseña del servidor</b>. Luego haz clic en <b>Aceptar</b>.",
+    vg3: "Pega la contraseña aquí (déjala vacía si la <b>autenticación</b> está desactivada) y haz clic en <b>Probar conexión</b>.",
+    vom_tools: "Herramientas",
+    vom_ws: "Ajustes del servidor WebSocket",
+    vom_enable: "Habilitar servidor WebSocket",
+    vom_port: "Puerto del servidor",
+    vom_auth: "Habilitar autenticación",
+    vom_pass: "Contraseña del servidor",
+    vom_info: "Mostrar información de conexión",
+    vc_port: "Puerto",
+    vc_pass: "Contraseña",
+    vc_pass_ph: "vacía si no hay",
+    vc_check: "Probar conexión",
+    vc_checking: "Probando…",
+    vc_ok: "✓ Conectado a OBS {v} ({n} escenas).",
+    vc_s2: "2. Tu palabra de activación",
+    vc_s2_sub: "Los comandos solo funcionan si dices esta palabra antes, así OBS nunca cambia por accidente mientras hablas. Elige una palabra que la app oiga bien: dila y mira abajo.",
+    vc_wake_ph: "por ejemplo: jarvis",
+    vc_heard: "La app oye:",
+    vc_heard_hint: "La escucha debe estar activada (En vivo → Iniciar). Si escribe tu palabra de otra forma (por ejemplo “yarvis”), usa la palabra tal como aparece aquí o elige otra.",
+    vc_s3: "3. Comandos",
+    vc_s3_sub: "Qué decir después de la palabra de activación y qué debe hacer OBS. Prueba la conexión primero, así tus escenas y fuentes de sonido aparecen en las listas.",
+    vc_add: "+ Añadir comando",
+    vc_phrase_ph: "por ejemplo: modo juego",
+    vc_a_scene: "Cambiar a la escena",
+    vc_a_muteToggle: "Silenciar / activar",
+    vc_a_mute: "Silenciar",
+    vc_a_unmute: "Activar sonido",
+    vc_a_recStart: "Empezar a grabar",
+    vc_a_recStop: "Parar la grabación",
+    vc_pick_scene: "Elige una escena",
+    vc_pick_input: "Elige una fuente de sonido",
+    vc_check_first: "Prueba la conexión primero",
+    vc_test: "Probar",
+    vc_none: "Aún no hay comandos. Añade uno, por ejemplo “modo juego” → tu escena de juego.",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2331,6 +2510,47 @@ const I18N = {
     upd_found: "Saiu a {v}: clique na caixa verde do menu da esquerda para atualizar.",
     upd_latest: "Você tem a versão mais recente ({v}).",
     upd_fail: "Não deu para acessar o GitHub: {err}",
+    nav_cmds: "Comandos de voz",
+    vc_title: "Comandos de voz para o OBS",
+    vc_sub: "Diga sua palavra de ativação e depois um comando, por exemplo “Jarvis, modo jogo”, e o OBS troca a cena para você. Só é preciso se você quiser: nada mais muda.",
+    vc_s1: "1. Ative o OBS WebSocket (uma vez)",
+    vc_s1_sub: "Assim o app pode trocar cenas no OBS. Já vem no OBS 28 ou mais novo. Faça o que as imagens mostram (as partes verdes):",
+    vg1: "No OBS, abra o menu <b>Ferramentas</b> e clique em <b>Configurações do servidor WebSocket</b>.",
+    vg2: "Marque <b>Ativar servidor WebSocket</b> e deixe a porta em <b>4455</b>. Se <b>Ativar autenticação</b> estiver marcado, clique em <b>Mostrar informações de conexão</b> e copie a <b>Senha do servidor</b>. Depois clique em <b>OK</b>.",
+    vg3: "Cole a senha aqui (deixe vazia se a <b>autenticação</b> estiver desativada) e clique em <b>Testar conexão</b>.",
+    vom_tools: "Ferramentas",
+    vom_ws: "Configurações do servidor WebSocket",
+    vom_enable: "Ativar servidor WebSocket",
+    vom_port: "Porta do servidor",
+    vom_auth: "Ativar autenticação",
+    vom_pass: "Senha do servidor",
+    vom_info: "Mostrar informações de conexão",
+    vc_port: "Porta",
+    vc_pass: "Senha",
+    vc_pass_ph: "vazia se não houver",
+    vc_check: "Testar conexão",
+    vc_checking: "Testando…",
+    vc_ok: "✓ Conectado ao OBS {v} ({n} cenas).",
+    vc_s2: "2. Sua palavra de ativação",
+    vc_s2_sub: "Os comandos só funcionam se você disser esta palavra antes, assim o OBS nunca muda sem querer enquanto você fala. Escolha uma palavra que o app ouça bem: diga e veja abaixo.",
+    vc_wake_ph: "por exemplo: jarvis",
+    vc_heard: "O app ouve:",
+    vc_heard_hint: "A escuta precisa estar ligada (Ao vivo → Iniciar). Se ele escrever sua palavra de outro jeito (por exemplo “jarvis” como “jarves”), use a palavra como aparece aqui ou escolha outra.",
+    vc_s3: "3. Comandos",
+    vc_s3_sub: "O que dizer depois da palavra de ativação e o que o OBS deve fazer. Teste a conexão primeiro, assim suas cenas e fontes de som aparecem nas listas.",
+    vc_add: "+ Adicionar comando",
+    vc_phrase_ph: "por exemplo: modo jogo",
+    vc_a_scene: "Trocar para a cena",
+    vc_a_muteToggle: "Silenciar / ativar",
+    vc_a_mute: "Silenciar",
+    vc_a_unmute: "Ativar som",
+    vc_a_recStart: "Começar a gravar",
+    vc_a_recStop: "Parar a gravação",
+    vc_pick_scene: "Escolha uma cena",
+    vc_pick_input: "Escolha uma fonte de som",
+    vc_check_first: "Teste a conexão primeiro",
+    vc_test: "Testar",
+    vc_none: "Ainda não há comandos. Adicione um, por exemplo “modo jogo” → sua cena de jogo.",
   },
 };
 let LANG = 'en';
@@ -2384,6 +2604,7 @@ function show(view) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + view));
   $('viewTitle').textContent = t('nav_' + view);
   history.replaceState(null, '', '#' + view);
+  if (view === 'cmds' && S && !obsInfo) vcCheck(true);
 }
 document.querySelectorAll('.nav').forEach(n => n.onclick = () => show(n.dataset.view));
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; applyLang(); render(); setSetting({ uiLang: LANG }); });
@@ -2470,6 +2691,7 @@ function render() {
   $('obsLed2').className = 'led ' + (S.screens ? 'on' : 'err'); $('obsText2').textContent = S.screens ? t('obs_on') : t('obs_off');
   $('obsDup').classList.toggle('show', S.screens > 1); $('obsDup').textContent = t('obs_dup', { n: S.screens });
   renderAlerts();
+  renderCmds();
   seg('segList', String(s.listOptIn === true), v => setSetting({ listOptIn: v === 'true' }));
   // ask once, in the corner, after the chat is connected (the list needs a channel name)
   $('listAsk').classList.toggle('show', s.listOptIn == null && PLATS.some(p => s[p + 'Auto'] && s[p + 'Channel'])
@@ -2612,6 +2834,64 @@ function renderAlerts() {
       if (r && !r.screens) toast(t('no_screen_toast'), 'bad');
     };
   }
+}
+/* ================= voice commands (OBS) ================= */
+// shows what the app hears, with the wake word marked when it is heard
+function drawHeard(text) {
+  const el = $('vcHeard'); if (!el || !text) return;
+  const wake = norm((S && S.settings.cmdWake) || ''), words = String(text).split(/\s+/);
+  el.replaceChildren(...words.flatMap((w, i) => [i ? ' ' : '', wake && norm(w) === wake ? h('b', {}, w) : w]));
+}
+function norm(x) { return String(x).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+const VC_ACTIONS = ['scene', 'muteToggle', 'mute', 'unmute', 'recStart', 'recStop'];
+var obsInfo = null, vcChecking = false;
+const vcCmds = () => (S.settings.cmds || []).map(c => ({ ...c }));
+const saveCmds = (list) => setSetting({ cmds: list });
+async function vcCheck(quiet) {
+  if (vcChecking) return; vcChecking = true;
+  const st = $('vcStat'); if (!quiet) { st.className = 'vcstat'; st.textContent = t('vc_checking'); }
+  try {
+    obsInfo = await api('/api/obs/check', { obsPort: parseInt($('vcPort').value, 10) || 4455, obsPassword: $('vcPass').value });
+    st.className = 'vcstat ok'; st.textContent = t('vc_ok', { v: obsInfo.version || '', n: obsInfo.scenes.length });
+  } catch (e) { if (!quiet) { st.className = 'vcstat bad'; st.textContent = e.message; } }
+  vcChecking = false; renderCmds();
+}
+function renderCmds() {
+  if (!S) return;
+  const s = S.settings;
+  $('vcOn').checked = !!s.cmdOn; $('v-cmds').classList.toggle('vcoff', !s.cmdOn);
+  $('vcOn').onchange = () => setSetting({ cmdOn: $('vcOn').checked });
+  if (document.activeElement !== $('vcPort')) $('vcPort').value = s.obsPort || 4455;
+  if (document.activeElement !== $('vcPass')) $('vcPass').value = s.obsPassword || '';
+  $('vcPort').onchange = () => setSetting({ obsPort: parseInt($('vcPort').value, 10) || 4455 });
+  $('vcPass').onchange = () => setSetting({ obsPassword: $('vcPass').value });
+  $('vcCheck').onclick = async () => { await setSetting({ obsPort: parseInt($('vcPort').value, 10) || 4455, obsPassword: $('vcPass').value }); vcCheck(false); };
+  if (document.activeElement !== $('vcWake')) $('vcWake').value = s.cmdWake || '';
+  $('vcWake').onchange = () => setSetting({ cmdWake: $('vcWake').value.trim() });
+  const list = $('vcList'), cmds = vcCmds();
+  if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't redraw while typing
+  list.replaceChildren(...cmds.map((c, i) => {
+    const phrase = h('input', { type: 'text', class: 'vcPhrase', maxlength: '60', placeholder: t('vc_phrase_ph'), value: c.phrase || '' });
+    const act = h('select', { class: 'vcAction' }, ...VC_ACTIONS.map(a => h('option', { value: a }, t('vc_a_' + a))));
+    act.value = c.action || 'scene';
+    const needs = act.value !== 'recStart' && act.value !== 'recStop';
+    const opts = !needs ? [] : (act.value === 'scene' ? obsInfo?.scenes : obsInfo?.inputs) || [];
+    const all = [...new Set([...(c.target ? [c.target] : []), ...opts])];
+    const tgt = h('select', { class: 'vcTarget' }, h('option', { value: '' }, needs ? (obsInfo ? t(act.value === 'scene' ? 'vc_pick_scene' : 'vc_pick_input') : t('vc_check_first')) : '—'),
+      ...all.map(x => h('option', { value: x }, x)));
+    tgt.value = c.target || ''; tgt.disabled = !needs;
+    const save = (patch) => { const l = vcCmds(); Object.assign(l[i], patch); saveCmds(l); };
+    phrase.onchange = () => save({ phrase: phrase.value.trim() });
+    act.onchange = () => save({ action: act.value, target: '' });
+    tgt.onchange = () => save({ target: tgt.value });
+    const test = h('button', { class: 'btn sm', type: 'button' }, t('vc_test'));
+    test.onclick = async () => { test.disabled = true; try { await api('/api/cmds/run', { id: c.id }); } catch (e) {} test.disabled = false; };
+    const del = h('button', { class: 'btn sm ghost danger', type: 'button', title: t('del') }, '✕');
+    del.onclick = () => { const l = vcCmds(); l.splice(i, 1); saveCmds(l); };
+    return h('div', { class: 'vcrow' }, phrase, act, tgt, test, del);
+  }));
+  if (!cmds.length) list.replaceChildren(h('p', { class: 'hint', style: 'margin:0 0 12px' }, t('vc_none')));
+  $('vcAdd').onclick = () => saveCmds([...vcCmds(), { id: 'c' + Date.now().toString(36), phrase: '', action: 'scene', target: '' }]);
 }
 $('laYes').onclick = async () => { $('listAsk').classList.remove('show'); await setSetting({ listOptIn: true }); toast(t('la_done'), 'ok'); };
 $('laNo').onclick = () => { $('listAsk').classList.remove('show'); setSetting({ listOptIn: false }); };
@@ -3195,7 +3475,8 @@ function onMsg(msg) {
     }
     case 'transcript':
       if (msg.final) { lines = [...lines, msg.text].slice(-4); partial = ''; } else partial = msg.text;
-      renderTranscript(); break;
+      renderTranscript(); drawHeard(msg.text); break;
+    case 'cmd': toast(msg.text, msg.ok ? 'ok' : 'bad'); break;
     case 'log': { const l = $('log'); const atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 30; l.textContent += (l.textContent ? '\n' : '') + msg.line; if (atEnd) l.scrollTop = l.scrollHeight; break; }
     case 'warn': toast(msg.msg, 'bad'); break;
     case 'updating': upd = { phase: msg.phase, text: msg.text }; if (msg.phase === 'error') toast(msg.text, 'bad'); drawUpdate(); break;
