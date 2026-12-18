@@ -506,7 +506,7 @@ details.manual > summary + * { margin-top: 14px; }
           <div class="card">
             <div class="plat"><i style="background:#53fc18">K</i><h2>Kick</h2><span class="pill"><span class="led" id="led-kick"></span><span id="st-kick">—</span></span></div>
             <p class="sub" data-i="chat_sub">Read-only — no login needed.</p>
-            <div class="row"><input type="text" id="ch-kick" placeholder="kick.com/yourchannel" style="flex:2"><button class="btn primary" id="btn-kick" style="flex:1">Connect</button></div>
+            <div class="row"><input type="text" id="ch-kick" data-iph="ph_kick" style="flex:2"><button class="btn primary" id="btn-kick" style="flex:1">Connect</button></div>
             <details class="adv"><summary data-i="kick_adv">Can't connect?</summary>
               <div class="field"><span class="label" data-i="chatroom">Chatroom ID</span><input type="text" id="kChatroom" placeholder="1234567">
                 <div class="hint" data-ih="chatroom_hint">Open <span class="mono">kick.com/api/v2/channels/YOURCHANNEL</span> in a browser and copy the number after <span class="mono">"chatroom":{"id":</span></div></div>
@@ -516,12 +516,12 @@ details.manual > summary + * { margin-top: 14px; }
           <div class="card">
             <div class="plat"><i style="background:#a970ff">T</i><h2>Twitch</h2><span class="pill"><span class="led" id="led-twitch"></span><span id="st-twitch">—</span></span></div>
             <p class="sub" data-i="chat_sub">Read-only — no login needed.</p>
-            <div class="row"><input type="text" id="ch-twitch" placeholder="twitch.tv/yourchannel" style="flex:2"><button class="btn primary" id="btn-twitch" style="flex:1">Connect</button></div>
+            <div class="row"><input type="text" id="ch-twitch" data-iph="ph_twitch" style="flex:2"><button class="btn primary" id="btn-twitch" style="flex:1">Connect</button></div>
           </div>
           <div class="card">
             <div class="plat"><i style="background:#ff4e45; color:#fff">▶</i><h2>YouTube</h2><span class="pill"><span class="led" id="led-youtube"></span><span id="st-youtube">—</span></span></div>
             <p class="sub" data-i="yt_sub">Paste your channel. When you go live it joins the chat by itself.</p>
-            <div class="row"><input type="text" id="ch-youtube" placeholder="youtube.com/@yourchannel" style="flex:2"><button class="btn primary" id="btn-youtube" style="flex:1">Connect</button></div>
+            <div class="row"><input type="text" id="ch-youtube" data-iph="ph_youtube" style="flex:2"><button class="btn primary" id="btn-youtube" style="flex:1">Connect</button></div>
           </div>
         </div>
         <div>
@@ -810,9 +810,9 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="wstep" data-i="wc_step"></div>
     <h2 data-i="wc_title"></h2>
     <p data-i="wc_sub"></p>
-    <div class="wchat"><i style="background:#53fc18">K</i><input type="text" id="wc-kick" placeholder="kick.com/yourchannel" autocomplete="off"></div>
-    <div class="wchat"><i style="background:#a970ff">T</i><input type="text" id="wc-twitch" placeholder="twitch.tv/yourchannel" autocomplete="off"></div>
-    <div class="wchat"><i style="background:#ff4e45; color:#fff">▶</i><input type="text" id="wc-youtube" placeholder="youtube.com/@yourchannel" autocomplete="off"></div>
+    <div class="wchat"><i style="background:#53fc18">K</i><input type="text" id="wc-kick" data-iph="ph_kick" autocomplete="off"></div>
+    <div class="wchat"><i style="background:#a970ff">T</i><input type="text" id="wc-twitch" data-iph="ph_twitch" autocomplete="off"></div>
+    <div class="wchat"><i style="background:#ff4e45; color:#fff">▶</i><input type="text" id="wc-youtube" data-iph="ph_youtube" autocomplete="off"></div>
     <p class="hint" style="margin:10px 0 0; text-align:left" data-i="wc_hint"></p>
     <button class="btn primary" id="wcGo" style="width:100%; margin-top:20px" data-i="wc_go"></button>
     <button class="btn ghost" id="wcSkip" style="width:100%; margin-top:8px" data-i="wc_skip"></button>
@@ -979,7 +979,7 @@ const I18N = {
     update_title: "Version {v} is out",
     update_sub: "Click to open the download page",
     chat_sub: "Read-only — no login needed.",
-    yt_sub: "Paste your channel. When you go live, it joins the chat by itself.",
+    yt_sub: "Type your channel name. When you go live, it joins the chat by itself.",
     rules_sub: "For every chat on this page.",
     src_twitch: "twitch",
     src_youtube: "youtube",
@@ -1143,12 +1143,15 @@ const I18N = {
     sc_done: "Shortcut added to the desktop ✓",
     wc_step: "Step 2 of 2",
     wc_title: "Connect your chat",
-    wc_sub: "So viewers can trigger memes with !commands and follow/sub alerts can show up. Type your channel name; fill in only the platforms you stream on.",
+    wc_sub: "So viewers can trigger memes with !commands and follow/sub alerts can show up. Just type your channel name (no link needed); fill in only the platforms you stream on.",
     wc_hint: "Read-only, no login or password needed. You can change it later on the Chat page.",
     wc_go: "Connect",
     wc_skip: "Skip for now (voice only)",
     wc_none: "Type at least one channel name, or click Skip.",
     wc_done: "Chat connected ✓",
+    ph_kick: "Kick channel name, e.g. yourname",
+    ph_twitch: "Twitch channel name, e.g. yourname",
+    ph_youtube: "YouTube channel name, e.g. @yourname",
   },
   tr: {
     nav_live: "Canlı",
@@ -1303,7 +1306,7 @@ const I18N = {
     update_title: "Yeni sürüm: {v}",
     update_sub: "İndirme sayfasını açmak için tıkla",
     chat_sub: "Sadece okur, giriş gerekmez.",
-    yt_sub: "Kanalını yapıştır. Yayına girince sohbete kendiliğinden bağlanır.",
+    yt_sub: "Kanal adını yaz. Yayına girince sohbete kendiliğinden bağlanır.",
     rules_sub: "Bu sayfadaki tüm sohbetler için.",
     src_twitch: "twitch",
     src_youtube: "youtube",
@@ -1467,12 +1470,15 @@ const I18N = {
     sc_done: "Masaüstüne kısayol eklendi ✓",
     wc_step: "Adım 2 / 2",
     wc_title: "Sohbetini bağla",
-    wc_sub: "Böylece izleyiciler !komutlarla meme atabilir, takip/abone bildirimleri gelir. Kanal adını yaz; sadece yayın yaptığın platformları doldur.",
+    wc_sub: "Böylece izleyiciler !komutlarla meme atabilir, takip/abone bildirimleri gelir. Sadece kanal adını yazman yeter (link gerekmez); yayın yaptığın platformları doldur.",
     wc_hint: "Sadece okur, giriş ya da şifre gerekmez. Sonra Sohbet sayfasından değiştirebilirsin.",
     wc_go: "Bağla",
     wc_skip: "Şimdilik geç (sadece ses)",
     wc_none: "En az bir kanal adı yaz ya da Geç'e tıkla.",
     wc_done: "Sohbet bağlandı ✓",
+    ph_kick: "Kick kanal adın, örn. ahmet",
+    ph_twitch: "Twitch kanal adın, örn. ahmet",
+    ph_youtube: "YouTube kanal adın, örn. @ahmet",
   },
   es: {
     nav_live: "En vivo",
@@ -1627,7 +1633,7 @@ const I18N = {
     update_title: "Salió la versión {v}",
     update_sub: "Haz clic para abrir la página de descarga",
     chat_sub: "Solo lectura — sin iniciar sesión.",
-    yt_sub: "Pega tu canal. Cuando empieces el directo, se une al chat solo.",
+    yt_sub: "Escribe el nombre de tu canal. Cuando empieces el directo, se une al chat solo.",
     rules_sub: "Para todos los chats de esta página.",
     src_twitch: "twitch",
     src_youtube: "youtube",
@@ -1791,12 +1797,15 @@ const I18N = {
     sc_done: "Acceso directo añadido al escritorio ✓",
     wc_step: "Paso 2 de 2",
     wc_title: "Conecta tu chat",
-    wc_sub: "Así los espectadores pueden lanzar memes con !comandos y llegan las alertas de follows y subs. Escribe el nombre de tu canal; rellena solo las plataformas donde transmites.",
+    wc_sub: "Así los espectadores pueden lanzar memes con !comandos y llegan las alertas de follows y subs. Basta con el nombre de tu canal (no hace falta el enlace); rellena solo las plataformas donde transmites.",
     wc_hint: "Solo lectura, sin iniciar sesión ni contraseña. Puedes cambiarlo luego en la página Chat.",
     wc_go: "Conectar",
     wc_skip: "Omitir por ahora (solo voz)",
     wc_none: "Escribe al menos un nombre de canal, o haz clic en Omitir.",
     wc_done: "Chat conectado ✓",
+    ph_kick: "Nombre de tu canal de Kick, p. ej. tunombre",
+    ph_twitch: "Nombre de tu canal de Twitch, p. ej. tunombre",
+    ph_youtube: "Nombre de tu canal de YouTube, p. ej. @tunombre",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1951,7 +1960,7 @@ const I18N = {
     update_title: "Saiu a versão {v}",
     update_sub: "Clique para abrir a página de download",
     chat_sub: "Só leitura — sem login.",
-    yt_sub: "Cole seu canal. Quando você entrar ao vivo, ele entra no chat sozinho.",
+    yt_sub: "Digite o nome do seu canal. Quando você entrar ao vivo, ele entra no chat sozinho.",
     rules_sub: "Para todos os chats desta página.",
     src_twitch: "twitch",
     src_youtube: "youtube",
@@ -2115,12 +2124,15 @@ const I18N = {
     sc_done: "Atalho adicionado à área de trabalho ✓",
     wc_step: "Passo 2 de 2",
     wc_title: "Conecte o seu chat",
-    wc_sub: "Assim os espectadores podem mandar memes com !comandos e chegam os alertas de follow e inscrição. Digite o nome do seu canal; preencha só as plataformas onde você faz live.",
+    wc_sub: "Assim os espectadores podem mandar memes com !comandos e chegam os alertas de follow e inscrição. Basta o nome do seu canal (não precisa de link); preencha só as plataformas onde você faz live.",
     wc_hint: "Só leitura, sem login nem senha. Você pode mudar depois na página Chat.",
     wc_go: "Conectar",
     wc_skip: "Pular por agora (só voz)",
     wc_none: "Digite pelo menos um nome de canal, ou clique em Pular.",
     wc_done: "Chat conectado ✓",
+    ph_kick: "Nome do seu canal na Kick, ex. seunome",
+    ph_twitch: "Nome do seu canal na Twitch, ex. seunome",
+    ph_youtube: "Nome do seu canal no YouTube, ex. @seunome",
   },
 };
 let LANG = 'en';
