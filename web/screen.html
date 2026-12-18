@@ -20,6 +20,11 @@
   .meme.full div.bg { background: #0b0c0f; filter: none; transform: none; }
   .meme.full.cover img, .meme.full.cover video { object-fit: cover; }
   .meme.full .by { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); }
+  /* alerts (follow, sub, gift, raid): the streamer's text, under the meme or on its own */
+  .meme .by.alert { font-size: 34px; white-space: normal; text-align: center; max-width: 80vw; border-radius: 22px; padding: 10px 26px 12px;
+    line-height: 1.15; overflow-wrap: anywhere; }
+  .meme.textonly .by.alert { font-size: 46px; padding: 16px 34px 18px; }
+  .meme.full .by.alert { width: max-content; }
   .meme img, .meme video { display: block; border-radius: 14px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
   .meme .by { font-weight: 700; font-size: 26px; color: #0b0c0f; background: #c6ff3d; padding: 6px 16px 7px;
     border-radius: 999px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.35); letter-spacing: -.01em; }
@@ -114,13 +119,13 @@ function coverSpot(m) {
   const map = { tl: [0, 0], tc: [50, 0], tr: [100, 0], cl: [0, 50], center: [50, 50], cr: [100, 50], bl: [0, 100], bc: [50, 100], br: [100, 100] };
   return map[view.position] || [50, 50];
 }
-function makeBox(media, m, by) {
+function makeBox(media, m, by, alert) {
   const box = document.createElement('div'), fx = document.createElement('div');
   box.className = 'meme';
   fx.className = 'fx in-' + (m.animation || view.animation || 'pop');
   // fill the screen: "fit" shows all of it with blurred sides, "cover" covers the whole screen and crops
   // (its position then picks which part stays visible)
-  const mode = fillMode(m.fill) || fillMode(view.fill), full = !!mode;
+  const mode = m.textOnly ? '' : fillMode(m.fill) || fillMode(view.fill), full = !!mode;
   if (mode === 'cover') {
     box.classList.add('full', 'cover');
     const [px, py] = coverSpot(m);
@@ -133,7 +138,9 @@ function makeBox(media, m, by) {
   }
   else { media.style.maxWidth = view.size + 'vw'; media.style.maxHeight = view.size + 'vh'; }
   fx.append(media);
-  if (by && view.kickShowUser === '1') {
+  if (alert && alert.text) {
+    const tag = document.createElement('div'); tag.className = 'by alert'; tag.textContent = alert.text; fx.append(tag);
+  } else if (by && view.kickShowUser === '1') {
     const tag = document.createElement('div'); tag.className = 'by'; tag.textContent = '@' + by; fx.append(tag);
   }
   box.append(fx);
@@ -155,7 +162,7 @@ function makeBox(media, m, by) {
   return box;
 }
 function playSound(m) {
-  if (!m.soundSrc || muted()) return;
+  if (!m || !m.soundSrc || muted()) return;
   const a = new Audio(m.soundSrc); a.volume = (m.soundVolume ?? 80) / 100;
   a.play().catch(() => {});
 }
@@ -180,12 +187,21 @@ function checkVideoTrack(el, m) {
   }, 1500), { once: true });
 }
 // done() is called once the meme has left the screen (the queue then shows the next one)
-function showMeme(m, by, done) {
+// an alert without a picture (no meme chosen, or a sound-only meme): just the text
+function showTextAlert(m, alert, done) {
+  if (m) playAudioMeme(m, () => {});
+  const box = makeBox(document.createElement('span'), { textOnly: true }, null, alert);
+  box.classList.add('textonly');
+  stage.appendChild(box); box.fit();
+  setTimeout(() => box.leave(done), Math.max(m && m.duration || 0, 5) * 1000);
+}
+function showMeme(m, by, done, alert) {
+  if (alert && (!m || m.type === 'audio')) return showTextAlert(m, alert, done);
   if (m.type === 'audio') return playAudioMeme(m, done);
-  if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by, done);
+  if (m.type === 'video' && (m.start || m.end)) return showVideoClip(m, by, done, alert);
   const el = document.createElement(m.type === 'video' ? 'video' : 'img');
   el.src = m.src;
-  const box = makeBox(el, m, by);
+  const box = makeBox(el, m, by, alert);
   let gone = false;
   const remove = () => {
     if (gone) return; gone = true;
@@ -207,11 +223,11 @@ function showMeme(m, by, done) {
   stage.appendChild(box); box.fit();
   playSound(m);
 }
-function showVideoClip(m, by, done) {
+function showVideoClip(m, by, done, alert) {
   const el = document.createElement('video');
   el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100; el.muted = muted();
   checkVideoTrack(el, m);
-  const box = makeBox(el, m, by);
+  const box = makeBox(el, m, by, alert);
   const start = m.start || 0;
   let shown = false, removed = false;
   const remove = () => {
@@ -239,13 +255,13 @@ function showVideoClip(m, by, done) {
 // queue: one meme at a time, the others wait their turn (or all at once, if chosen in Settings)
 const queue = [];
 let busy = false;
-function enqueue(m, by) {
-  if (view.queueMode === 'together' || m.type === 'audio') return showMeme(m, by, () => {});   // sounds never wait
-  if (!busy) return run(m, by);
-  queue.push([m, by]);
-  if (queue.length > 10) queue.shift();     // a chat spam wave shouldn't keep the screen busy for minutes
+function enqueue(m, by, alert) {
+  if (view.queueMode === 'together' || (m && m.type === 'audio' && !alert)) return showMeme(m, by, () => {}, alert);   // sounds never wait
+  if (!busy) return run(m, by, alert);
+  queue.push([m, by, alert]);
+  if (queue.length > 10) { const i = queue.findIndex(q => !q[2]); queue.splice(i < 0 ? 0 : i, 1); }   // a chat spam wave shouldn't keep the screen busy for minutes (alerts are kept)
 }
-function run(m, by) {
+function run(m, by, alert) {
   busy = true;
   let finished = false;
   const next = () => {
@@ -253,7 +269,7 @@ function run(m, by) {
     const n = queue.shift();
     if (n) setTimeout(() => run(...n), 250); else busy = false;
   };
-  try { showMeme(m, by, next); } catch (e) { next(); }
+  try { showMeme(m, by, next, alert); } catch (e) { next(); }
 }
 
 // end-of-stream card
@@ -281,9 +297,9 @@ function connect() {
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'view') view = { ...view, ...msg.view };
-    if (msg.type === 'show') { view = { ...view, ...msg.view }; enqueue(msg.meme, msg.by); }
+    if (msg.type === 'show') { view = { ...view, ...msg.view }; enqueue(msg.meme, msg.by, msg.alert); }
     if (msg.type === 'recap') { view = { ...view, ...msg.view }; showRecap(msg.data); }
-    if (msg.type === 'view' && view.queueMode === 'together' && queue.length) { const q = queue.splice(0); q.forEach(n => showMeme(...n, () => {})); }
+    if (msg.type === 'view' && view.queueMode === 'together' && queue.length) { const q = queue.splice(0); q.forEach(([m, by, alert]) => showMeme(m, by, () => {}, alert)); }
   };
   ws.onclose = () => {
     clearTimeout(offlineTimer);   // only complain if it stays down

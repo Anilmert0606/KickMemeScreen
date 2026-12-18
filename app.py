@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.4.4"
+VERSION = "1.5.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -107,14 +107,14 @@ DEFAULTS = {
     "youtubeAuto": False,
     "updateCheck": True,
     "queueMode": "queue",        # queue: one meme after another · together: on top of each other
-    "obsPort": 4455,
-    "obsPassword": "",
-    "obsScene": "",              # the scene "Add to OBS automatically" last added the screen to
     "fill": False,               # False, "fit" (whole meme, blurred sides) or "cover" (fills and crops)
     "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
+    "alerts": {},                # follow/sub/gift/raid → {"on", "meme", "text"}; empty text = the default text
+    "shortcut": {},              # the desktop shortcut made at first start (Windows build): {"exe", "lnk"}
 }
+ALERT_KINDS = ("follow", "sub", "gift", "raid")
 VIEW_KEYS = ("position", "posX", "posY", "size", "kickShowUser", "animation", "exitAnimation", "uiLang", "queueMode", "rehearsal", "hearLocal", "fill")
 PLATFORMS = ("kick", "twitch", "youtube")
 
@@ -157,14 +157,10 @@ MSG = {
         'upd_e_write': "Can't write to the app folder. Move the KickMemeScreen folder out of Program Files, or download the update by hand.",
         'upd_e_hash': "The download is damaged (the checksum doesn't match). Nothing was changed. Try again.",
         "upd_e": "Update failed: {err}. Nothing was changed.", "log_upd_start": "Updating to {v}…",
-        'obs_e_conn': "Can't reach OBS. Open OBS, go to Tools → WebSocket Server Settings and tick “Enable WebSocket server” (port {port}).",
-        "obs_e_pw": "OBS asks for a password. Copy it from Tools → WebSocket Server Settings → Show Connect Info.",
-        "obs_e_badpw": "OBS said the password is wrong. In OBS: Tools → WebSocket Server Settings → Show Connect Info → copy the password, paste it here. If you changed the password there, click Apply in OBS first.",
-        "obs_e_req": "OBS said no: {err}", "obs_e_old": "This OBS is too old. Update to OBS 28 or newer.",
-        "log_obs_added": "OBS: added the meme screen to the scene “{scene}”",
-        "log_obs_updated": "OBS: the meme screen in “{scene}” is set up", 'pack_bad': "This isn't a KickMemeScreen meme pack.",
+        'pack_bad': "This isn't a KickMemeScreen meme pack.",
         "pack_empty": "There are no memes to export.", "log_pack_in": "Meme pack: {n} added, {skip} already there",
         "log_pack_out": "Meme pack saved: {path}",
+        "log_alert": "Alert ({p}): {text}", "alert_follow": "{user} just followed!", "alert_sub": "{user} subscribed!", "alert_gift": "{user} gifted {count} subs!", "alert_raid": "{user} is raiding with {viewers} viewers!", "sc_fail": "Couldn't make the shortcut: {err}", "log_shortcut": "Desktop shortcut: {path}",
     },
     "tr": {
         "off": "Kapalı", "loading": "Ses modeli yükleniyor…", "listening": "Dinliyor · {engine}",
@@ -203,14 +199,9 @@ MSG = {
         "upd_e_write": "Program klasörüne yazılamıyor. KickMemeScreen klasörünü Program Files dışına taşı ya da güncellemeyi elle indir.",
         "upd_e_hash": "İndirilen dosya bozuk (doğrulama tutmadı). Hiçbir şey değişmedi. Tekrar dene.",
         "upd_e": "Güncelleme başarısız: {err}. Hiçbir şey değişmedi.", "log_upd_start": "{v} sürümüne güncelleniyor…",
-        'obs_e_conn': "OBS'e ulaşılamıyor. OBS'i aç, Araçlar → WebSocket Sunucu Ayarları'ndan “WebSocket sunucusunu etkinleştir”i işaretle (port {port}).",
-        'obs_e_pw': "OBS şifre istiyor. Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster'den kopyala.",
-        'obs_e_badpw': "OBS şifrenin yanlış olduğunu söyledi. OBS'te: Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster → şifreyi kopyala, buraya yapıştır. Şifreyi orada değiştirdiysen önce OBS'te Uygula'ya bas.",
-        "obs_e_req": "OBS kabul etmedi: {err}", "obs_e_old": "Bu OBS çok eski. OBS 28 veya daha yenisine güncelle.",
-        "log_obs_added": "OBS: meme ekranı “{scene}” sahnesine eklendi",
-        "log_obs_updated": "OBS: “{scene}” sahnesindeki meme ekranı ayarlandı",
         "pack_bad": "Bu bir KickMemeScreen meme paketi değil.", "pack_empty": "Dışa aktarılacak meme yok.",
         "log_pack_in": "Meme paketi: {n} eklendi, {skip} zaten vardı", "log_pack_out": "Meme paketi kaydedildi: {path}",
+        "log_alert": "Bildirim ({p}): {text}", "alert_follow": "{user} takip etti!", "alert_sub": "{user} abone oldu!", "alert_gift": "{user} {count} abonelik hediye etti!", "alert_raid": "{user} {viewers} kişiyle baskın yaptı!", "sc_fail": "Kısayol oluşturulamadı: {err}", "log_shortcut": "Masaüstü kısayolu: {path}",
     },
     "es": {
         "off": "Apagado", "loading": "Cargando el modelo de voz…", "listening": "Escuchando · {engine}",
@@ -247,15 +238,10 @@ MSG = {
         "upd_e_write": "No se puede escribir en la carpeta de la app. Saca la carpeta de KickMemeScreen de Archivos de programa o descarga la actualización a mano.",
         "upd_e_hash": "La descarga está dañada (la suma de comprobación no coincide). No se cambió nada. Inténtalo de nuevo.",
         "upd_e": "La actualización falló: {err}. No se cambió nada.", "log_upd_start": "Actualizando a {v}…",
-        "obs_e_conn": "No se puede conectar con OBS. Abre OBS, ve a Herramientas → Configuración del servidor WebSocket y marca “Habilitar servidor WebSocket” (puerto {port}).",
-        "obs_e_pw": "OBS pide una contraseña. Cópiala de Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión.",
-        "obs_e_badpw": "OBS dice que la contraseña es incorrecta. En OBS: Herramientas → Configuración del servidor WebSocket → Mostrar información de conexión → copia la contraseña y pégala aquí. Si la cambiaste ahí, primero pulsa Aplicar en OBS.",
-        "obs_e_req": "OBS lo rechazó: {err}", "obs_e_old": "Este OBS es demasiado antiguo. Actualiza a OBS 28 o posterior.",
-        "log_obs_added": "OBS: se añadió la pantalla de memes a la escena “{scene}”",
-        "log_obs_updated": "OBS: la pantalla de memes en “{scene}” está lista",
         "pack_bad": "Esto no es un paquete de memes de KickMemeScreen.", "pack_empty": "No hay memes para exportar.",
         "log_pack_in": "Paquete de memes: {n} añadidos, {skip} ya estaban",
         "log_pack_out": "Paquete de memes guardado: {path}",
+        "log_alert": "Alerta ({p}): {text}", "alert_follow": "¡{user} te sigue!", "alert_sub": "¡{user} se suscribió!", "alert_gift": "¡{user} regaló {count} suscripciones!", "alert_raid": "¡{user} llega con una raid de {viewers} espectadores!", "sc_fail": "No se pudo crear el acceso directo: {err}", "log_shortcut": "Acceso directo en el escritorio: {path}",
     },
     "pt": {
         "off": "Desligado", "loading": "Carregando o modelo de voz…", "listening": "Ouvindo · {engine}",
@@ -291,14 +277,9 @@ MSG = {
         "upd_e_write": "Não é possível gravar na pasta do app. Tire a pasta do KickMemeScreen de Arquivos de Programas ou baixe a atualização manualmente.",
         "upd_e_hash": "O download está corrompido (a soma de verificação não confere). Nada foi alterado. Tente de novo.",
         "upd_e": "A atualização falhou: {err}. Nada foi alterado.", "log_upd_start": "Atualizando para {v}…",
-        "obs_e_conn": "Não foi possível conectar ao OBS. Abra o OBS, vá em Ferramentas → Configurações do servidor WebSocket e marque “Ativar servidor WebSocket” (porta {port}).",
-        "obs_e_pw": "O OBS pede uma senha. Copie em Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão.",
-        "obs_e_badpw": "O OBS disse que a senha está errada. No OBS: Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão → copie a senha e cole aqui. Se você mudou a senha lá, clique primeiro em Aplicar no OBS.",
-        "obs_e_req": "O OBS recusou: {err}", "obs_e_old": "Este OBS é antigo demais. Atualize para o OBS 28 ou mais novo.",
-        "log_obs_added": "OBS: a tela de memes foi adicionada à cena “{scene}”",
-        "log_obs_updated": "OBS: a tela de memes na cena “{scene}” está pronta",
         "pack_bad": "Isto não é um pacote de memes do KickMemeScreen.", "pack_empty": "Não há memes para exportar.",
         "log_pack_in": "Pacote de memes: {n} adicionados, {skip} já existiam", "log_pack_out": "Pacote de memes salvo: {path}",
+        "log_alert": "Alerta ({p}): {text}", "alert_follow": "{user} começou a seguir!", "alert_sub": "{user} se inscreveu!", "alert_gift": "{user} deu {count} inscrições de presente!", "alert_raid": "{user} chegou com uma raid de {viewers} pessoas!", "sc_fail": "Não foi possível criar o atalho: {err}", "log_shortcut": "Atalho na área de trabalho: {path}",
     },
 }
 
@@ -645,6 +626,19 @@ class ChatClient:
             self.app.log("log_chat_conn_err", {"p": self.label, "err": repr(e)})
             self.status("err", "chat_fail")
 
+    def safe(self, fn, *a):
+        """Reads an alert event; one odd event must never drop the chat connection."""
+        try:
+            fn(*a)
+        except Exception as e:
+            if self.app.args.chat_debug:
+                print(f"[{self.platform}] event error: {e!r}")
+
+    def event(self, kind, user, **vals):
+        if self.app.args.chat_debug:
+            print(f"[{self.platform}] alert {kind} {user} {vals}")
+        self.app.alert(kind, self.platform, user, **vals)
+
     def message(self, user, content, roles):
         if self.app.args.chat_debug:
             print(f"[{self.platform}] {user} {sorted(roles)}: {content[:120]}")
@@ -664,18 +658,23 @@ class Kick(ChatClient):
         log("log_kick_channel", {"slug": slug})
         self.status("wait", "kick_search")
         async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
-            room = s["kickChatroom"] if str(s["kickChatroom"]).isdigit() else None
+            manual = str(s["kickChatroom"]).isdigit()
+            room = s["kickChatroom"] if manual else None
+            chan = None             # the channel's own id: follows and stream events come on its channel
             for v in ("v2", "v1"):
-                if room:
-                    break
                 try:
                     async with http.get(f"https://kick.com/api/{v}/channels/{slug}", headers=BROWSER_HEADERS) as r:
                         if r.status == 200:
-                            room = ((await r.json(content_type=None)).get("chatroom") or {}).get("id")
-                        else:
+                            j = await r.json(content_type=None)
+                            chan = j.get("id")
+                            room = room or (j.get("chatroom") or {}).get("id")
+                        elif not manual:
                             log("log_kick_http", {"code": r.status})
                 except Exception as e:
-                    log("log_kick_exc", {"err": str(e)})
+                    if not manual:
+                        log("log_kick_exc", {"err": str(e)})
+                if room and (chan or manual):
+                    break
         if not room:
             self.status("err", "kick_404")
             return
@@ -684,6 +683,7 @@ class Kick(ChatClient):
         if re.fullmatch(r"[a-z0-9]+", s.get("kickCustomKey") or "", re.I):
             keys.insert(0, (s["kickCustomKey"], "us2"))
         idx = fails = 0
+        gifted = {}         # gift receivers: Kick may also announce them as new subs, which would show twice
         while True:
             key, cluster = keys[idx % len(keys)]
             self.status("wait", "chat_conn")
@@ -706,7 +706,9 @@ class Kick(ChatClient):
                         if name == "pusher:connection_established":
                             await ws.send_json({"event": "pusher:subscribe",
                                                 "data": {"auth": "", "channel": f"chatrooms.{room}.v2"}})
-                        elif name == "pusher_internal:subscription_succeeded":
+                            if chan:
+                                await ws.send_json({"event": "pusher:subscribe", "data": {"auth": "", "channel": f"channel.{chan}"}})
+                        elif name == "pusher_internal:subscription_succeeded" and ev.get("channel", "").startswith("chatrooms."):
                             fails = 0
                             self.status("on", "chat_on", name=slug)
                             log("log_chat_joined", {"p": self.label, "name": slug})
@@ -725,6 +727,8 @@ class Kick(ChatClient):
                             if types & {"subscriber", "founder", "vip", "og"}:
                                 roles.add("sub")
                             self.message(sender.get("username") or sender.get("slug") or "?", data.get("content") or "", roles)
+                        elif isinstance(data, dict) and name:
+                            self.safe(self._kick_event, name.rsplit("\\", 1)[-1], data, gifted)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -734,6 +738,27 @@ class Kick(ChatClient):
             too_many = fails >= len(keys) * 2
             self.status("err" if too_many else "wait", "chat_fail" if too_many else "chat_retry")
             await asyncio.sleep(30 if too_many else 3)
+
+    def _kick_event(self, name, d, gifted):
+        """Follows, subs, gifted subs and hosts (Kick's raids), as kick.com's own page receives them."""
+        now = time.time()
+        if name == "FollowersUpdated":
+            if d.get("username") and d.get("followed") is not False:
+                self.event("follow", d["username"])
+        elif name == "SubscriptionEvent":
+            user = d.get("username") or ""
+            if user and now - gifted.get(user.lower(), 0) > 120:
+                self.event("sub", user, months=d.get("months") or 1)
+        elif name == "GiftedSubscriptionsEvent":
+            names = d.get("gifted_usernames") or []
+            for n in names:
+                gifted[str(n).lower()] = now
+            if len(gifted) > 2000:
+                gifted.clear()
+            self.event("gift", d.get("gifter_username") or "Anonymous", count=len(names) or 1)
+        elif name == "StreamHostEvent":
+            if d.get("host_username"):
+                self.event("raid", d["host_username"], viewers=d.get("number_viewers") or 0)
 
 
 def twitch_channel(raw):
@@ -764,6 +789,7 @@ class Twitch(ChatClient):
     async def _run(self):
         ch = twitch_channel(self.channel)
         fails = 0
+        mystery = {}        # gifter → (subs still to come, time): one alert for "gifted 5 subs", not five
         while True:
             self.status("wait", "chat_conn")
             joined = False
@@ -805,6 +831,8 @@ class Twitch(ChatClient):
                                     roles.add("sub")
                                 user = tags.get("display-name") or prefix.split("!")[0]
                                 self.message(user, text, roles)
+                            elif cmd == "USERNOTICE":
+                                self.safe(self._notice, tags, mystery)
                             elif cmd == "RECONNECT":
                                 break
                         else:
@@ -817,6 +845,25 @@ class Twitch(ChatClient):
             fails += 1
             self.status("wait" if fails < 5 else "err", "chat_retry" if fails < 5 else "chat_fail")
             await asyncio.sleep(3 if fails < 5 else 30)
+
+    def _notice(self, tags, mystery):
+        kind, user = tags.get("msg-id"), tags.get("display-name") or tags.get("login") or ""
+        now = time.time()
+        if kind in ("sub", "resub"):
+            self.event("sub", user, months=int(tags.get("msg-param-cumulative-months") or 1))
+        elif kind == "submysterygift":
+            n = int(tags.get("msg-param-mass-gift-count") or 1)
+            mystery[tags.get("login") or user] = (n, now)
+            self.event("gift", user or "Anonymous", count=n)
+        elif kind == "subgift":
+            who = tags.get("login") or user
+            left, at = mystery.get(who, (0, 0))
+            if left > 0 and now - at < 120:
+                mystery[who] = (left - 1, at)       # part of a gift bomb that already had its alert
+            else:
+                self.event("gift", user or "Anonymous", count=1)
+        elif kind == "raid":
+            self.event("raid", tags.get("msg-param-displayName") or user, viewers=int(tags.get("msg-param-viewerCount") or 0))
 
 
 YT_HEADERS = {**BROWSER_HEADERS, "Accept": "text/html,application/xhtml+xml,*/*", "Accept-Language": "en-US,en;q=0.9",
@@ -845,6 +892,12 @@ def _dig(obj, *path):
         except (KeyError, IndexError, TypeError):
             return None
     return obj
+
+
+def _yt_text(x):
+    if not isinstance(x, dict):
+        return ""
+    return x.get("simpleText") or "".join(r.get("text") or "" for r in x.get("runs") or [])
 
 
 class YouTube(ChatClient):
@@ -935,7 +988,9 @@ class YouTube(ChatClient):
                             self.status("on", "chat_on", name=shown)
                             self.app.log("log_chat_joined", {"p": self.label, "name": shown})
                         for a in ([] if first else lcc.get("actions") or []):   # the first batch is old messages
-                            r_ = _dig(a, "addChatItemAction", "item", "liveChatTextMessageRenderer")
+                            item = _dig(a, "addChatItemAction", "item") or {}
+                            self.safe(self._yt_event, item)
+                            r_ = item.get("liveChatTextMessageRenderer")
                             if not r_:
                                 continue
                             text = "".join(x.get("text") or ((_dig(x, "emoji", "shortcuts") or [""])[0])
@@ -961,6 +1016,20 @@ class YouTube(ChatClient):
                 self.app.log("log_chat_conn_err", {"p": self.label, "err": str(e)})
                 self.status("wait", "chat_retry")
                 await asyncio.sleep(15)
+
+    def _yt_event(self, item):
+        """New members (YouTube's subscribers) and gifted memberships."""
+        m = item.get("liveChatMembershipItemRenderer")
+        if m:
+            head = _yt_text(m.get("headerPrimaryText"))         # "Member for 3 months" on a milestone
+            months = int((re.search(r"\d+", head) or [1])[0]) if head else 1
+            self.event("sub", _yt_text(m.get("authorName")), months=months)
+            return
+        g = item.get("liveChatSponsorshipsGiftPurchaseAnnouncementRenderer")
+        if g:
+            hd = _dig(g, "header", "liveChatSponsorshipsHeaderRenderer") or {}
+            n = re.search(r"\d+", _yt_text(hd.get("primaryText")))
+            self.event("gift", _yt_text(hd.get("authorName")) or "?", count=int(n.group(0)) if n else 1)
 
 
 CHAT_CLASSES = {"kick": Kick, "twitch": Twitch, "youtube": YouTube}
@@ -1258,99 +1327,6 @@ def reveal_file(path):
         pass
 
 
-# ---------------------------------------------------------------- OBS (obs-websocket 5, built into OBS 28+)
-OBS_SOURCE = "KickMemeScreen"
-
-
-class ObsError(Exception):
-    def __init__(self, key, **kw):
-        super().__init__(key)
-        self.key, self.kw = key, kw
-
-
-async def obs_add_source(port, password, url, hear_local=True):
-    """Adds the meme screen to the current OBS scene as a Browser Source with the canvas
-    size, on top of everything, or fixes it up if it is already there."""
-    async with ClientSession(timeout=ClientTimeout(total=20)) as http:
-        try:
-            ws = await http.ws_connect(f"ws://127.0.0.1:{int(port)}", protocols=("obswebsocket.json",), timeout=5)
-        except Exception:
-            raise ObsError("obs_e_conn", port=port)
-        async with ws:
-            async def recv():
-                msg = await ws.receive(timeout=10)
-                if msg.type != WSMsgType.TEXT:
-                    if ws.close_code == 4009:
-                        raise ObsError("obs_e_badpw")
-                    raise ObsError("obs_e_old")
-                return json.loads(msg.data)
-
-            hello = await recv()
-            if hello.get("op") != 0:
-                raise ObsError("obs_e_old")
-            ident = {"rpcVersion": 1, "eventSubscriptions": 0}
-            auth = (hello.get("d") or {}).get("authentication")
-            if auth:
-                if not password:
-                    raise ObsError("obs_e_pw")
-                b64 = lambda b: base64.b64encode(hashlib.sha256(b).digest()).decode()
-                ident["authentication"] = b64((b64((password + auth["salt"]).encode()) + auth["challenge"]).encode())
-            await ws.send_json({"op": 1, "d": ident})
-            if (await recv()).get("op") != 2:
-                raise ObsError("obs_e_old")
-            n = 0
-
-            async def req(kind, **data):
-                nonlocal n
-                n += 1
-                rid = str(n)
-                await ws.send_json({"op": 6, "d": {"requestType": kind, "requestId": rid, "requestData": data}})
-                while True:
-                    m = await recv()
-                    d = m.get("d") or {}
-                    if m.get("op") == 7 and d.get("requestId") == rid:
-                        st = d.get("requestStatus") or {}
-                        return bool(st.get("result")), st.get("code"), d.get("responseData") or {}, st.get("comment") or kind
-
-            def need(r):
-                if not r[0]:
-                    raise ObsError("obs_e_req", err=r[3])
-                return r[2]
-
-            video = need(await req("GetVideoSettings"))
-            w, h = int(video.get("baseWidth") or 1920), int(video.get("baseHeight") or 1080)
-            sc = need(await req("GetCurrentProgramScene"))
-            scene = sc.get("sceneName") or sc.get("currentProgramSceneName")
-            settings = {"url": url, "width": w, "height": h, "is_local_file": False, "reroute_audio": True}
-
-            async def set_monitor():
-                # the app plays the sounds for the streamer itself (hearLocal); otherwise OBS's monitoring does it
-                mode = "NONE" if hear_local else "MONITOR_AND_OUTPUT"
-                await req("SetInputAudioMonitorType", inputName=OBS_SOURCE, monitorType="OBS_MONITORING_TYPE_" + mode)
-            ok, code, d, why = await req("CreateInput", sceneName=scene, inputName=OBS_SOURCE, inputKind="browser_source",
-                                         inputSettings=settings, sceneItemEnabled=True)
-            if ok:
-                created, item = True, d.get("sceneItemId")
-                await set_monitor()
-            elif code == 601:      # a source with this name already exists: point it at the screen again
-                created = False
-                need(await req("SetInputSettings", inputName=OBS_SOURCE, inputSettings=settings, overlay=True))
-                await set_monitor()
-                ok, _, d, _ = await req("GetSceneItemId", sceneName=scene, sourceName=OBS_SOURCE)
-                if ok:
-                    item = d.get("sceneItemId")
-                    await req("SetSceneItemEnabled", sceneName=scene, sceneItemId=item, sceneItemEnabled=True)
-                else:
-                    item = need(await req("CreateSceneItem", sceneName=scene, sourceName=OBS_SOURCE,
-                                          sceneItemEnabled=True)).get("sceneItemId")
-            else:
-                raise ObsError("obs_e_req", err=why)
-            items = need(await req("GetSceneItemList", sceneName=scene)).get("sceneItems") or []
-            if item is not None and items:
-                await req("SetSceneItemIndex", sceneName=scene, sceneItemId=item, sceneItemIndex=len(items) - 1)
-            return {"scene": scene, "created": created, "width": w, "height": h}
-
-
 # ---------------------------------------------------------------- one-click update (Windows build)
 class UpdateError(Exception):
     def __init__(self, key, **kw):
@@ -1491,6 +1467,7 @@ class App:
         self.listen_state = ("", "off", {})
         self.logs = []          # (time, key, params)
         self.history = []       # recent triggers
+        self.alert_seen = {}    # (kind, platform, user) → time, so one event that arrives twice shows once
 
     @property
     def lang(self):
@@ -1593,6 +1570,45 @@ class App:
         self.trigger(m, user, source="test" if test else platform, text=first, phrase=first)
         return None
 
+    def alert(self, kind, platform, user, test=False, meme=None, text=None, **vals):
+        """A follow, sub, gift or raid: shows the chosen meme with the streamer's text.
+        Alerts skip cooldowns and permissions and wait their turn in the screen's queue."""
+        if kind not in ALERT_KINDS:
+            return False
+        cfg = (self.store.settings.get("alerts") or {}).get(kind) or {}
+        user = str(user or "").strip().lstrip("@")[:60] or "?"
+        if not test:
+            if not cfg.get("on"):
+                return False
+            name = user.lower()
+            if name in {str(b).lower().lstrip("@") for b in self.store.settings.get("blockedUsers") or []}:
+                return False
+            now, key = time.time(), (kind, platform, name)
+            # a follow is shown once an hour per viewer (unfollow/follow spam); other events only merge duplicates
+            if now - self.alert_seen.get(key, 0) < (3600 if kind == "follow" else 15):
+                return False
+            self.alert_seen[key] = now
+            if len(self.alert_seen) > 5000:
+                self.alert_seen = {k: v for k, v in self.alert_seen.items() if now - v < 3600}
+        tpl = str((text if text is not None else cfg.get("text")) or "").strip() or self.t("alert_" + kind)
+        fill = {"user": user, "months": vals.get("months") or 1, "count": vals.get("count") or 1, "viewers": vals.get("viewers") or 0}
+        msg = tpl
+        for k, v in fill.items():
+            msg = msg.replace("{" + k + "}", str(v))
+        msg = msg[:200]
+        mid = meme if meme is not None else cfg.get("meme")
+        m = self.store.get(mid) if mid else None
+        self.log("log_alert", {"p": self.chats[platform].label if platform in self.chats else "Test", "text": msg})
+        if not self.screens and not self.rehearsal:
+            self.emit({"type": "warn", "msg": self.t("no_screen")})
+        self.emit({"type": "show", "meme": Store.public(m) if m else None, "by": None, "view": self.view(),
+                   "alert": {"kind": kind, "text": msg}}, self.targets())
+        item = {"id": m["id"] if m else None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
+                "by": user, "text": msg, "phrase": None, "rehearsal": self.rehearsal, "alert": kind}
+        self.history = (self.history + [item])[-30:]
+        self.emit({"type": "fired", "item": item, "stats": None})
+        return True
+
     def on_hotkey(self, mid):
         m = self.store.get(mid)
         if m and m.get("enabled", True):
@@ -1660,7 +1676,7 @@ class App:
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
             "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
-            "selfUpdate": Updater.supported(), "os": f"{platform.system()} {platform.release()} ({platform.version()})",
+            "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "os": f"{platform.system()} {platform.release()} ({platform.version()})",
             "starter": (PACKS_DIR / "starter" / "pack.json").exists(), "window": dict(WINDOW),
             "screens": len(self.screens), "devices": devices, "audioOk": audio_ok,
             "logs": [self.render_log(e) for e in self.logs], "history": self.history,
@@ -1784,6 +1800,11 @@ def build_web(app: App):
         before = tuple(s[k] for k in watched)
         was_rehearsal = bool(s.get("rehearsal"))
         for k, v in body.items():
+            if k == "shortcut":
+                continue
+            if k == "alerts":
+                v = {kind: {"on": bool(x.get("on")), "meme": str(x.get("meme") or "")[:64], "text": str(x.get("text") or "").strip()[:160]}
+                     for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
             if k == "blockedUsers":
                 v = sorted({str(x).strip().lstrip("@").lower()[:60] for x in (v if isinstance(v, list) else []) if str(x).strip()})[:500]
             if k in DEFAULTS:
@@ -1904,6 +1925,26 @@ def build_web(app: App):
             app.trigger(m, source="test")
         return web.json_response({"ok": bool(m), "screens": len(app.screens) or (1 if app.rehearsal else 0)})
 
+    @routes.post("/api/alerts/test")
+    async def alert_test(request):
+        b = await request.json()
+        ok = app.alert(str(b.get("kind")), "test", "Viewer123", test=True, meme=str(b.get("meme") or ""),
+                       text=str(b.get("text") or "")[:160], months=3, count=5, viewers=42)
+        return web.json_response({"ok": ok, "screens": len(app.screens) or (1 if app.rehearsal else 0)})
+
+    @routes.post("/api/shortcut")
+    async def shortcut(_):
+        if not Updater.supported():
+            return web.json_response({"error": app.t("sc_fail", err="Windows")}, status=400)
+        try:
+            lnk = await asyncio.to_thread(make_shortcut)
+        except Exception as e:
+            return web.json_response({"error": app.t("sc_fail", err=str(e) or type(e).__name__)}, status=400)
+        app.store.settings["shortcut"] = {"exe": str(Path(sys.executable).resolve()), "lnk": lnk}
+        app.store.save()
+        app.log("log_shortcut", {"path": lnk})
+        return web.json_response({"ok": True, "path": lnk})
+
     @routes.post("/api/recap")
     async def recap(_):
         return web.json_response({"ok": True, **app.recap()})
@@ -1961,29 +2002,6 @@ def build_web(app: App):
             return web.json_response({"ok": False})
         asyncio.ensure_future(app.updater.install())
         return web.json_response({"ok": True})
-
-    @routes.post("/api/obs/add")
-    async def obs_add(request):
-        body = await request.json()
-        s = app.store.settings
-        try:
-            s["obsPort"] = int(body.get("port") or s["obsPort"] or 4455)
-        except (TypeError, ValueError):
-            s["obsPort"] = 4455
-        if "password" in body:
-            s["obsPassword"] = str(body["password"])
-        app.store.save()
-        try:
-            r = await obs_add_source(s["obsPort"], s["obsPassword"], f"http://localhost:{PORT}/screen", s.get("hearLocal", True))
-        except ObsError as e:
-            return web.json_response({"error": app.t(e.key, **e.kw), "code": e.key}, status=400)
-        except Exception as e:
-            return web.json_response({"error": app.t("obs_e_req", err=str(e) or type(e).__name__)}, status=400)
-        app.log("log_obs_added" if r["created"] else "log_obs_updated", {"scene": r["scene"]})
-        s["obsScene"] = str(r["scene"] or "")[:120]
-        app.store.save()
-        app.broadcast_state()
-        return web.json_response({"ok": True, **r})
 
     @routes.post("/api/pack/export")
     async def pack_export(request):
@@ -2107,6 +2125,8 @@ async def main(args, ready=None):
     for p, client in app.chats.items():
         if app.store.settings.get(p + "Auto") and app.store.settings.get(p + "Channel"):
             client.connect()
+    if not args.no_browser:
+        asyncio.ensure_future(auto_shortcut(app))
     app.hotkeys.apply()
     asyncio.ensure_future(app.check_updates())
     if args.browser:
@@ -2243,6 +2263,49 @@ def unblock_own_files():
                     pass
     if n:
         print(f"Unblocked {n} files downloaded from the internet.")
+
+
+def make_shortcut():
+    """Puts a KickMemeScreen shortcut on the desktop (or points the existing one at this copy).
+    Returns the shortcut's path. The desktop folder is asked from Windows, so a desktop moved
+    to OneDrive works too."""
+    ps = ("$l = Join-Path ([Environment]::GetFolderPath('Desktop')) 'KickMemeScreen.lnk'; "
+          "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath = $env:KMS_EXE; "
+          "$s.WorkingDirectory = $env:KMS_DIR; $s.IconLocation = $env:KMS_EXE + ',0'; "
+          "$s.Description = 'KickMemeScreen'; $s.Save(); Write-Output $l")
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    env.update(KMS_EXE=str(Path(sys.executable).resolve()), KMS_DIR=str(APP_DIR.resolve()))
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, text=True, timeout=60, env=env,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    lines = (r.stdout or "").strip().splitlines()
+    if r.returncode or not lines or not Path(lines[-1]).exists():
+        raise RuntimeError((r.stderr or "").strip().splitlines()[-1][:200] if (r.stderr or "").strip() else "PowerShell")
+    return lines[-1]
+
+
+async def auto_shortcut(app):
+    """The first time this program starts, it puts a shortcut on the desktop. When it is started from
+    another folder later (a new version unpacked elsewhere), the shortcut is pointed at it, unless
+    the streamer deleted it: then it stays deleted."""
+    if not Updater.supported():
+        return
+    s, exe = app.store.settings, str(Path(sys.executable).resolve())
+    rec = s.get("shortcut") if isinstance(s.get("shortcut"), dict) else {}
+    if rec.get("exe") == exe:
+        return
+    if rec and not Path(str(rec.get("lnk") or "")).exists():
+        s["shortcut"] = {**rec, "exe": exe}
+        app.store.save()
+        return
+    try:
+        lnk = await asyncio.to_thread(make_shortcut)
+    except Exception as e:
+        print(f"Could not make the desktop shortcut: {e!r}")
+        return
+    s["shortcut"] = {"exe": exe, "lnk": lnk}
+    app.store.save()
+    app.log("log_shortcut", {"path": lnk})
 
 
 def replace_older_instance(url):

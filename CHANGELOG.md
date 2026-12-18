@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+- **Alerts.** A new Alerts page: when someone follows, subscribes, gifts subs or raids (hosts on Kick), show the meme you picked with your own text, for example “{user} just followed!”. Each alert can be turned on separately and tried with the Test button. Works with Kick, Twitch and YouTube (follows come from Kick: Twitch and YouTube don't share them without signing in).
+- **Desktop shortcut.** The app puts a KickMemeScreen shortcut on the desktop the first time it starts. If you delete it, it stays deleted; you can add it again in Settings.
+- **OBS setup with pictures.** The OBS page now shows each step with a picture of the OBS window. The "Add to OBS automatically" button (OBS WebSocket) is gone: setting up the WebSocket password took longer than adding the source by hand.
+- Meme editor: once you choose a photo, video or sound, the link field is hidden, so typing the meme's name there no longer replaces your file.
+
 ## 1.4.4
 - Fixed: after unpacking an update over the app while an older copy was still running in the background (for example one that had fallen back to the web browser), the two versions got mixed: new memes didn't show in the list and memes couldn't be deleted until the app was restarted. Now the new version closes the older copy by itself and takes over.
 

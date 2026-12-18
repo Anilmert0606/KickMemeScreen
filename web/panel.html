@@ -365,6 +365,44 @@ details.manual > summary + * { margin-top: 14px; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; margin: 16px 0 12px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
+/* alerts */
+.alertc { display: flex; flex-direction: column; } .alertc .alTest { align-self: flex-start; margin-top: 4px; }
+.alh { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .alh h2 { margin: 0 0 2px; } .alh .switch { margin-left: auto; }
+.alic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 18px; color: var(--volt); flex: none; }
+.alertc.off .field, .alertc.off .alTest { opacity: .5; }
+#v-alerts .grid2 > .card { margin-top: 0; }
+
+/* OBS guide: simplified pictures of OBS's own windows */
+.guide { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 6px; }
+.gstep { background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.gstep.wide { grid-column: span 2; } @media (max-width: 760px) { .gstep.wide { grid-column: auto; } }
+.gt { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; } .gt .urlbox input { font-size: 12.5px; }
+.gn { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--volt); color: var(--volt-ink); font: 700 13px var(--mono); display: grid; place-items: center; }
+.om { margin-top: auto; background: #1e1f25; border: 1px solid #3b3c45; border-radius: 8px; font: 12.5px "Segoe UI", system-ui, sans-serif; color: #dcdde3; user-select: none; overflow: hidden; }
+.om-h { background: #2a2b33; padding: 6px 10px; font-weight: 600; border-bottom: 1px solid #3b3c45; }
+.om-list { padding: 8px; display: grid; gap: 6px; min-height: 70px; }
+.om i { display: block; height: 10px; border-radius: 3px; background: #34353e; width: 70%; } .om i.s { width: 45%; }
+.om-tb { display: flex; gap: 4px; padding: 6px 8px; border-top: 1px solid #3b3c45; background: #24252c; }
+.om-b { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 4px; color: #b9bac4; font-size: 14px; }
+.om-menu { padding: 8px; display: grid; gap: 8px; } .om-menu i { margin: 2px 6px; }
+.om-mi { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 4px; background: #3d5afe33; font-weight: 600; }
+.om-body { padding: 10px; display: grid; gap: 8px; }
+.om-f { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.om-l { width: 62px; flex: none; text-align: right; color: #b9bac4; }
+.om-in { flex: 1; min-width: 0; background: #14151a; border: 1px solid #44454f; border-radius: 4px; padding: 4px 8px; font: 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.om-in.num { flex: 0 1 90px; }
+.om-cb, .om-rd { width: 14px; height: 14px; flex: none; border: 1.5px solid #8b8c96; border-radius: 3px; display: grid; place-items: center; font-size: 11px; line-height: 1; }
+.om-rd { border-radius: 50%; } .om-rd.on::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #dcdde3; }
+.om-cb.on::after { content: "✓"; color: #dcdde3; }
+.om-f .bar { width: 50%; }
+.om-foot { display: flex; justify-content: flex-end; padding-top: 2px; }
+.om-btn { padding: 4px 18px; border-radius: 4px; background: #3b3c45; font-weight: 600; }
+.om-src { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 4px; background: #3d5afe33; font-weight: 600; }
+.om-src em { margin-left: auto; font-style: normal; color: var(--volt); }
+.om .hl { outline: 2px solid var(--volt); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(198,255,61,.16); animation: omPulse 1.8s ease-in-out infinite; }
+@keyframes omPulse { 50% { box-shadow: 0 0 0 2px rgba(198,255,61,.05); } }
+.tips { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted); font-size: 14px; } .tips b { color: var(--text); }
+
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
   aside { position: sticky; top: 0; height: auto; z-index: 10; flex-direction: row; overflow-x: auto; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -382,6 +420,7 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="nav" data-view="memes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i="nav_memes">Memes</span><em class="badge" id="memeCount"></em></div>
     <div class="nav" data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="nav_stats">Stats</span></div>
     <div class="nav" data-view="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span data-i="nav_chat">Chat</span></div>
+    <div class="nav" data-view="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span data-i="nav_alerts">Alerts</span></div>
     <div class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i="nav_settings">Settings</span></div>
     <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obs">OBS setup</span></div>
     <div class="nav" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_log">Log</span></div>
@@ -408,15 +447,10 @@ details.manual > summary + * { margin-top: 14px; }
     <section class="view active" id="v-live">
       <div class="card setup" id="setupCard" style="margin-bottom:18px; display:none">
         <h2 data-i="setup_title">Almost there — add the screen to OBS</h2>
-        <p class="sub" data-i="setup_sub">Memes appear in OBS through a Browser Source. One-time setup:</p>
-        <button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button>
-        <div class="or-line"><span data-i="or_hand">or by hand</span></div>
-        <div class="steps">
-          <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
-          <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
-            <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div></div></div>
-          <div class="step" id="step3"><div data-ih="step3">This card disappears when the screen connects.</div></div>
-        </div>
+        <p class="sub" data-i="setup_sub">Memes appear in OBS through a Browser Source. It's a one-time setup, about a minute:</p>
+        <div class="urlbox" style="margin-bottom:12px"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div>
+        <button class="btn primary" id="setupHow" data-i="setup_how">Show me how, with pictures</button>
+        <p class="hint" style="margin:12px 0 0" data-i="step3">This card disappears when the screen connects.</p>
       </div>
       <div class="stage">
         <div class="card onair" id="onair">
@@ -508,6 +542,50 @@ details.manual > summary + * { margin-top: 14px; }
       </div>
     </section>
 
+    <!-- ALERTS -->
+    <section class="view" id="v-alerts">
+      <div class="card" style="margin-bottom:18px">
+        <h2 data-i="al_title"></h2>
+        <p class="sub" data-ih="al_intro" style="margin-bottom:0"></p>
+        <div class="warnbox" id="alNoChat" style="margin:14px 0 0"><span data-ih="al_nochat"></span></div>
+      </div>
+      <div class="grid2">
+        <div class="card alertc" id="al-follow">
+          <div class="alh"><span class="alic">♥</span><div><h2 data-i="al_t_follow"></h2><span class="label">Kick</span></div>
+            <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
+          <div class="hint" data-i="al_follow_note"></div>
+          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
+            <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user}</span></div></div>
+          <button class="btn sm alTest" data-i="al_test"></button>
+        </div>
+        <div class="card alertc" id="al-sub">
+          <div class="alh"><span class="alic">★</span><div><h2 data-i="al_t_sub"></h2><span class="label">Kick · Twitch · YouTube</span></div>
+            <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
+          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
+            <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {months}</span></div></div>
+          <button class="btn sm alTest" data-i="al_test"></button>
+        </div>
+        <div class="card alertc" id="al-gift">
+          <div class="alh"><span class="alic">🎁</span><div><h2 data-i="al_t_gift"></h2><span class="label">Kick · Twitch · YouTube</span></div>
+            <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
+          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
+            <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {count}</span></div></div>
+          <button class="btn sm alTest" data-i="al_test"></button>
+        </div>
+        <div class="card alertc" id="al-raid">
+          <div class="alh"><span class="alic">⚑</span><div><h2 data-i="al_t_raid"></h2><span class="label">Kick · Twitch</span></div>
+            <label class="switch"><input type="checkbox" class="alOn" aria-label="on"><span></span></label></div>
+          <div class="field"><span class="label" data-i="al_meme"></span><select class="alMeme"></select></div>
+          <div class="field"><span class="label" data-i="al_text"></span><input type="text" class="alText" maxlength="160">
+            <div class="hint"><span data-i="al_vars"></span> <span class="mono">{user} {viewers}</span></div></div>
+          <button class="btn sm alTest" data-i="al_test"></button>
+        </div>
+      </div>
+    </section>
+
     <!-- STATS -->
     <section class="view" id="v-stats">
       <div class="toolbar">
@@ -581,6 +659,9 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="field"><span class="label" data-i="upd_check">Tell me when a new version is out</span>
               <div class="seg" id="segUpdate"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
               <div class="hint" data-i="upd_hint">Checks GitHub a few times a day. Nothing is downloaded or installed by itself.</div></div>
+            <div class="field" id="scField" style="display:none"><span class="label" data-i="sc_title">Desktop shortcut</span>
+              <div class="row" style="margin-top:6px"><button class="btn" id="scBtn" data-i="sc_btn">Put a shortcut on the desktop</button></div>
+              <div class="hint" data-i="sc_hint">Opens KickMemeScreen from the desktop, no need to find the folder.</div></div>
             <div class="field"><span class="label" data-i="report_title">Something not working?</span>
               <div class="row" style="margin-top:6px"><button class="btn reportBtn" data-i="report">Report a problem</button></div>
               <div class="hint" data-i="report_hint">Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.</div></div>
@@ -596,22 +677,38 @@ details.manual > summary + * { margin-top: 14px; }
 
     <!-- OBS -->
     <section class="view" id="v-obs">
-      <div class="grid2">
-        <div class="card">
-          <span class="way" data-i="way1">Way 1 · Recommended</span>
-          <h2 data-i="obs_auto_title">One click: add it to OBS</h2>
-          <p class="sub" data-i="obs_auto_sub">For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.</p>
-          <div class="steps">
-            <div class="step"><div data-ih="obs_auto_1">In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</div></div>
-            <div class="step"><div><span data-ih="obs_auto_2">If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.</span>
-              <div class="row" style="margin-top:10px">
-                <div class="field" style="margin:0; flex:3"><span class="label" data-i="obs_pw">Server password</span><div class="pw"><input type="text" class="secret" id="obsPw" autocomplete="off" autocapitalize="off" spellcheck="false" data-iph="obs_pw_ph"><button class="btn sm" id="obsPwShow" type="button" aria-label="show">👁</button></div></div>
-                <div class="field" style="margin:0; flex:1"><span class="label" data-i="obs_port">Port</span><input type="text" id="obsPort" class="mono" inputmode="numeric"></div>
-              </div></div></div>
-            <div class="step"><div><button class="btn primary obsAuto" data-i="obs_auto_btn">Add to OBS automatically</button></div></div>
-          </div>
-          <div class="donebox" id="obsDone"></div>
+      <div class="card">
+        <h2 data-i="guide_title">Add the meme screen to OBS</h2>
+        <p class="sub" data-i="guide_sub">One time, about a minute. Do what the pictures show (the green parts):</p>
+        <div class="guide">
+          <div class="gstep"><div class="gt"><span class="gn">1</span><div data-ih="ms1">In OBS, click <b>+</b> under <b>Sources</b>.</div></div>
+            <div class="om"><div class="om-h" data-i="om_sources">Sources</div>
+              <div class="om-list"><i></i><i class="s"></i></div>
+              <div class="om-tb"><span class="om-b hl">+</span><span class="om-b">−</span><span class="om-b">⚙</span><span class="om-b">⌃</span><span class="om-b">⌄</span></div></div></div>
+          <div class="gstep"><div class="gt"><span class="gn">2</span><div data-ih="ms2">Choose <b>Browser</b> in the list.</div></div>
+            <div class="om om-menu"><i></i><i class="s"></i><div class="om-mi hl"><span class="om-ic">🌐</span><span data-i="om_browser">Browser</span></div><i></i><i class="s"></i><i></i></div></div>
+          <div class="gstep"><div class="gt"><span class="gn">3</span><div data-ih="ms3">Leave <b>Create new</b> selected, give it a name and click <b>OK</b>.</div></div>
+            <div class="om"><div class="om-body">
+              <div class="om-f"><span class="om-rd on"></span><span data-i="om_create">Create new</span></div>
+              <div class="om-in">KickMemeScreen</div>
+              <div class="om-f"><span class="om-rd"></span><i class="bar"></i></div>
+              <div class="om-foot"><span class="om-btn hl" data-i="om_ok">OK</span></div></div></div></div>
+          <div class="gstep wide"><div class="gt"><span class="gn">4</span><div><span data-ih="ms4">Untick <b>Local file</b>, paste this address into <b>URL</b>, set <b>Width 1920</b> and <b>Height 1080</b>, tick <b>Control audio via OBS</b> and click <b>OK</b>.</span>
+              <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div></div></div>
+            <div class="om"><div class="om-body">
+              <div class="om-f"><span class="om-cb hl"></span><span data-i="om_local">Local file</span></div>
+              <div class="om-f"><span class="om-l">URL</span><span class="om-in hl screenUrlTxt">http://localhost:8765/screen</span></div>
+              <div class="om-f"><span class="om-l" data-i="om_w">Width</span><span class="om-in hl num">1920</span></div>
+              <div class="om-f"><span class="om-l" data-i="om_h">Height</span><span class="om-in hl num">1080</span></div>
+              <div class="om-f"><span class="om-cb on hl"></span><span data-i="om_audio">Control audio via OBS</span></div>
+              <div class="om-foot"><span class="om-btn hl" data-i="om_ok">OK</span></div></div></div>
+            <p class="hint" style="margin:0" data-i="ms4_note">If your OBS canvas isn't 1920 × 1080, use its size (Settings → Video → Base Canvas).</p></div>
+          <div class="gstep"><div class="gt"><span class="gn">5</span><div data-ih="ms5">Drag it to the <b>top</b> of the Sources list, so memes show above your game. Done!</div></div>
+            <div class="om"><div class="om-h" data-i="om_sources">Sources</div>
+              <div class="om-list"><div class="om-src hl"><span class="om-ic">🌐</span>KickMemeScreen<em>▲</em></div><i></i><i class="s"></i></div></div></div>
         </div>
+      </div>
+      <div class="grid2" style="margin-top:18px">
         <div class="card" style="margin-top:0">
           <h2 data-i="obs_status">Status</h2>
           <div class="pill" style="margin:6px 0 14px"><span class="led" id="obsLed2"></span><span id="obsText2"></span></div>
@@ -619,21 +716,14 @@ details.manual > summary + * { margin-top: 14px; }
           <p class="sub" data-i="obs_test">Send a test meme to check it's working:</p>
           <button class="btn" id="obsTest" data-i="obs_test_btn">Send random meme</button>
         </div>
-      </div>
-      <div style="margin-top:18px">
-        <details class="card manual" id="obsManual">
-          <summary><div><span class="way alt" data-i="way2">Way 2 · Only if Way 1 doesn't work</span><h2 data-i="obs_title">Add it to OBS by hand</h2></div></summary>
-          <div>
-          <p class="sub" data-ih="obs_sub">Do this <b>instead of</b> Way 1, not as well. Both add the same screen; doing both shows every meme twice.</p>
-          <div class="steps">
-            <div class="step"><div data-ih="step1">In OBS click <b>+</b> under Sources → <b>Browser</b>.</div></div>
-            <div class="step"><div><span data-ih="step2">Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).</span>
-              <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div></div></div>
-            <div class="step"><div data-ih="step_audio">Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.</div></div>
-            <div class="step"><div data-ih="step_top">Keep the source at the top of your scene so memes appear above the game.</div></div>
-          </div>
-          </div>
-        </details>
+        <div class="card" style="margin-top:0">
+          <h2 data-i="obs_tips">If you don't see memes</h2>
+          <ul class="tips">
+            <li data-ih="tip_once">Add the screen <b>only once</b>. Two Browser Sources show every meme twice.</li>
+            <li data-ih="tip_top">The source must be <b>above</b> your game or camera in the Sources list.</li>
+            <li data-ih="tip_refresh">Still nothing? Right-click the source → <b>Properties</b> → <b>Refresh cache of current page</b>.</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -655,8 +745,8 @@ details.manual > summary + * { margin-top: 14px; }
       <div class="msg" id="dropMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b data-i="drop_title">Photo, GIF or video</b><span data-i="drop_sub">Drag it here or paste it (Ctrl+V)</span>
         <div class="pickbtns"><button type="button" class="btn sm" id="pickPhoto" data-i="pick_photo">Choose photo</button><button type="button" class="btn sm" id="pickVideo" data-i="pick_video">Choose video</button><button type="button" class="btn sm" id="pickAudio" data-i="pick_audio">Choose sound</button></div></div>
     </div>
-    <div class="or"><span data-i="or_link">or paste a direct link</span></div>
-    <div class="field"><input type="text" id="fUrl" placeholder="https://…/meme.gif"></div>
+    <div id="urlBox"><div class="or"><span data-i="or_link">or paste a direct link</span></div>
+    <div class="field"><input type="text" id="fUrl" placeholder="https://…/meme.gif"></div></div>
     <div class="field"><span class="label" data-i="f_title">Name</span><input type="text" id="fTitle" data-iph="f_title_ph"></div>
     <div class="field"><span class="label" data-i="f_phrases">Trigger phrases</span>
       <div class="tags" id="tPhrases"><input type="text" data-iph="f_phrases_ph"></div>
@@ -737,12 +827,8 @@ const I18N = {
     save: "Save",
     save_test: "Save & test",
     setup_title: "Almost there — add the screen to OBS",
-    setup_sub: "Memes appear in OBS through a Browser Source. One-time setup:",
-    step1: "In OBS click <b>+</b> under Sources → <b>Browser</b>.",
-    step2: "Untick “Local file” and paste this URL. Set width/height to your canvas (e.g. 1920 × 1080).",
+    setup_sub: "Memes appear in OBS through a Browser Source. It's a one-time setup, about a minute:",
     step3: "This card disappears as soon as OBS connects.",
-    step_audio: "Optional: tick <b>Control audio via OBS</b> so video memes show up in the audio mixer.",
-    step_top: "Keep the source at the top of your scene so memes appear above the game.",
     on_air: "ON AIR",
     off_air: "OFF AIR",
     start_hint: "Click the mic to start listening",
@@ -825,8 +911,6 @@ const I18N = {
     import_sub: "Choose the file you exported from the old web page (Export). Memes and settings are copied here.",
     choose_file: "Choose file…",
     imported: "{n} memes imported",
-    obs_title: "Add it to OBS by hand",
-    obs_sub: "Do this <b>instead of</b> Way 1, not as well. Both add the same screen; doing both shows every meme twice.",
     obs_status: "Status",
     obs_on: "OBS screen connected",
     obs_off: "OBS screen not connected",
@@ -945,17 +1029,6 @@ const I18N = {
     update_notes: "What's new?",
     update_start: "Starting…",
     update_q: "Update to {v} now? The app downloads it, closes and opens again by itself (about a minute). Your memes and settings stay.",
-    obs_auto_btn: "Add to OBS automatically",
-    or_hand: "or by hand, only if the button doesn't work",
-    obs_auto_title: "One click: add it to OBS",
-    obs_auto_sub: "For OBS 28 or newer. Adds the meme screen to your current scene, sized to your canvas and on top of everything.",
-    obs_auto_1: "In OBS open <b>Tools → WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.",
-    obs_auto_2: "If “Enable Authentication” is ticked, click <b>Show Connect Info</b>, copy the password and paste it here.",
-    obs_pw: "Server password",
-    obs_pw_ph: "Empty if not ticked",
-    obs_port: "Port",
-    obs_added: "Added to OBS (scene “{scene}”) ✓",
-    obs_updated: "Already in OBS — set it up again (scene “{scene}”) ✓",
     pack_import: "Import pack",
     pack_export: "Export pack",
     pack_none: "Add a meme first.",
@@ -974,10 +1047,7 @@ const I18N = {
     report_hint: "Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.",
     report_q: "This opens GitHub in your browser with a bug report filled in. The log can contain chat names and what you said on stream: read it before you post. Continue?",
     w_starter: "Add an example meme to try: say <b>“he dayı”</b> or type <b>!dayı</b> in chat",
-    way1: "Way 1 · Recommended",
-    way2: "Way 2 · Only if Way 1 doesn't work",
     obs_dup: "The meme screen is open in {n} places, so every meme shows up {n} times. In OBS, delete the extra Browser Source (keep the one called “KickMemeScreen”).",
-    obs_done: "<b>✓ Done.</b> The meme screen is in your OBS scene “{scene}”. You don't need Way 2.",
     pill_reh: "REHEARSAL",
     reh_bar: "<b>Rehearsal mode:</b> memes show only in the preview, not on stream.",
     reh_off: "Back on stream",
@@ -1012,6 +1082,49 @@ const I18N = {
     size_fit: "Fill, blurred sides",
     size_cover: "Fill, crop",
     drag_tip_cover: "Drag to choose which part stays visible",
+    setup_how: "Show me how, with pictures",
+    guide_title: "Add the meme screen to OBS",
+    guide_sub: "One time, about a minute. Do what the pictures show (the green parts):",
+    ms1: "In OBS, click <b>+</b> under <b>Sources</b>.",
+    ms2: "Choose <b>Browser</b> in the list.",
+    ms3: "Leave <b>Create new</b> selected, give it a name and click <b>OK</b>.",
+    ms4: "Untick <b>Local file</b>, paste this address into <b>URL</b>, set <b>Width 1920</b> and <b>Height 1080</b>, tick <b>Control audio via OBS</b> and click <b>OK</b>.",
+    ms4_note: "If your OBS canvas isn't 1920 × 1080, use its size (Settings → Video → Base Canvas Resolution).",
+    ms5: "Drag it to the <b>top</b> of the Sources list, so memes show above your game. Done!",
+    om_sources: "Sources",
+    om_browser: "Browser",
+    om_create: "Create new",
+    om_local: "Local file",
+    om_w: "Width",
+    om_h: "Height",
+    om_audio: "Control audio via OBS",
+    om_ok: "OK",
+    obs_tips: "If you don't see memes",
+    tip_once: "Add the screen <b>only once</b>. Two Browser Sources show every meme twice.",
+    tip_top: "The source must be <b>above</b> your game or camera in the Sources list.",
+    tip_refresh: "Still nothing? Right-click the source → <b>Properties</b> → <b>Refresh cache of current page</b>.",
+    nav_alerts: "Alerts",
+    al_title: "Alerts",
+    al_intro: "When someone follows, subscribes, gifts subs or raids you, a meme and your text show up on stream. Alerts skip cooldowns and permissions, and wait their turn with the other memes. They arrive while that platform is connected on the <b>Chat</b> page.",
+    al_nochat: "No chat is connected. Connect your channel on the <b>Chat</b> page, otherwise alerts can't arrive.",
+    al_t_follow: "New follower",
+    al_t_sub: "New subscriber",
+    al_t_gift: "Gifted subs",
+    al_t_raid: "Raid / host",
+    al_follow_note: "Twitch and YouTube don't share follows without signing in, so follow alerts come from Kick.",
+    al_meme: "Meme to show",
+    al_nomeme: "No meme, text only",
+    al_text: "Text on screen",
+    al_vars: "You can use:",
+    al_test: "Test",
+    al_def_follow: "{user} just followed!",
+    al_def_sub: "{user} subscribed!",
+    al_def_gift: "{user} gifted {count} subs!",
+    al_def_raid: "{user} is raiding with {viewers} viewers!",
+    sc_title: "Desktop shortcut",
+    sc_btn: "Put a shortcut on the desktop",
+    sc_hint: "Opens KickMemeScreen from the desktop, no need to find the folder.",
+    sc_done: "Shortcut added to the desktop ✓",
   },
   tr: {
     nav_live: "Canlı",
@@ -1030,12 +1143,8 @@ const I18N = {
     save: "Kaydet",
     save_test: "Kaydet ve dene",
     setup_title: "Az kaldı — ekranı OBS'e ekle",
-    setup_sub: "Memeler OBS'te bir Tarayıcı Kaynağı ile görünür. Bir kerelik kurulum:",
-    step1: "OBS'te Kaynaklar altındaki <b>+</b> → <b>Tarayıcı</b>.",
-    step2: "“Yerel dosya”yı işaretleme, bu adresi yapıştır. Genişlik/yükseklik yayın çözünürlüğün olsun (örn. 1920 × 1080).",
+    setup_sub: "Memeler OBS'e Tarayıcı kaynağıyla gelir. Bir kerelik kurulum, yaklaşık bir dakika:",
     step3: "OBS bağlanınca bu kart kendiliğinden kaybolur.",
-    step_audio: "İsteğe bağlı: <b>Sesi OBS üzerinden kontrol et</b>'i işaretle, video sesleri mikserde görünsün.",
-    step_top: "Kaynağı sahnede en üstte tut, memeler oyunun üzerinde görünsün.",
     on_air: "YAYINDA",
     off_air: "KAPALI",
     start_hint: "Dinlemeye başlamak için mikrofona tıkla",
@@ -1118,8 +1227,6 @@ const I18N = {
     import_sub: "Eski web sayfasından aldığın dışa aktarma dosyasını seç. Memeler ve ayarlar buraya kopyalanır.",
     choose_file: "Dosya seç…",
     imported: "{n} meme aktarıldı",
-    obs_title: "OBS'e elle ekle",
-    obs_sub: "Bunu Yol 1'e <b>ek olarak değil, onun yerine</b> yap. İkisi de aynı ekranı ekler; ikisini birden yaparsan her meme iki kez çıkar.",
     obs_status: "Durum",
     obs_on: "OBS ekranı bağlı",
     obs_off: "OBS ekranı bağlı değil",
@@ -1238,17 +1345,6 @@ const I18N = {
     update_notes: "Neler yeni?",
     update_start: "Başlıyor…",
     update_q: "{v} sürümüne şimdi güncellensin mi? Program indirir, kapanır ve kendiliğinden yeniden açılır (yaklaşık bir dakika). Memelerin ve ayarların kalır.",
-    obs_auto_btn: "OBS'e otomatik ekle",
-    or_hand: "ya da elle — sadece buton çalışmazsa",
-    obs_auto_title: "Tek tıkla OBS'e ekle",
-    obs_auto_sub: "OBS 28 ve üstü için. Meme ekranını şu anki sahnene, yayın çözünürlüğünde ve her şeyin üstünde olacak şekilde ekler.",
-    obs_auto_1: "OBS'te <b>Araçlar → WebSocket Sunucu Ayarları</b>'nı aç ve <b>WebSocket sunucusunu etkinleştir</b>'i işaretle.",
-    obs_auto_2: "“Kimlik doğrulamayı etkinleştir” işaretliyse <b>Bağlantı Bilgilerini Göster</b>'e tıkla, şifreyi kopyalayıp buraya yapıştır.",
-    obs_pw: "Sunucu şifresi",
-    obs_pw_ph: "İşaretli değilse boş bırak",
-    obs_port: "Port",
-    obs_added: "OBS'e eklendi (“{scene}” sahnesi) ✓",
-    obs_updated: "Zaten OBS'te vardı — yeniden ayarlandı (“{scene}” sahnesi) ✓",
     pack_import: "Paket içe aktar",
     pack_export: "Paket dışa aktar",
     pack_none: "Önce bir meme ekle.",
@@ -1267,10 +1363,7 @@ const I18N = {
     report_hint: "GitHub'da sürümün ve günlüğün doldurulmuş bir hata kaydı açar. Göndermeden önce okuyup düzenleyebilirsin.",
     report_q: "Tarayıcında GitHub, doldurulmuş bir hata kaydıyla açılacak. Günlükte sohbetteki kullanıcı adları ve yayında söylediklerin olabilir: göndermeden önce oku. Devam edilsin mi?",
     w_starter: "Denemek için örnek meme ekle: <b>“he dayı”</b> de ya da sohbete <b>!dayı</b> yaz",
-    way1: "Yol 1 · Önerilen",
-    way2: "Yol 2 · Sadece Yol 1 çalışmazsa",
     obs_dup: "Meme ekranı {n} yerde açık, bu yüzden her meme {n} kez çıkar. OBS'te fazla olan Tarayıcı kaynağını sil (“KickMemeScreen” adlı olanı bırak).",
-    obs_done: "<b>✓ Tamam.</b> Meme ekranı OBS'teki “{scene}” sahnende. Yol 2'ye gerek yok.",
     pill_reh: "PROVA",
     reh_bar: "<b>Prova modu:</b> memeler sadece önizlemede çıkar, yayına gitmez.",
     reh_off: "Yayına dön",
@@ -1305,6 +1398,49 @@ const I18N = {
     size_fit: "Doldur, kenarlar bulanık",
     size_cover: "Doldur, kırp",
     drag_tip_cover: "Hangi kısmı görünsün, sürükleyerek seç",
+    setup_how: "Resimlerle göster",
+    guide_title: "Meme ekranını OBS'e ekle",
+    guide_sub: "Bir kerelik, yaklaşık bir dakika. Resimlerde gösterileni yap (yeşil yerler):",
+    ms1: "OBS'te <b>Kaynaklar</b>'ın altındaki <b>+</b>'ya tıkla.",
+    ms2: "Listeden <b>Tarayıcı</b>'yı seç.",
+    ms3: "<b>Yeni oluştur</b> seçili kalsın, bir ad ver ve <b>Tamam</b>'a tıkla.",
+    ms4: "<b>Yerel dosya</b> işaretini kaldır, bu adresi <b>URL</b>'ye yapıştır, <b>Genişlik 1920</b> ve <b>Yükseklik 1080</b> yap, <b>Sesi OBS üzerinden kontrol et</b>'i işaretle ve <b>Tamam</b>'a tıkla.",
+    ms4_note: "OBS tuvalin 1920 × 1080 değilse onun boyutunu yaz (Ayarlar → Görüntü → Temel (Tuval) Çözünürlüğü).",
+    ms5: "Kaynaklar listesinde en <b>üste</b> sürükle, memeler oyunun üstünde görünsün. Bitti!",
+    om_sources: "Kaynaklar",
+    om_browser: "Tarayıcı",
+    om_create: "Yeni oluştur",
+    om_local: "Yerel dosya",
+    om_w: "Genişlik",
+    om_h: "Yükseklik",
+    om_audio: "Sesi OBS üzerinden kontrol et",
+    om_ok: "Tamam",
+    obs_tips: "Memeler görünmüyorsa",
+    tip_once: "Ekranı <b>sadece bir kez</b> ekle. İki Tarayıcı kaynağı olursa her meme iki kez çıkar.",
+    tip_top: "Kaynak, Kaynaklar listesinde oyunun ya da kameranın <b>üstünde</b> olmalı.",
+    tip_refresh: "Hâlâ yok mu? Kaynağa sağ tıkla → <b>Özellikler</b> → <b>Geçerli sayfanın önbelleğini yenile</b>.",
+    nav_alerts: "Bildirimler",
+    al_title: "Bildirimler",
+    al_intro: "Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında yayında bir meme ve senin yazın çıkar. Bildirimler bekleme süresine ve izinlere takılmaz, diğer memelerle sırayla gelir. O platform <b>Sohbet</b> sayfasında bağlıyken çalışır.",
+    al_nochat: "Bağlı sohbet yok. Kanalını <b>Sohbet</b> sayfasından bağla, yoksa bildirimler gelemez.",
+    al_t_follow: "Yeni takipçi",
+    al_t_sub: "Yeni abone",
+    al_t_gift: "Hediye abonelik",
+    al_t_raid: "Baskın / host",
+    al_follow_note: "Twitch ve YouTube giriş yapmadan takipleri paylaşmıyor, bu yüzden takip bildirimleri Kick'ten gelir.",
+    al_meme: "Gösterilecek meme",
+    al_nomeme: "Meme yok, sadece yazı",
+    al_text: "Ekranda çıkacak yazı",
+    al_vars: "Kullanabileceklerin:",
+    al_test: "Dene",
+    al_def_follow: "{user} takip etti!",
+    al_def_sub: "{user} abone oldu!",
+    al_def_gift: "{user} {count} abonelik hediye etti!",
+    al_def_raid: "{user} {viewers} kişiyle baskın yaptı!",
+    sc_title: "Masaüstü kısayolu",
+    sc_btn: "Masaüstüne kısayol koy",
+    sc_hint: "KickMemeScreen'i masaüstünden açarsın, klasörü bulmana gerek kalmaz.",
+    sc_done: "Masaüstüne kısayol eklendi ✓",
   },
   es: {
     nav_live: "En vivo",
@@ -1323,12 +1459,8 @@ const I18N = {
     save: "Guardar",
     save_test: "Guardar y probar",
     setup_title: "Ya casi — añade la pantalla a OBS",
-    setup_sub: "Los memes aparecen en OBS mediante una fuente de navegador. Se configura una sola vez:",
-    step1: "En OBS haz clic en <b>+</b> debajo de Fuentes → <b>Navegador</b>.",
-    step2: "Desmarca “Archivo local” y pega esta URL. Pon el ancho y alto de tu lienzo (p. ej. 1920 × 1080).",
+    setup_sub: "Los memes llegan a OBS con una fuente de navegador. Se configura una sola vez, en un minuto:",
     step3: "Esta tarjeta desaparece en cuanto OBS se conecta.",
-    step_audio: "Opcional: marca <b>Controlar audio a través de OBS</b> para que los memes con video aparezcan en el mezclador.",
-    step_top: "Deja la fuente arriba del todo en tu escena para que los memes salgan encima del juego.",
     on_air: "EN VIVO",
     off_air: "APAGADO",
     start_hint: "Haz clic en el micrófono para empezar a escuchar",
@@ -1411,8 +1543,6 @@ const I18N = {
     import_sub: "Elige el archivo que exportaste en la antigua página web. Los memes y ajustes se copian aquí.",
     choose_file: "Elegir archivo…",
     imported: "{n} memes importados",
-    obs_title: "Añádelo a OBS a mano",
-    obs_sub: "Haz esto <b>en lugar de</b> la opción 1, no además. Las dos añaden la misma pantalla; si haces ambas, cada meme sale dos veces.",
     obs_status: "Estado",
     obs_on: "Pantalla de OBS conectada",
     obs_off: "Pantalla de OBS no conectada",
@@ -1531,17 +1661,6 @@ const I18N = {
     update_notes: "¿Qué hay de nuevo?",
     update_start: "Empezando…",
     update_q: "¿Actualizar a {v} ahora? La app lo descarga, se cierra y se vuelve a abrir sola (más o menos un minuto). Tus memes y ajustes se conservan.",
-    obs_auto_btn: "Añadir a OBS automáticamente",
-    or_hand: "o a mano, solo si el botón no funciona",
-    obs_auto_title: "Con un clic: añádelo a OBS",
-    obs_auto_sub: "Para OBS 28 o posterior. Añade la pantalla de memes a tu escena actual, con el tamaño de tu lienzo y por encima de todo.",
-    obs_auto_1: "En OBS abre <b>Herramientas → Configuración del servidor WebSocket</b> y marca <b>Habilitar servidor WebSocket</b>.",
-    obs_auto_2: "Si “Habilitar autenticación” está marcado, haz clic en <b>Mostrar información de conexión</b>, copia la contraseña y pégala aquí.",
-    obs_pw: "Contraseña del servidor",
-    obs_pw_ph: "Vacío si no está marcado",
-    obs_port: "Puerto",
-    obs_added: "Añadido a OBS (escena “{scene}”) ✓",
-    obs_updated: "Ya estaba en OBS — se configuró de nuevo (escena “{scene}”) ✓",
     pack_import: "Importar paquete",
     pack_export: "Exportar paquete",
     pack_none: "Primero añade un meme.",
@@ -1560,10 +1679,7 @@ const I18N = {
     report_hint: "Abre un informe de error en GitHub con tu versión y tu registro ya rellenados. Puedes leerlo y editarlo antes de enviarlo.",
     report_q: "Se abrirá GitHub en tu navegador con un informe de error ya rellenado. El registro puede contener nombres del chat y lo que dijiste en directo: léelo antes de publicarlo. ¿Continuar?",
     w_starter: "Añade un meme de ejemplo para probar: di <b>“he dayı”</b> o escribe <b>!dayı</b> en el chat",
-    way1: "Opción 1 · Recomendada",
-    way2: "Opción 2 · Solo si la opción 1 no funciona",
     obs_dup: "La pantalla de memes está abierta en {n} sitios, así que cada meme sale {n} veces. En OBS, borra la fuente de navegador que sobra (deja la llamada “KickMemeScreen”).",
-    obs_done: "<b>✓ Listo.</b> La pantalla de memes está en tu escena de OBS “{scene}”. No necesitas la opción 2.",
     pill_reh: "ENSAYO",
     reh_bar: "<b>Modo ensayo:</b> los memes salen solo en la vista previa, no en el directo.",
     reh_off: "Volver al directo",
@@ -1598,6 +1714,49 @@ const I18N = {
     size_fit: "Llenar, lados borrosos",
     size_cover: "Llenar, recortar",
     drag_tip_cover: "Arrastra para elegir qué parte se ve",
+    setup_how: "Muéstrame cómo, con imágenes",
+    guide_title: "Añade la pantalla de memes a OBS",
+    guide_sub: "Una sola vez, en un minuto. Haz lo que muestran las imágenes (las partes verdes):",
+    ms1: "En OBS, haz clic en <b>+</b> bajo <b>Fuentes</b>.",
+    ms2: "Elige <b>Navegador</b> en la lista.",
+    ms3: "Deja <b>Crear nueva</b> marcado, ponle un nombre y haz clic en <b>Aceptar</b>.",
+    ms4: "Desmarca <b>Archivo local</b>, pega esta dirección en <b>URL</b>, pon <b>Ancho 1920</b> y <b>Alto 1080</b>, marca <b>Controlar audio mediante OBS</b> y haz clic en <b>Aceptar</b>.",
+    ms4_note: "Si tu lienzo de OBS no es 1920 × 1080, usa su tamaño (Ajustes → Vídeo → Resolución base (lienzo)).",
+    ms5: "Arrástrala <b>arriba del todo</b> en la lista de Fuentes, para que los memes salgan encima del juego. ¡Listo!",
+    om_sources: "Fuentes",
+    om_browser: "Navegador",
+    om_create: "Crear nueva",
+    om_local: "Archivo local",
+    om_w: "Ancho",
+    om_h: "Alto",
+    om_audio: "Controlar audio mediante OBS",
+    om_ok: "Aceptar",
+    obs_tips: "Si no ves los memes",
+    tip_once: "Añade la pantalla <b>una sola vez</b>. Con dos fuentes de navegador cada meme sale dos veces.",
+    tip_top: "La fuente debe estar <b>encima</b> del juego o la cámara en la lista de Fuentes.",
+    tip_refresh: "¿Sigue sin verse? Clic derecho en la fuente → <b>Propiedades</b> → <b>Actualizar caché de la página actual</b>.",
+    nav_alerts: "Alertas",
+    al_title: "Alertas",
+    al_intro: "Cuando alguien te sigue, se suscribe, regala suscripciones o te hace una raid, sale en el stream un meme con tu texto. Las alertas no esperan tiempos de espera ni piden permisos, y van en orden con los demás memes. Llegan mientras esa plataforma está conectada en la página <b>Chat</b>.",
+    al_nochat: "No hay ningún chat conectado. Conecta tu canal en la página <b>Chat</b>; si no, las alertas no pueden llegar.",
+    al_t_follow: "Nuevo seguidor",
+    al_t_sub: "Nueva suscripción",
+    al_t_gift: "Suscripciones regaladas",
+    al_t_raid: "Raid / host",
+    al_follow_note: "Twitch y YouTube no comparten los follows sin iniciar sesión, así que las alertas de follow vienen de Kick.",
+    al_meme: "Meme que se muestra",
+    al_nomeme: "Sin meme, solo texto",
+    al_text: "Texto en pantalla",
+    al_vars: "Puedes usar:",
+    al_test: "Probar",
+    al_def_follow: "¡{user} te sigue!",
+    al_def_sub: "¡{user} se suscribió!",
+    al_def_gift: "¡{user} regaló {count} suscripciones!",
+    al_def_raid: "¡{user} llega con una raid de {viewers} espectadores!",
+    sc_title: "Acceso directo en el escritorio",
+    sc_btn: "Poner un acceso directo en el escritorio",
+    sc_hint: "Abre KickMemeScreen desde el escritorio, sin buscar la carpeta.",
+    sc_done: "Acceso directo añadido al escritorio ✓",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -1616,12 +1775,8 @@ const I18N = {
     save: "Salvar",
     save_test: "Salvar e testar",
     setup_title: "Quase lá — adicione a tela ao OBS",
-    setup_sub: "Os memes aparecem no OBS por uma fonte de navegador. Configuração única:",
-    step1: "No OBS clique em <b>+</b> embaixo de Fontes → <b>Navegador</b>.",
-    step2: "Desmarque “Arquivo local” e cole este endereço. Use a largura e altura da sua tela (ex.: 1920 × 1080).",
+    setup_sub: "Os memes chegam ao OBS por uma fonte de navegador. É uma configuração única, de um minuto:",
     step3: "Este cartão some assim que o OBS conectar.",
-    step_audio: "Opcional: marque <b>Controlar áudio pelo OBS</b> para os memes em vídeo aparecerem no mixer.",
-    step_top: "Deixe a fonte no topo da cena para os memes aparecerem por cima do jogo.",
     on_air: "AO VIVO",
     off_air: "DESLIGADO",
     start_hint: "Clique no microfone para começar a ouvir",
@@ -1704,8 +1859,6 @@ const I18N = {
     import_sub: "Escolha o arquivo exportado da antiga página web. Os memes e configurações são copiados para cá.",
     choose_file: "Escolher arquivo…",
     imported: "{n} memes importados",
-    obs_title: "Adicione ao OBS manualmente",
-    obs_sub: "Faça isto <b>no lugar da</b> opção 1, não junto. As duas adicionam a mesma tela; fazendo as duas, cada meme aparece duas vezes.",
     obs_status: "Status",
     obs_on: "Tela do OBS conectada",
     obs_off: "Tela do OBS não conectada",
@@ -1824,17 +1977,6 @@ const I18N = {
     update_notes: "O que há de novo?",
     update_start: "Começando…",
     update_q: "Atualizar para {v} agora? O app baixa, fecha e abre de novo sozinho (cerca de um minuto). Seus memes e configurações continuam.",
-    obs_auto_btn: "Adicionar ao OBS automaticamente",
-    or_hand: "ou manualmente, só se o botão não funcionar",
-    obs_auto_title: "Com um clique: adicione ao OBS",
-    obs_auto_sub: "Para OBS 28 ou mais novo. Adiciona a tela de memes à cena atual, no tamanho da sua tela e por cima de tudo.",
-    obs_auto_1: "No OBS abra <b>Ferramentas → Configurações do servidor WebSocket</b> e marque <b>Ativar servidor WebSocket</b>.",
-    obs_auto_2: "Se “Ativar autenticação” estiver marcado, clique em <b>Mostrar informações de conexão</b>, copie a senha e cole aqui.",
-    obs_pw: "Senha do servidor",
-    obs_pw_ph: "Vazio se não estiver marcado",
-    obs_port: "Porta",
-    obs_added: "Adicionado ao OBS (cena “{scene}”) ✓",
-    obs_updated: "Já estava no OBS — configurado de novo (cena “{scene}”) ✓",
     pack_import: "Importar pacote",
     pack_export: "Exportar pacote",
     pack_none: "Adicione um meme primeiro.",
@@ -1853,10 +1995,7 @@ const I18N = {
     report_hint: "Abre um relatório de erro no GitHub com sua versão e registro já preenchidos. Você pode ler e editar antes de enviar.",
     report_q: "O GitHub vai abrir no seu navegador com um relatório de erro preenchido. O registro pode ter nomes do chat e o que você falou na live: leia antes de publicar. Continuar?",
     w_starter: "Adicione um meme de exemplo para testar: fale <b>“he dayı”</b> ou digite <b>!dayı</b> no chat",
-    way1: "Opção 1 · Recomendada",
-    way2: "Opção 2 · Só se a opção 1 não funcionar",
     obs_dup: "A tela de memes está aberta em {n} lugares, então cada meme aparece {n} vezes. No OBS, apague a fonte de navegador extra (deixe a chamada “KickMemeScreen”).",
-    obs_done: "<b>✓ Pronto.</b> A tela de memes está na sua cena do OBS “{scene}”. Você não precisa da opção 2.",
     pill_reh: "ENSAIO",
     reh_bar: "<b>Modo ensaio:</b> os memes aparecem só na prévia, não na live.",
     reh_off: "Voltar para a live",
@@ -1891,6 +2030,49 @@ const I18N = {
     size_fit: "Preencher, laterais desfocadas",
     size_cover: "Preencher, cortar",
     drag_tip_cover: "Arraste para escolher qual parte aparece",
+    setup_how: "Mostre como, com imagens",
+    guide_title: "Adicione a tela de memes ao OBS",
+    guide_sub: "Uma vez só, em um minuto. Faça o que as imagens mostram (as partes verdes):",
+    ms1: "No OBS, clique em <b>+</b> embaixo de <b>Fontes</b>.",
+    ms2: "Escolha <b>Navegador</b> na lista.",
+    ms3: "Deixe <b>Criar nova</b> marcado, dê um nome e clique em <b>OK</b>.",
+    ms4: "Desmarque <b>Arquivo local</b>, cole este endereço em <b>URL</b>, coloque <b>Largura 1920</b> e <b>Altura 1080</b>, marque <b>Controlar áudio via OBS</b> e clique em <b>OK</b>.",
+    ms4_note: "Se a sua tela do OBS não é 1920 × 1080, use o tamanho dela (Configurações → Vídeo → Resolução base (tela)).",
+    ms5: "Arraste para o <b>topo</b> da lista de Fontes, para os memes aparecerem acima do jogo. Pronto!",
+    om_sources: "Fontes",
+    om_browser: "Navegador",
+    om_create: "Criar nova",
+    om_local: "Arquivo local",
+    om_w: "Largura",
+    om_h: "Altura",
+    om_audio: "Controlar áudio via OBS",
+    om_ok: "OK",
+    obs_tips: "Se os memes não aparecem",
+    tip_once: "Adicione a tela <b>só uma vez</b>. Com duas fontes de navegador cada meme aparece duas vezes.",
+    tip_top: "A fonte precisa ficar <b>acima</b> do jogo ou da câmera na lista de Fontes.",
+    tip_refresh: "Ainda nada? Clique com o botão direito na fonte → <b>Propriedades</b> → <b>Atualizar cache da página atual</b>.",
+    nav_alerts: "Alertas",
+    al_title: "Alertas",
+    al_intro: "Quando alguém segue, se inscreve, dá inscrições de presente ou faz uma raid, aparece na live um meme com o seu texto. Os alertas ignoram tempos de espera e permissões, e entram na fila com os outros memes. Chegam enquanto a plataforma está conectada na página <b>Chat</b>.",
+    al_nochat: "Nenhum chat conectado. Conecte o seu canal na página <b>Chat</b>, senão os alertas não chegam.",
+    al_t_follow: "Novo seguidor",
+    al_t_sub: "Novo inscrito",
+    al_t_gift: "Inscrições de presente",
+    al_t_raid: "Raid / host",
+    al_follow_note: "A Twitch e o YouTube não compartilham follows sem login, então os alertas de follow vêm da Kick.",
+    al_meme: "Meme que aparece",
+    al_nomeme: "Sem meme, só texto",
+    al_text: "Texto na tela",
+    al_vars: "Você pode usar:",
+    al_test: "Testar",
+    al_def_follow: "{user} começou a seguir!",
+    al_def_sub: "{user} se inscreveu!",
+    al_def_gift: "{user} deu {count} inscrições de presente!",
+    al_def_raid: "{user} chegou com uma raid de {viewers} pessoas!",
+    sc_title: "Atalho na área de trabalho",
+    sc_btn: "Colocar um atalho na área de trabalho",
+    sc_hint: "Abre o KickMemeScreen pela área de trabalho, sem procurar a pasta.",
+    sc_done: "Atalho adicionado à área de trabalho ✓",
   },
 };
 let LANG = 'en';
@@ -2024,16 +2206,48 @@ function render() {
   if (!$('pvFrame').getAttribute('src')) $('pvFrame').src = '/screen?preview=1';
   if (!tagB.busy) { blocked = [...(s.blockedUsers || [])]; tagB.draw(); }
   drawUpdate();
-  if (document.activeElement !== $('obsPort')) $('obsPort').value = s.obsPort || 4455;
-  if (document.activeElement !== $('obsPw') && !$('obsPw').dataset.touched) $('obsPw').value = s.obsPassword || '';
   renderStats();
   // obs
   $('obsLed2').className = 'led ' + (S.screens ? 'on' : 'err'); $('obsText2').textContent = S.screens ? t('obs_on') : t('obs_off');
   $('obsDup').classList.toggle('show', S.screens > 1); $('obsDup').textContent = t('obs_dup', { n: S.screens });
-  $('obsDone').classList.toggle('show', !!s.obsScene); if (s.obsScene) $('obsDone').innerHTML = t('obs_done', { scene: s.obsScene.replace(/[&<>]/g, '') });
+  renderAlerts();
+  $('scField').style.display = S.shortcut ? '' : 'none';
   $('ver').textContent = 'v' + S.version;
   drawWindow();
 }
+
+/* ================= alerts ================= */
+const ALERT_KINDS = ['follow', 'sub', 'gift', 'raid'];
+const alertCfg = (k) => ({ on: false, meme: '', text: '', ...(((S.settings.alerts || {})[k]) || {}) });
+function saveAlert(k, patch) {
+  const all = {}; for (const x of ALERT_KINDS) all[x] = alertCfg(x);
+  all[k] = { ...all[k], ...patch }; S.settings.alerts = all;
+  return setSetting({ alerts: all });
+}
+function renderAlerts() {
+  const s = S.settings;
+  $('alNoChat').classList.toggle('show', !PLATS.some(p => s[p + 'Auto']));
+  for (const k of ALERT_KINDS) {
+    const card = $('al-' + k), a = alertCfg(k);
+    const on = card.querySelector('.alOn'), sel = card.querySelector('.alMeme'), txt = card.querySelector('.alText');
+    on.checked = !!a.on; card.classList.toggle('off', !a.on);
+    on.onchange = () => saveAlert(k, { on: on.checked });
+    if (document.activeElement !== sel) {
+      sel.replaceChildren(h('option', { value: '' }, t('al_nomeme')),
+        ...S.memes.map(m => h('option', { value: m.id }, m.title || (m.phrases || [])[0] || (m.commands || [])[0] || m.name || 'meme')));
+      sel.value = S.memes.some(m => m.id === a.meme) ? a.meme : '';
+    }
+    sel.onchange = () => saveAlert(k, { meme: sel.value });
+    txt.placeholder = t('al_def_' + k);
+    if (document.activeElement !== txt) txt.value = a.text || '';
+    txt.onchange = () => saveAlert(k, { text: txt.value.trim() });
+    card.querySelector('.alTest').onclick = async () => {
+      const r = await api('/api/alerts/test', { kind: k, text: txt.value.trim(), meme: sel.value }).catch(e => toast(e.message, 'bad'));
+      if (r && !r.screens) toast(t('no_screen_toast'), 'bad');
+    };
+  }
+}
+$('scBtn').onclick = async () => { try { await api('/api/shortcut'); toast(t('sc_done'), 'ok'); } catch (e) { toast(e.message, 'bad'); } };
 
 const POS = ['tl', 'tc', 'tr', 'cl', 'center', 'cr', 'bl', 'bc', 'br'];
 const ANIMS = ['pop', 'slide', 'drop', 'left', 'right', 'zoom', 'spin', 'shake', 'fade'];
@@ -2224,23 +2438,7 @@ $('updateBox').onclick = async (e) => {
 $('updateNotes').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (S.update) api('/api/open', { url: S.update.url }); };
 
 /* ---------- OBS one-click ---------- */
-$('obsPw').oninput = () => $('obsPw').dataset.touched = '1';
-$('obsPwShow').onclick = () => $('obsPw').classList.toggle('secret');
-document.querySelectorAll('.obsAuto').forEach(b => b.onclick = async () => {
-  const body = { port: parseInt($('obsPort').value, 10) || 4455 };
-  if ($('obsPw').dataset.touched || currentView === 'obs') body.password = $('obsPw').value.trim();
-  document.querySelectorAll('.obsAuto').forEach(x => x.disabled = true);
-  try {
-    const r = await api('/api/obs/add', body);
-    delete $('obsPw').dataset.touched;
-    toast(t(r.created ? 'obs_added' : 'obs_updated', { scene: r.scene }), 'ok');
-  } catch (err) {
-    toast(err.message, 'bad');
-    if (currentView !== 'obs') show('obs');
-    if (/password|şifre|contraseña|senha/i.test(err.message)) { $('obsPw').focus(); $('obsPw').select(); }
-  }
-  document.querySelectorAll('.obsAuto').forEach(x => x.disabled = false);
-});
+$('setupHow').onclick = () => show('obs');
 
 /* ---------- report a problem ---------- */
 document.querySelectorAll('.reportBtn').forEach(b => b.onclick = () => {
@@ -2326,13 +2524,13 @@ function renderFeed() {
   f.replaceChildren(...S.history.slice().reverse().slice(0, 12).map(it => {
     const m = S.memes.find(x => x.id === it.id) || { src: '', type: 'image' };
     const th = thumbOf(m, 'thumb');
-    const said = it.phrase || it.text || '';
+    const said = it.alert ? t('al_t_' + it.alert) : it.phrase || it.text || '';
     const q = h('q', { class: it.source === 'voice' ? '' : 'cmd' }, said || '—');
     const arrow = h('span'); arrow.innerHTML = '<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     return h('div', { class: 'item' },
       h('div', { class: 'said', title: it.text || '' }, q, it.by ? h('small', {}, '@' + it.by) : ''),
       arrow.firstChild,
-      h('div', { class: 'shows' }, th, h('b', {}, memeName(m))),
+      h('div', { class: 'shows' }, it.alert && !it.id ? null : th, h('b', {}, it.alert ? it.text : memeName(m))),
       h('div', { class: 'meta' }, h('span', { class: 'src ' + it.source, lang: 'en' }, t('src_' + it.source) + (it.rehearsal ? ' · ' + t('reh_short') : '')), h('span', { class: 'time' }, it.time)));
   }));
 }
@@ -2377,6 +2575,7 @@ $('importFile').onchange = async (e) => {
   e.target.value = '';
 };
 document.querySelectorAll('.screenUrl').forEach(i => i.value = location.origin + '/screen');
+document.querySelectorAll('.screenUrlTxt').forEach(i => i.textContent = location.origin + '/screen');
 document.querySelectorAll('.copyUrl').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText(location.origin + '/screen'); b.textContent = t('copied'); setTimeout(() => b.textContent = t('copy'), 1500); }
   catch (_) { b.previousElementSibling.select(); }
@@ -2417,6 +2616,9 @@ function setPreview(src, type) {
   const ch = h('button', { class: 'btn sm change', type: 'button', onclick: (e) => { e.stopPropagation(); $('fFile').click(); } }, t('change'));
   d.append(el, ch);
 }
+// the link field is only for memes from a link: once a file is chosen (or the meme is an uploaded
+// file) it is hidden, so nobody types the meme's name there and loses the file
+function drawUrlBox() { $('urlBox').style.display = pickedFile || (editing && editing.src.startsWith('/')) ? 'none' : ''; }
 function openEditor(m = null) {
   editing = m; pickedFile = null; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null;
   $('dTitle').textContent = m ? t('edit_title') : t('new_title');
@@ -2430,7 +2632,7 @@ function openEditor(m = null) {
   fillAnimSelect($('fAnim'), ANIMS, 'an_', m?.animation || ''); fillAnimSelect($('fAnimOut'), EXITS, 'ex_', m?.exitAnimation || '');
   ownLook = { pos: m?.position === 'custom' ? 'custom' : '', x: m?.posX ?? 50, y: m?.posY ?? 50, fill: fillMode(m?.fill) }; ownStage.cur = null;
   $('ownLook').open = !!(m?.animation || m?.exitAnimation || m?.position === 'custom' || m?.fill);
-  updRanges(); setPreview(m?.src || '', m?.type || 'image'); drawSfx(); drawOwnLook();
+  updRanges(); setPreview(m?.src || '', m?.type || 'image'); drawSfx(); drawOwnLook(); drawUrlBox();
   $('drawer').classList.add('open'); $('scrim').classList.add('open');
   setTimeout(() => (m ? $('fTitle') : $('drop')).focus(), 50);
 }
@@ -2520,7 +2722,7 @@ drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]); };
 $('fFile').onchange = (e) => { if (e.target.files[0]) pick(e.target.files[0]); };
 function pick(file) {
-  pickedFile = file; $('fUrl').value = '';
+  pickedFile = file; $('fUrl').value = ''; drawUrlBox();
   if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(file);
   setPreview(previewUrl, fileKind(file));
   if (fileKind(file) !== 'image' && !editing) { $('fDur').value = 0; updRanges(); }

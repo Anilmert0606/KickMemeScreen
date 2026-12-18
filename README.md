@@ -41,7 +41,8 @@ KickMemeScreen listens to your mic and shows the matching meme in OBS the moment
 - 🎬 **Made for OBS.** Add one Browser Source with a transparent background. You don't need a chroma key or window capture.
 - 🌍 **18 speech languages.** English, Türkçe, Español, Deutsch, Français, Português, Italiano, Русский, Українська, Polski, Nederlands, العربية, فارسی, हिन्दी, 日本語, 한국어, 中文 and Tiếng Việt. The app itself is in **English, Türkçe, Español and Português**.
 - ⚡ **Two engines.** **Vosk** is light and reacts while you're still talking. **Whisper** is more accurate and can run on an NVIDIA GPU.
-- 🎬 **One click into OBS.** *Add to OBS automatically* puts the meme screen into your current scene, sized to your canvas and on top (OBS 28+).
+- 🔔 **Alerts.** When someone follows, subscribes, gifts subs or raids, show the meme you picked with your own text, like “{user} just followed!”. Works with Kick, Twitch and YouTube.
+- 🖥️ **Desktop shortcut.** The app puts a shortcut on your desktop the first time it starts.
 - 🧺 **Meme queue.** When several memes fire at once, they show one after another instead of piling up.
 - 👀 **Preview and rehearsal.** The app shows what your viewers see. In rehearsal mode memes show only there, so you can test without going on stream.
 - 🔊 **Sound-only memes.** Upload an mp3 or wav and it just plays the sound.
@@ -81,7 +82,7 @@ flowchart LR
 1. Download **`KickMemeScreen-Windows.zip`** from [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest).
 2. Unzip it anywhere, for example to `Documents\KickMemeScreen`, and run **`KickMemeScreen.exe`**. It opens in its own window, with no browser and nothing to install.
 3. Pick your language, click **New meme**, add an image or video, and type the phrases that should trigger it.
-4. Add it to **OBS**. Easiest: in OBS turn on **Tools → WebSocket Server Settings → Enable WebSocket server**, then click **Add to OBS automatically** in the app. Or by hand: go to **Sources → + → Browser**, untick *Local file*, and enter:
+4. Add it to **OBS** (the app's **OBS setup** page shows every step with pictures): go to **Sources → + → Browser**, untick *Local file*, and enter:
    ```
    http://localhost:8765/screen
    ```
@@ -120,7 +121,7 @@ New `.exe` files from the internet deserve suspicion, so here is how you can che
 | 🔏 **Signed build provenance** | Each release zip has a [GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations) linking it to the exact commit and workflow run. To check it: `gh attestation verify KickMemeScreen-Windows.zip --repo Anilmert0606/KickMemeScreen` |
 | #️⃣ **SHA-256 checksums** | Each release lists the zip's hash and includes `SHA256SUMS.txt`. In PowerShell, compare it with `Get-FileHash KickMemeScreen-Windows.zip`. |
 | 🛡️ **VirusTotal** | Every release is uploaded to VirusTotal automatically and its notes link to the reports (see *Verify it* on the [latest release](https://github.com/Anilmert0606/KickMemeScreen/releases/latest)). You can also upload the zip yourself at [virustotal.com](https://www.virustotal.com). |
-| 🔒 **Local only** | The server listens on `127.0.0.1`, so other devices can't reach it. Speech never leaves your PC. The only network requests are reading the chats you connect (Kick, Twitch, YouTube), downloading speech models once (from alphacephei.com or huggingface.co), a version check on GitHub that you can turn off, and talking to OBS on your own PC when you click *Add to OBS automatically*. |
+| 🔒 **Local only** | The server listens on `127.0.0.1`, so other devices can't reach it. Speech never leaves your PC. The only network requests are reading the chats you connect (Kick, Twitch, YouTube), downloading speech models once (from alphacephei.com or huggingface.co), a version check on GitHub that you can turn off. |
 
 > **About warnings.** Windows SmartScreen may show *"Windows protected your PC"* because the app is new and not code-signed (a certificate costs hundreds of dollars a year). Click **More info → Run anyway**. Apps packaged with PyInstaller sometimes get 1–3 generic detections on VirusTotal from heuristic engines. These are known false positives. If you'd rather not run the `.exe`, [run it from source](#get-started-windows) with Python.
 
@@ -132,7 +133,7 @@ We have applied to the [SignPath Foundation](https://signpath.org) for free code
 - **Approvers:** [Anilmert0606](https://github.com/Anilmert0606)
 - Release files are built only by the public [build workflow](.github/workflows/build.yml) from this repository's source code.
 
-**Privacy:** This program does not send any information to other networked systems unless the person using it asks for it: reading the chats you connect (Kick, Twitch, YouTube), downloading speech models once, a version check on GitHub that you can turn off in Settings, downloading an update when you click it, and connecting to OBS on your own PC when you click *Add to OBS automatically*. Speech is processed on your PC and never uploaded.
+**Privacy:** This program does not send any information to other networked systems unless the person using it asks for it: reading the chats you connect (Kick, Twitch, YouTube), downloading speech models once, a version check on GitHub that you can turn off in Settings, and downloading an update when you click it. Speech is processed on your PC and never uploaded.
 
 ## FAQ
 
@@ -142,7 +143,9 @@ We have applied to the [SignPath Foundation](https://signpath.org) for free code
 
 **Does it work with Twitch or YouTube?** Yes. Voice triggers work with any platform, because they use your mic and OBS. Chat commands work in Kick, Twitch and YouTube chat. You can connect several at once.
 
-**Add to OBS automatically says it can't reach OBS.** Open OBS 28 or newer, go to **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**, and if authentication is on, paste the password from **Show Connect Info** into the app's OBS page.
+**Memes don't show up in OBS.** Open the app's **OBS setup** page and follow the pictures. Add the Browser Source only once, and keep it at the top of the Sources list.
+
+**Alerts don't show up.** Alerts arrive through the chat connection: connect your channel on the **Chat** page and turn the alert on in **Alerts**. Twitch and YouTube don't share follows without signing in, so follow alerts come from Kick.
 
 **How do I share my memes?** On the **Memes** page click **Export pack**. The `.kmspack` file lands in your Downloads folder. Your friend clicks **Import pack**.
 
@@ -192,7 +195,8 @@ Official downloads come only from this repository's [Releases](https://github.co
 - 📊 **Yayın istatistikleri.** Hangi memenin en çok çıktığını, en çok tetikleyen izleyicileri gör, özeti kopyalayıp paylaş.
 - 🎬 **OBS'e tek Tarayıcı Kaynağı** olarak eklenir. Arka planı şeffaftır, yeşil perde gerekmez.
 - 🌍 **18 dilde ses tanıma.** Ses tanıma için iki motor var: hızlı **Vosk** ve daha isabetli **Whisper**.
-- 🎬 **Tek tıkla OBS'e ekleme.** *OBS'e otomatik ekle* butonu meme ekranını şu anki sahnene, yayın çözünürlüğünde ve en üstte ekler (OBS 28+).
+- 🔔 **Bildirimler.** Biri takip ettiğinde, abone olduğunda, abonelik hediye ettiğinde ya da baskın yaptığında seçtiğin meme kendi yazınla çıkar (örneğin “{user} takip etti!”). Kick, Twitch ve YouTube'da çalışır.
+- 🖥️ **Masaüstü kısayolu.** Program ilk açılışta masaüstüne kısayol koyar.
 - 🧺 **Meme kuyruğu.** Aynı anda birkaç meme gelirse üst üste binmez, sırayla çıkar.
 - 👀 **Önizleme ve prova modu.** Program, izleyicilerin ne gördüğünü gösterir. Prova modunda memeler sadece orada çıkar; yayına gitmeden deneyebilirsin.
 - 🔊 **Sadece sesli memeler.** mp3 ya da wav yükle, ekrana bir şey gelmeden sadece ses çalsın.
@@ -212,7 +216,7 @@ Official downloads come only from this repository's [Releases](https://github.co
 1. [**Releases**](https://github.com/Anilmert0606/KickMemeScreen/releases/latest) sayfasından **`KickMemeScreen-Windows.zip`** dosyasını indir.
 2. Zip'i bir klasöre çıkar ve **`KickMemeScreen.exe`** dosyasını çalıştır. Program kendi penceresinde açılır; tarayıcı gerekmez, kurulum yok.
 3. Dili seç. **Yeni meme**'ye tıkla, resim veya video ekle ve tetikleyici cümleleri yaz.
-4. **OBS**'e ekle. En kolayı: OBS'te **Araçlar → WebSocket Sunucu Ayarları → WebSocket sunucusunu etkinleştir**'i aç, sonra programda **OBS'e otomatik ekle**'ye tıkla. Elle eklemek istersen: **Kaynaklar → + → Tarayıcı** yolunu izle. *Yerel dosya* seçeneğini kapat ve adres olarak `http://localhost:8765/screen` yaz. Boyutu yayın çözünürlüğüne göre ayarla (örneğin 1920 × 1080).
+4. **OBS**'e ekle (programdaki **OBS kurulumu** sayfası her adımı resimle gösterir): **Kaynaklar → + → Tarayıcı** yolunu izle. *Yerel dosya* seçeneğini kapat ve adres olarak `http://localhost:8765/screen` yaz. Boyutu yayın çözünürlüğüne göre ayarla (örneğin 1920 × 1080).
 5. Mikrofona tıkla ve cümleni söyle. 🎉
 
 > Yayın boyunca KickMemeScreen'i açık tut, küçültebilirsin. Mikrofonu program kendisi dinler. Türkçe ve İngilizce ses modelleri programla birlikte gelir.

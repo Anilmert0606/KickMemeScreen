@@ -114,7 +114,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
   <div class="grid">
     <div class="f"><i>🎙️</i><b data-i="f1">Voice triggers</b><span data-i="f1s">Say “I heard that” and the meme appears. 18 speech languages, two engines (Vosk and Whisper).</span></div>
     <div class="f"><i>💬</i><b data-i="f2">Kick, Twitch & YouTube chat</b><span data-i="f2s">Viewers type !bruh and the meme plays. Everyone, subs or mods only, with a per-viewer cooldown. No login.</span></div>
-    <div class="f"><i>🎬</i><b data-i="f3">One click into OBS</b><span data-i="f3s">The app adds itself to your OBS scene as a transparent Browser Source. No chroma key.</span></div>
+    <div class="f"><i>🔔</i><b data-i="f3">Follow and sub alerts</b><span data-i="f3s">When someone follows, subscribes, gifts subs or raids, a meme shows up with your own text.</span></div>
     <div class="f"><i>⌨️</i><b data-i="f4">Keyboard shortcuts</b><span data-i="f4s">Ctrl+Shift+1, F9… They work even while your game has focus.</span></div>
     <div class="f"><i>🎯</i><b data-i="f5">Drag to place, 17 animations</b><span data-i="f5s">Drag the meme on a preview of your stream. Entrance and exit animations, sound effects, video clips.</span></div>
     <div class="f"><i>🧺</i><b data-i="f6">Meme queue</b><span data-i="f6s">When chat goes wild, memes wait their turn instead of piling up on top of each other.</span></div>
@@ -138,7 +138,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
   <p class="sub" data-i="start_sub">No install and no account.</p>
   <div class="steps">
     <div class="step"><b data-i="s1">Download and unzip</b><span data-i="s1s">Open KickMemeScreen.exe. Turkish and English speech models are included.</span></div>
-    <div class="step"><b data-i="s2">Add to OBS</b><span data-i="s2s">Click “Add to OBS automatically”, or paste one address into a Browser Source.</span></div>
+    <div class="step"><b data-i="s2">Add to OBS</b><span data-i="s2s">Paste one address into a Browser Source. The app shows every step with pictures.</span></div>
     <div class="step"><b data-i="s3">Add your memes</b><span data-i="s3s">A picture or video, plus a phrase or !command. Say it on stream.</span></div>
   </div>
 </div></section>
@@ -156,7 +156,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
 
 <section class="faq"><div class="wrap">
   <h2 data-i="faq">Questions</h2>
-  <details><summary data-i="q1">Does it work with Streamlabs or other apps?</summary><p data-i="a1">Yes. Anything that has a Browser Source works: OBS, Streamlabs Desktop, Meld and others. The one-click setup is for OBS 28 or newer.</p></details>
+  <details><summary data-i="q1">Does it work with Streamlabs or other apps?</summary><p data-i="a1">Yes. Anything that has a Browser Source works: OBS, Streamlabs Desktop, Meld and others.</p></details>
   <details><summary data-i="q2">Does it slow down my game?</summary><p data-i="a2">Vosk uses very little CPU. Whisper is heavier; you can run it on an NVIDIA GPU.</p></details>
   <details><summary data-i="q3">Mac or Linux?</summary><p data-i="a3">The ready-made download is for Windows. On Mac and Linux you can run it from the source code with Python.</p></details>
   <details><summary data-i="q4">Is it really free?</summary><p data-i="a4">Yes. It is open source under the GPL-3.0 license. No ads, no account, no subscription.</p></details>
@@ -184,7 +184,7 @@ const T = {
     feat: 'Meme yayıncısının ihtiyacı olan her şey', feat_sub: 'Bir fotoğraf, GIF veya video ekle, onu tetikleyecek cümleyi yaz, bu kadar.',
     f1: 'Sesle tetikleme', f1s: '“He dayı” de, meme gelsin. 18 konuşma dili, iki motor (Vosk ve Whisper).',
     f2: 'Kick, Twitch ve YouTube sohbeti', f2s: 'İzleyici !dayı yazar, meme çıkar. Herkes, aboneler ya da sadece modlar; kişi başı bekleme süresiyle. Giriş gerekmez.',
-    f3: 'Tek tıkla OBS\'e', f3s: 'Program kendini OBS sahnene şeffaf bir Tarayıcı Kaynağı olarak ekler. Chroma key gerekmez.',
+    f3: 'Takip ve abone bildirimleri', f3s: 'Biri takip ettiğinde, abone olduğunda, hediye abonelik attığında ya da baskın yaptığında senin yazınla bir meme çıkar.',
     f4: 'Kısayol tuşları', f4s: 'Ctrl+Shift+1, F9… Oyun açıkken de çalışır.',
     f5: 'Sürükle bırak, 17 animasyon', f5s: 'Memeyi yayının önizlemesinde sürükle. Giriş ve çıkış animasyonları, ses efektleri, video kesitleri.',
     f6: 'Meme kuyruğu', f6s: 'Sohbet coşunca memeler üst üste binmez, sırayla gelir.',
@@ -193,14 +193,14 @@ const T = {
     f9: 'Tek tıkla güncelleme', f9s: 'Yeni sürüm çıkınca bir kez tıkla. Memelerin ve ayarların kalır.',
     start: '2 dakikada kur', start_sub: 'Kurulum ve hesap gerekmez.',
     s1: 'İndir ve klasöre çıkar', s1s: 'KickMemeScreen.exe\'yi aç. Türkçe ve İngilizce ses modelleri içinde gelir.',
-    s2: 'OBS\'e ekle', s2s: '“OBS\'e otomatik ekle”ye tıkla ya da tek bir adresi Tarayıcı Kaynağına yapıştır.',
+    s2: 'OBS\'e ekle', s2s: 'Tek bir adresi Tarayıcı Kaynağına yapıştır. Program her adımı resimle gösterir.',
     s3: 'Memelerini ekle', s3s: 'Bir resim ya da video, bir cümle veya !komut. Yayında söyle.',
     safe: 'Güvenli mi?', safe_sub: 'Kaynak kodun tamamı herkese açık. Her sürümü kendin doğrulayabilirsin.',
     v1: 'VirusTotal taramalı', v1s: 'Her sürüm VirusTotal\'a yüklenir. Rapor linkleri sürüm sayfasında.',
     v2: 'GitHub Actions derliyor', v2s: '.exe birinin bilgisayarında değil, GitHub sunucularında herkese açık koddan derlenir; imzalı derleme kanıtıyla.',
     v3: 'Sesin bilgisayarında kalır', v3s: 'Ses tanıma internetsiz çalışır. Program sadece herkese açık sohbeti okur ve GitHub\'da güncelleme var mı diye bakar.',
     v4: '“Windows bilgisayarınızı korudu” mu?', v4s: 'Ücretli sertifikası olmayan yeni programlar bu uyarıyı alır. Ek bilgi → Yine de çalıştır.',
-    faq: 'Sorular', q1: 'Streamlabs gibi programlarla çalışır mı?', a1: 'Evet. Tarayıcı Kaynağı olan her program olur: OBS, Streamlabs Desktop, Meld ve diğerleri. Tek tıkla kurulum OBS 28 ve üstü için.',
+    faq: 'Sorular', q1: 'Streamlabs gibi programlarla çalışır mı?', a1: 'Evet. Tarayıcı Kaynağı olan her program olur: OBS, Streamlabs Desktop, Meld ve diğerleri.',
     q2: 'Oyunumu yavaşlatır mı?', a2: 'Vosk çok az işlemci kullanır. Whisper daha ağırdır; NVIDIA ekran kartında çalıştırabilirsin.',
     q3: 'Mac ya da Linux?', a3: 'Hazır indirme Windows için. Mac ve Linux\'ta kaynak koddan Python ile çalıştırabilirsin.',
     q4: 'Gerçekten ücretsiz mi?', a4: 'Evet. GPL-3.0 lisanslı açık kaynak. Reklam, hesap ya da abonelik yok.',
@@ -214,7 +214,7 @@ const T = {
     feat: 'Todo lo que necesita un streamer de memes', feat_sub: 'Añade una foto, GIF o video, escribe la frase que lo activa y listo.',
     f1: 'Activación por voz', f1s: 'Di “lo escuché” y aparece el meme. 18 idiomas de voz, dos motores (Vosk y Whisper).',
     f2: 'Chat de Kick, Twitch y YouTube', f2s: 'Los espectadores escriben !bruh y sale el meme. Todos, subs o solo mods, con espera por espectador. Sin iniciar sesión.',
-    f3: 'A OBS con un clic', f3s: 'La app se añade a tu escena de OBS como fuente de navegador transparente. Sin chroma key.',
+    f3: 'Alertas de follows y subs', f3s: 'Cuando alguien te sigue, se suscribe, regala subs o te hace una raid, sale un meme con tu propio texto.',
     f4: 'Atajos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionan aunque el juego esté en primer plano.',
     f5: 'Arrastrar y soltar, 17 animaciones', f5s: 'Arrastra el meme sobre una vista previa de tu directo. Animaciones de entrada y salida, efectos de sonido, fragmentos de video.',
     f6: 'Cola de memes', f6s: 'Cuando el chat se vuelve loco, los memes esperan su turno en vez de amontonarse.',
@@ -223,14 +223,14 @@ const T = {
     f9: 'Actualizaciones con un clic', f9s: 'Cuando sale una nueva versión, un clic y listo. Tus memes y ajustes se quedan.',
     start: 'Listo en 2 minutos', start_sub: 'Sin instalar y sin cuenta.',
     s1: 'Descarga y descomprime', s1s: 'Abre KickMemeScreen.exe. Incluye los modelos de voz en turco e inglés; los demás idiomas se descargan una vez.',
-    s2: 'Añádelo a OBS', s2s: 'Haz clic en “Añadir a OBS automáticamente” o pega una dirección en una fuente de navegador.',
+    s2: 'Añádelo a OBS', s2s: 'Pega una dirección en una fuente de navegador. La app muestra cada paso con imágenes.',
     s3: 'Añade tus memes', s3s: 'Una imagen o video, y una frase o !comando. Dilo en directo.',
     safe: '¿Es seguro?', safe_sub: 'Todo el código fuente es público. Puedes comprobar cada versión tú mismo.',
     v1: 'Analizado en VirusTotal', v1s: 'Cada versión se sube a VirusTotal. Los informes están en la página de la versión.',
     v2: 'Compilado por GitHub Actions', v2s: 'El .exe se compila en los servidores de GitHub desde el código público, no en el PC de alguien, con una procedencia firmada.',
     v3: 'Tu voz se queda en tu PC', v3s: 'El reconocimiento de voz es offline. La app solo lee el chat público y consulta GitHub por actualizaciones.',
     v4: '¿“Windows protegió tu PC”?', v4s: 'Las apps nuevas sin un certificado de pago muestran este aviso. Haz clic en Más información → Ejecutar de todas formas.',
-    faq: 'Preguntas', q1: '¿Funciona con Streamlabs u otras apps?', a1: 'Sí. Sirve cualquier programa con fuente de navegador: OBS, Streamlabs Desktop, Meld y otros. La configuración con un clic es para OBS 28 o posterior.',
+    faq: 'Preguntas', q1: '¿Funciona con Streamlabs u otras apps?', a1: 'Sí. Sirve cualquier programa con fuente de navegador: OBS, Streamlabs Desktop, Meld y otros.',
     q2: '¿Hace más lento mi juego?', a2: 'Vosk usa muy poca CPU. Whisper es más pesado; puedes ejecutarlo en una GPU NVIDIA.',
     q3: '¿Mac o Linux?', a3: 'La descarga lista es para Windows. En Mac y Linux puedes ejecutarlo desde el código fuente con Python.',
     q4: '¿De verdad es gratis?', a4: 'Sí. Es código abierto con licencia GPL-3.0. Sin anuncios, sin cuenta, sin suscripción.',
@@ -244,7 +244,7 @@ const T = {
     feat: 'Tudo que um streamer de memes precisa', feat_sub: 'Adicione uma foto, GIF ou vídeo, escreva a frase que aciona e pronto.',
     f1: 'Acionado pela voz', f1s: 'Fale “eu ouvi isso” e o meme aparece. 18 idiomas de voz, dois motores (Vosk e Whisper).',
     f2: 'Chat da Kick, Twitch e YouTube', f2s: 'Os espectadores digitam !bruh e o meme toca. Todos, subs ou só mods, com espera por espectador. Sem login.',
-    f3: 'No OBS com um clique', f3s: 'O app se adiciona à sua cena do OBS como fonte de navegador transparente. Sem chroma key.',
+    f3: 'Alertas de follow e inscrição', f3s: 'Quando alguém segue, se inscreve, dá inscrições de presente ou faz raid, aparece um meme com o seu texto.',
     f4: 'Atalhos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionam mesmo com o jogo em primeiro plano.',
     f5: 'Arrastar e soltar, 17 animações', f5s: 'Arraste o meme numa prévia da sua live. Animações de entrada e saída, efeitos sonoros, trechos de vídeo.',
     f6: 'Fila de memes', f6s: 'Quando o chat enlouquece, os memes esperam a vez em vez de se amontoarem.',
@@ -253,14 +253,14 @@ const T = {
     f9: 'Atualização com um clique', f9s: 'Quando sai uma nova versão, um clique e pronto. Seus memes e configurações continuam.',
     start: 'Pronto em 2 minutos', start_sub: 'Sem instalar e sem conta.',
     s1: 'Baixe e descompacte', s1s: 'Abra o KickMemeScreen.exe. Os modelos de voz em turco e inglês já vêm junto; os outros idiomas são baixados uma vez.',
-    s2: 'Adicione ao OBS', s2s: 'Clique em “Adicionar ao OBS automaticamente” ou cole um endereço numa fonte de navegador.',
+    s2: 'Adicione ao OBS', s2s: 'Cole um endereço numa fonte de navegador. O app mostra cada passo com imagens.',
     s3: 'Adicione seus memes', s3s: 'Uma imagem ou vídeo, e uma frase ou !comando. Fale na live.',
     safe: 'É seguro?', safe_sub: 'Todo o código-fonte é público. Você pode conferir cada versão.',
     v1: 'Verificado no VirusTotal', v1s: 'Cada versão é enviada ao VirusTotal. Os relatórios estão na página da versão.',
     v2: 'Compilado pelo GitHub Actions', v2s: 'O .exe é compilado nos servidores do GitHub a partir do código público, não no PC de alguém, com procedência assinada.',
     v3: 'Sua voz fica no seu PC', v3s: 'O reconhecimento de voz é offline. O app só lê o chat público e consulta o GitHub por atualizações.',
     v4: '“O Windows protegeu o computador”?', v4s: 'Apps novos sem certificado pago recebem esse aviso. Clique em Mais informações → Executar assim mesmo.',
-    faq: 'Perguntas', q1: 'Funciona com Streamlabs ou outros apps?', a1: 'Sim. Qualquer programa com fonte de navegador serve: OBS, Streamlabs Desktop, Meld e outros. A configuração com um clique é para OBS 28 ou mais novo.',
+    faq: 'Perguntas', q1: 'Funciona com Streamlabs ou outros apps?', a1: 'Sim. Qualquer programa com fonte de navegador serve: OBS, Streamlabs Desktop, Meld e outros.',
     q2: 'Deixa meu jogo mais lento?', a2: 'O Vosk usa muito pouca CPU. O Whisper é mais pesado; dá para rodar numa GPU NVIDIA.',
     q3: 'Mac ou Linux?', a3: 'O download pronto é para Windows. No Mac e no Linux você pode rodar pelo código-fonte com Python.',
     q4: 'É grátis mesmo?', a4: 'Sim. É código aberto com licença GPL-3.0. Sem anúncios, sem conta, sem assinatura.',
