@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.4
+- **The update box shows up on more connections.** GitHub answers only 60 update questions an hour per internet address, and on mobile data and many home connections lots of people share one address, so the check could quietly fail. When that happens, the app now reads the version from the release page instead.
+
 ## 1.5.3
 - **Fewer memes from words you didn't say.** Voice matching is much stricter about short words: "adam" no longer fires on "adım", "atam", "dam", "madam", "adamakıllı" or "bir ada mı". Short words (4 letters or less) must be heard exactly; longer words may still have a letter or two misheard, and word endings still count ("oyun" also fires on "oyuna").
 - **Vosk's quick guesses must hold.** While you speak, Vosk guesses and often corrects itself a moment later. A meme now fires only when the word is still there in the next guess (a quarter of a second later), and words Vosk is unsure of in the final text no longer fire memes.

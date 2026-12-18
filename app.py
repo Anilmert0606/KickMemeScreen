@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.3"
+VERSION = "1.5.4"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1829,13 +1829,7 @@ class App:
             j = {"tag_name": t["tag"], "assets": [{"name": "KickMemeScreen-Windows.zip", "browser_download_url": t["zip"]},
                                                   {"name": "SHA256SUMS.txt", "browser_download_url": t["sums"]}]}
         else:
-            async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True) as http:
-                async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
-                                    headers={"User-Agent": f"{APP_NAME}/{VERSION}",
-                                             "Accept": "application/vnd.github+json"}) as r:
-                    if r.status != 200:
-                        raise RuntimeError(f"HTTP {r.status}")
-                    j = await r.json()
+            j = await latest_release()
         tag = str(j.get("tag_name") or "")
         if tag and version_tuple(tag) > version_tuple(VERSION) and (self.update or {}).get("version") != tag.lstrip("v"):
             assets = {a.get("name"): a.get("browser_download_url") for a in j.get("assets") or []}
@@ -2466,6 +2460,34 @@ def unblock_own_files():
                     pass
     if n:
         print(f"Unblocked {n} files downloaded from the internet.")
+
+
+async def latest_release():
+    """The latest release from GitHub's API. GitHub allows only 60 API calls an hour per internet address,
+    and many people share one address (mobile data, some home internet), so when the API says no,
+    the release page's redirect (github.com/.../releases/latest → .../tag/v1.2.3) tells the version too."""
+    head = {"User-Agent": f"{APP_NAME}/{VERSION}"}
+    async with ClientSession(timeout=ClientTimeout(total=15), trust_env=True, headers=head) as http:
+        err = None
+        try:
+            async with http.get(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                headers={"Accept": "application/vnd.github+json"}) as r:
+                if r.status == 200:
+                    return await r.json()
+                err = f"HTTP {r.status}"
+        except Exception as e:
+            err = str(e) or type(e).__name__
+        try:
+            async with http.get(f"https://github.com/{REPO}/releases/latest", allow_redirects=False) as r:
+                m = re.search(r"/releases/tag/(v?[\d.]+)$", r.headers.get("Location", ""))
+        except Exception:
+            m = None
+        if not m:
+            raise RuntimeError(err)
+        tag = m.group(1)
+        dl = f"https://github.com/{REPO}/releases/download/{tag}/"
+        return {"tag_name": tag, "html_url": f"https://github.com/{REPO}/releases/tag/{tag}",
+                "assets": [{"name": n, "browser_download_url": dl + n} for n in ("KickMemeScreen-Windows.zip", "SHA256SUMS.txt")]}
 
 
 def alert_timing(x, kind=None):
