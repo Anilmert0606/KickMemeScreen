@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3
+- **Fewer memes from words you didn't say.** Voice matching is much stricter about short words: "adam" no longer fires on "adım", "atam", "dam", "madam", "adamakıllı" or "bir ada mı". Short words (4 letters or less) must be heard exactly; longer words may still have a letter or two misheard, and word endings still count ("oyun" also fires on "oyuna").
+- **Vosk's quick guesses must hold.** While you speak, Vosk guesses and often corrects itself a moment later. A meme now fires only when the word is still there in the next guess (a quarter of a second later), and words Vosk is unsure of in the final text no longer fire memes.
+- **Whisper:** parts that are most likely noise, not speech, are skipped, so Whisper no longer makes up trigger words from background sound.
+
 ## 1.5.2
 - **Updates show up sooner.** The app now looks for a new version every 30 minutes (it was every 6 hours), so the green "New version" box in the left menu appears even if the app stayed open.
 - **Check now.** Settings → App has a "Check now" button and shows which version you have.

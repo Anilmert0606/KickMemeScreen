@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.5.2"
+VERSION = "1.5.3"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -54,6 +54,7 @@ STATS_FILE = DATA / "stats.json"
 UPDATE_DIR = DATA / "update"
 PACKS_DIR = RES_DIR / "packs"
 SAMPLE_RATE = 16000
+VOSK_MIN_CONF = 0.6       # a final word Vosk is less sure of than this doesn't fire a meme
 
 # Speech languages. "vosk" is the small offline Vosk model (None = Whisper only).
 LANGS = {
@@ -373,18 +374,44 @@ def lev(a, b):
     return prev[-1]
 
 
+NO_SPACE_SCRIPT = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")   # Thai, Japanese, Chinese
+
+
+def max_edits(phrase, threshold):
+    """How many letters may differ. Short words must be heard exactly: with one letter off,
+    "adam" would also fire on "adım", "atam" or "dam"."""
+    n = len(phrase.replace(" ", ""))
+    cap = 0 if n <= 4 else 1 if n <= 8 else 2 if n <= 14 else 3
+    if threshold < 0.7 and n > 3:      # "Loose" allows one more
+        cap += 1
+    return min(cap, int(n * (1 - threshold) + 1e-9))
+
+
 def matches(text, phrase, threshold):
+    """The phrase is said as whole words ("adam" is not in "adamakıllı" or "bir ada mı"),
+    or, below "Exact", with a letter or two misheard in longer words."""
     if not phrase:
         return False
-    if f" {phrase} " in f" {text} " or phrase.replace(" ", "") in text.replace(" ", ""):
-        return True   # second check covers languages written without spaces (Japanese, Chinese)
+    if f" {phrase} " in f" {text} ":
+        return True
+    if NO_SPACE_SCRIPT.search(phrase):     # languages written without spaces
+        return phrase.replace(" ", "") in text.replace(" ", "")
     if threshold >= 1:
+        return False
+    edits = max_edits(phrase, threshold)
+    # word endings: "oyun" also in "oyuna", "kardeşim" in "kardeşimiz" (but "adam" not in "adamakıllı")
+    suffix = 0 if threshold >= 0.8 or len(phrase) < 4 else 2 if len(phrase) == 4 else 3
+    if not edits and not suffix:
         return False
     words, pw = text.split(), len(phrase.split())
     for size in range(max(1, pw - 1), pw + 2):
         for i in range(0, len(words) - size + 1):
             cand = " ".join(words[i:i + size])
-            if 1 - lev(cand, phrase) / max(len(cand), len(phrase), 1) >= threshold:
+            if cand[0] != phrase[0]:
+                continue
+            if edits and lev(cand, phrase) <= edits:
+                return True
+            if suffix and cand.startswith(phrase) and len(cand) - len(phrase) <= suffix:
                 return True
     return False
 
@@ -530,13 +557,18 @@ class Listener:
 
         def loop():
             rec = KaldiRecognizer(model, SAMPLE_RATE)
+            rec.SetWords(True)
             utt = [0]
 
             def chunk(data, _lvl):
                 if rec.AcceptWaveform(data):
-                    text = json.loads(rec.Result()).get("text", "")
+                    r = json.loads(rec.Result())
+                    text = r.get("text", "")
                     if text:
-                        self.app.call(self.app.on_text, text, f"v{utt[0]}", True)
+                        # words Vosk itself is unsure of are shown, but don't fire memes
+                        sure = " ".join(w["word"] for w in r.get("result") or [] if w.get("conf", 1) >= VOSK_MIN_CONF) \
+                            if r.get("result") else text
+                        self.app.call(self.app.on_text, text, f"v{utt[0]}", True, sure)
                     utt[0] += 1
                 else:
                     part = json.loads(rec.PartialResult()).get("partial", "")
@@ -565,7 +597,7 @@ class Listener:
             segments, _ = model.transcribe(
                 seg, language=lang, beam_size=1, condition_on_previous_text=False, without_timestamps=True,
                 initial_prompt=(", ".join(phrases[:40]) or None))   # nudges Whisper towards your trigger words
-            return " ".join(x.text for x in segments).strip()
+            return " ".join(x.text for x in segments if x.no_speech_prob < 0.6 and x.avg_logprob > -1.0).strip()
 
         def loop():
             st = {"buf": [], "noise": 0.01, "silence": 0.0, "utt": 0, "partial": 0.0}
@@ -1471,6 +1503,7 @@ class App:
         self.updater = Updater(self)
         self.last_fired = {}
         self.fired_keys = set()
+        self.partial_hits = set()
         self.listen_state = ("", "off", {})
         self.logs = []          # (time, key, params)
         self.history = []       # recent triggers
@@ -1526,18 +1559,25 @@ class App:
     def view(self):
         return {k: self.store.settings[k] for k in VIEW_KEYS}
 
-    def on_text(self, text, key, final):
+    def on_text(self, text, key, final, sure=None):
+        """Speech: final=False is Vosk's running guess, which it often corrects a moment later.
+        A guess fires a meme only once two guesses in a row contain the phrase, so a word heard
+        wrongly for a split second doesn't. sure: the final text without the words Vosk was unsure of."""
         self.emit({"type": "transcript", "text": text, "final": final})
-        n = norm(text)
+        n = norm(text if sure is None else sure)
         if not n:
             return
         s, now = self.store.settings, time.time()
+        seen, self.partial_hits = self.partial_hits, set()
         for m in self.store.memes:
             k = key + "|" + m["id"]
             if (not m.get("enabled", True) or k in self.fired_keys
                     or now - self.last_fired.get(m["id"], 0) < float(s["cooldown"])):
                 continue
             hit = next((p for p in m.get("phrases", []) if matches(n, norm(p), float(s["fuzzy"]))), None)
+            if hit and not final and key.startswith("v") and k not in seen:
+                self.partial_hits.add(k)      # wait for the next guess
+                continue
             if hit:
                 self.fired_keys.add(k)
                 self.log("log_voice", {"text": text if len(text) < 80 else text[:77] + "…",
