@@ -21,9 +21,9 @@
   .meme.full.cover img, .meme.full.cover video { object-fit: cover; }
   .meme.full .by { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); }
   /* alerts (follow, sub, gift, raid): the streamer's text, under the meme or on its own */
-  .meme .by.alert { font-size: 34px; white-space: normal; text-align: center; max-width: 80vw; border-radius: 22px; padding: 10px 26px 12px;
+  .meme .by.alert { font-size: calc(34px * var(--s, 1)); white-space: normal; text-align: center; max-width: 80vw; border-radius: 22px; padding: 10px 26px 12px;
     line-height: 1.15; overflow-wrap: anywhere; }
-  .meme.textonly .by.alert { font-size: 46px; padding: 16px 34px 18px; }
+  .meme.textonly .by.alert { font-size: calc(46px * var(--s, 1)); padding: 16px 34px 18px; }
   .meme.full .by.alert { width: max-content; }
   .meme img, .meme video { display: block; border-radius: 14px; filter: drop-shadow(0 12px 30px rgba(0,0,0,.45)); }
   .meme .by { font-weight: 700; font-size: 26px; color: #0b0c0f; background: #c6ff3d; padding: 6px 16px 7px;
@@ -136,7 +136,8 @@ function makeBox(media, m, by, alert) {
     bg.className = 'bg'; if (bg.tagName === 'IMG') { bg.src = media.src; bg.alt = ''; }
     fx.append(bg);
   }
-  else { media.style.maxWidth = view.size + 'vw'; media.style.maxHeight = view.size + 'vh'; }
+  else { const sz = m.size || view.size; media.style.maxWidth = sz + 'vw'; media.style.maxHeight = sz + 'vh'; }
+  if (alert && m.size) box.style.setProperty('--s', Math.max(.5, Math.min(2, m.size / 50)));
   fx.append(media);
   if (alert && alert.text) {
     const tag = document.createElement('div'); tag.className = 'by alert'; tag.textContent = alert.text; fx.append(tag);
@@ -167,12 +168,13 @@ function playSound(m) {
   a.play().catch(() => {});
 }
 // a sound-only meme: nothing on screen, it just plays (from start to end, or only a part)
-function playAudioMeme(m, done) {
+function playAudioMeme(m, done, stopped) {
   done();
-  if (muted()) return;
+  if (muted()) { if (stopped) stopped(); return; }
   const a = new Audio(m.src); a.volume = (m.volume ?? 80) / 100;
-  let stop = null;
-  const end = () => { a.pause(); clearTimeout(stop); };
+  let stop = null, over = false;
+  const end = () => { a.pause(); clearTimeout(stop); if (!over) { over = true; if (stopped) stopped(); } };
+  a.addEventListener('ended', end); a.addEventListener('error', end);
   a.addEventListener('loadedmetadata', () => {
     if (m.start > 0 && m.start < a.duration) a.currentTime = m.start;
     const len = (m.end || a.duration) - (m.start || 0);
@@ -188,12 +190,18 @@ function checkVideoTrack(el, m) {
 }
 // done() is called once the meme has left the screen (the queue then shows the next one)
 // an alert without a picture (no meme chosen, or a sound-only meme): just the text
+// it stays for the alert's own time; with a sound and no time set, until the sound (or its part) is over
 function showTextAlert(m, alert, done) {
-  if (m) playAudioMeme(m, () => {});
   const box = makeBox(document.createElement('span'), { ...(alert.look || {}), textOnly: true }, null, alert);
   box.classList.add('textonly');
   stage.appendChild(box); box.fit();
-  setTimeout(() => box.leave(done), Math.max(m && m.duration || 0, 5) * 1000);
+  const shownAt = Date.now();
+  let gone = false;
+  const leave = () => { if (!gone) { gone = true; box.leave(done); } };
+  const d = alert.duration || (m ? 0 : 5);
+  if (d) setTimeout(leave, d * 1000);
+  else setTimeout(leave, 90000);   // never wait forever on a sound that stalls
+  if (m) playAudioMeme(m, () => {}, d ? null : () => setTimeout(leave, Math.max(0, 3000 - (Date.now() - shownAt))));
 }
 function showMeme(m, by, done, alert) {
   if (alert && (!m || m.type === 'audio')) return showTextAlert(m, alert, done);

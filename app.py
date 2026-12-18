@@ -111,7 +111,7 @@ DEFAULTS = {
     "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
-    "alerts": {},                # follow/sub/gift/raid → {"on", "text", "file", "type", "name", "volume"}; empty text = the default text
+    "alerts": {},                # follow/sub/gift/raid → {"on", "text", "file", "type", "name", "volume", "duration", "start", "end", look}; empty text = the default text
     "chatAsked": False,
     "listOptIn": None,           # shown in the public list of streamers using the app: None = not asked yet
     "listId": "",                # random id of this copy, so only it can change or remove its channels there
@@ -1610,7 +1610,8 @@ class App:
         if not self.screens and not self.rehearsal:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
         self.emit({"type": "show", "meme": m, "by": None, "view": self.view(),
-                   "alert": {"kind": kind, "text": msg, "look": alert_look(cfg)}}, self.targets())
+                   "alert": {"kind": kind, "text": msg, "look": alert_look(cfg),
+                             "duration": alert_timing(cfg, (m or {}).get("type") or "")["duration"]}}, self.targets())
         item = {"id": None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
                 "by": user, "text": msg, "phrase": None, "rehearsal": self.rehearsal, "alert": kind}
         self.history = (self.history + [item])[-30:]
@@ -1640,8 +1641,9 @@ class App:
         if not f or not (MEMES_DIR / f).exists():
             return None
         t = cfg.get("type") or "image"
+        tm = alert_timing(cfg, t)
         return {"id": "alert-" + kind, "type": t, "src": f"/memes/{f}", "volume": cfg.get("volume", 80),
-                "duration": 5 if t == "image" else 0, "start": 0, "end": 0, "name": cfg.get("name") or f, **alert_look(cfg)}
+                "name": cfg.get("name") or f, **tm, **alert_look(cfg)}
 
     def list_channels(self):
         """The connected channels as the public list stores them ("platform:name")."""
@@ -1899,7 +1901,7 @@ def build_web(app: App):
                 v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name") if (old.get(kind) or {}).get(f)},
                             "on": bool(x.get("on")), "text": str(x.get("text") or "").strip()[:160],
                             "volume": max(0, min(100, int(x.get("volume", 80)) if str(x.get("volume", 80)).isdigit() else 80)),
-                            **alert_look(x)}
+                            **alert_look(x), **alert_timing(x)}
                      for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
             if k == "blockedUsers":
                 v = sorted({str(x).strip().lstrip("@").lower()[:60] for x in (v if isinstance(v, list) else []) if str(x).strip()})[:500]
@@ -2410,8 +2412,27 @@ def unblock_own_files():
         print(f"Unblocked {n} files downloaded from the internet.")
 
 
+def alert_timing(x, kind=None):
+    """How long an alert stays on screen and, for a video or sound, which part plays.
+    duration 0 means: a video or sound plays to its end (images and text use 5 seconds)."""
+    def num(v, hi):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return 0.0
+        return round(max(0.0, min(hi, v)), 1) if v == v else 0.0
+    d, start, end = num(x.get("duration", 0), 60), num(x.get("start", 0), 3600), num(x.get("end", 0), 3600)
+    if end and end <= start:
+        end = 0.0
+    if kind is None:            # what gets saved
+        return {"duration": d, "start": start, "end": end}
+    if kind in ("video", "audio"):
+        return {"duration": d, "start": start, "end": end}
+    return {"duration": d or 5, "start": 0, "end": 0}
+
+
 def alert_look(x):
-    """An alert's own entrance, exit, spot on screen and size mode (like a meme's own look)."""
+    """An alert's own entrance, exit, spot on screen, size and size mode (like a meme's own look)."""
     out = {}
     if x.get("animation") in ANIMATIONS:
         out["animation"] = x["animation"]
@@ -2425,6 +2446,12 @@ def alert_look(x):
             pass
     if x.get("fill") in ("fit", "cover"):
         out["fill"] = x["fill"]
+    try:
+        size = int(float(x.get("size") or 0))
+    except (TypeError, ValueError):
+        size = 0
+    if size > 0:
+        out["size"] = max(10, min(100, size))
     return out
 
 
