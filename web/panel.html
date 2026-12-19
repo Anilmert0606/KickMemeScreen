@@ -1203,7 +1203,6 @@ const I18N = {
     hk_hint: "Click the box, then press keys like Ctrl+Shift+1 or F9. Works even while a game is focused.",
     hk_win_only: "Shortcuts work on Windows only.",
     hk_need_mod: "Add Ctrl, Alt or Shift — otherwise the key would fire while you type.",
-    hk_dup: "This shortcut is already used by “{name}”.",
     hk_rec: "Press the keys…",
     f_sound: "Sound effect",
     sfx_pick: "Choose sound",
@@ -1394,6 +1393,7 @@ const I18N = {
     al_snd_on_vid: "Plays instead of the video's own sound.",
     al_snd_on_img: "With no time set, the picture stays until the sound is over.",
     until_snd: "until the sound ends",
+    hk_move: "“{name}” had this shortcut: when you save, it moves to this meme.",
   },
   tr: {
     nav_live: "Canlı",
@@ -1599,7 +1599,6 @@ const I18N = {
     hk_hint: "Kutuya tıkla, sonra Ctrl+Shift+1 veya F9 gibi tuşlara bas. Oyun açıkken de çalışır.",
     hk_win_only: "Kısayollar sadece Windows'ta çalışır.",
     hk_need_mod: "Ctrl, Alt veya Shift ekle — yoksa yazı yazarken de tetiklenir.",
-    hk_dup: "Bu kısayol zaten “{name}” için kullanılıyor.",
     hk_rec: "Tuşlara bas…",
     f_sound: "Ses efekti",
     sfx_pick: "Ses seç",
@@ -1790,6 +1789,7 @@ const I18N = {
     al_snd_on_vid: "Videonun kendi sesi yerine bu çalar.",
     al_snd_on_img: "Gösterim süresi ayarlanmadıysa resim ses bitene kadar ekranda kalır.",
     until_snd: "ses bitene kadar",
+    hk_move: "Bu kısayol “{name}” memesindeydi: kaydedince bu memeye taşınır.",
   },
   es: {
     nav_live: "En vivo",
@@ -1995,7 +1995,6 @@ const I18N = {
     hk_hint: "Haz clic en el cuadro y pulsa teclas como Ctrl+Shift+1 o F9. Funciona aunque el juego esté en primer plano.",
     hk_win_only: "Los atajos solo funcionan en Windows.",
     hk_need_mod: "Añade Ctrl, Alt o Shift; si no, se activaría mientras escribes.",
-    hk_dup: "“{name}” ya usa este atajo.",
     hk_rec: "Pulsa las teclas…",
     f_sound: "Efecto de sonido",
     sfx_pick: "Elegir sonido",
@@ -2186,6 +2185,7 @@ const I18N = {
     al_snd_on_vid: "Suena en lugar del audio del video.",
     al_snd_on_img: "Sin tiempo fijado, la imagen se queda hasta que termine el sonido.",
     until_snd: "hasta que termine el sonido",
+    hk_move: "“{name}” tenía este atajo: al guardar, pasa a este meme.",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2391,7 +2391,6 @@ const I18N = {
     hk_hint: "Clique na caixa e aperte teclas como Ctrl+Shift+1 ou F9. Funciona mesmo com o jogo em primeiro plano.",
     hk_win_only: "Os atalhos só funcionam no Windows.",
     hk_need_mod: "Adicione Ctrl, Alt ou Shift; senão ele aciona enquanto você digita.",
-    hk_dup: "“{name}” já usa este atalho.",
     hk_rec: "Aperte as teclas…",
     f_sound: "Efeito sonoro",
     sfx_pick: "Escolher som",
@@ -2582,6 +2581,7 @@ const I18N = {
     al_snd_on_vid: "Toca no lugar do som do vídeo.",
     al_snd_on_img: "Sem tempo definido, a imagem fica até o som acabar.",
     until_snd: "até o som acabar",
+    hk_move: "“{name}” tinha este atalho: ao salvar, ele passa para este meme.",
   },
 };
 let LANG = 'en';
@@ -3441,7 +3441,7 @@ $('fHotkey').onkeydown = (e) => {
   if (!mods.length && /^([A-Z0-9]|Space|Up|Down|Left|Right|Home|End|PageUp|PageDown|Delete)$/.test(k)) return toast(t('hk_need_mod'), 'bad');
   const combo = [...mods, k].join('+');
   const other = S.memes.find(m => m.hotkey === combo && m.id !== editing?.id);
-  if (other) return toast(t('hk_dup', { name: memeName(other) }), 'bad');
+  if (other) toast(t('hk_move', { name: memeName(other) }), 'ok');   // saving moves it here
   hotkey = combo; $('fHotkey').value = combo; $('fHotkey').blur();
 };
 $('hkClear').onclick = () => { hotkey = ''; $('fHotkey').value = ''; };

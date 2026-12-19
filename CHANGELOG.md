@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3
+- **Keyboard shortcuts work again.** Pressing a shortcut showed no meme and could leave the panel stuck with the error “App.t() got multiple values for argument 'key'” (the log line for the shortcut broke). After that, changes such as clearing a shortcut didn't show up either. Fixed.
+- **Giving a shortcut to another meme moves it** instead of saying it is already used: when you save, the meme that had it loses it.
+
 ## 1.7.2
 - **Alerts can have a separate sound.** Don't like the sound of your alert video? Under the video, choose another sound (Separate sound): it plays instead, and the video plays muted. It has its own volume and stops when the alert leaves the screen. A photo or GIF can have a sound too; with no time set, the picture then stays until the sound is over.
 - **Updates no longer get stuck on “Reconnecting…”.** To update, the app closes itself and the new version starts. On some PCs closing took very long or never finished (Windows waited on the window's parts), so the window stayed on “Reconnecting…” and the update never started. The app now closes at once, and the updater ends it by itself if it is still open after 20 seconds.

@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.7.2"
+VERSION = "1.7.3"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1693,7 +1693,7 @@ class App:
     def lang(self):
         return self.store.settings.get("uiLang") or "en"
 
-    def t(self, key, **kw):
+    def t(self, key, /, **kw):   # "/": a message may have its own {key}
         text = MSG.get(self.lang, MSG["en"]).get(key) or MSG["en"].get(key, key)
         try:
             return text.format(**kw)
@@ -2266,6 +2266,10 @@ def build_web(app: App):
         if m.get("fill") not in (True, "fit", "cover"):
             m.pop("fill", None)
         m["ver"] = int(time.time() * 1000)
+        if m.get("hotkey"):     # one shortcut, one meme: it moves from the meme that had it
+            for o in app.store.memes:
+                if o["id"] != m["id"] and o.get("hotkey") == m["hotkey"]:
+                    o["hotkey"] = ""
         if sound or meta.get("removeSound"):
             if m.get("sound"):
                 remove_file(MEMES_DIR / m["sound"])
