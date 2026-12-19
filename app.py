@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.7.1"
+VERSION = "1.7.2"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -1528,8 +1528,15 @@ set "SRC={src}"
 set "DST={dst}"
 set "LOG={log}"
 echo [%date% %time%] waiting for the app to close >> "%LOG%"
+set n=0
 :wait
-tasklist /FI "PID eq {pid}" /NH 2>nul | find /I "KickMemeScreen" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)
+tasklist /FI "PID eq {pid}" /NH 2>nul | find /I "KickMemeScreen" >nul || goto closed
+set /a n+=1
+if %n% GEQ 20 echo [%date% %time%] the app did not close, ending it >> "%LOG%"
+if %n% GEQ 20 taskkill /F /PID {pid} >nul 2>&1
+ping -n 2 127.0.0.1 >nul
+goto wait
+:closed
 echo [%date% %time%] copying >> "%LOG%"
 robocopy "%SRC%\_internal" "%DST%\_internal" /MIR /R:20 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1
 robocopy "%SRC%" "%DST%" /R:20 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1
@@ -1620,7 +1627,7 @@ class Updater:
             await asyncio.sleep(1.5)
             self.app.listener.stop()
             self.app.hotkeys.stop()
-            os._exit(0)
+            hard_exit(0)
         except UpdateError as e:
             self.status("error", e.key, **e.kw)
             self.app.log(e.key, e.kw)
@@ -1629,6 +1636,27 @@ class Updater:
             self.app.log("upd_e", {"err": str(e) or type(e).__name__})
         shutil.rmtree(UPDATE_DIR, ignore_errors=True)
         self.busy = False
+
+
+def hard_exit(code=0):
+    """Ends the program at once. On Windows os._exit runs the shutdown code of every loaded DLL,
+    and with the window's .NET and WebView2 loaded that can wait forever: the window then stays,
+    frozen on "Reconnecting…", and the update never starts. TerminateProcess skips that."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+            for f in (sys.stdout, sys.stderr):
+                try:
+                    f.flush()
+                except Exception:
+                    pass
+            k.TerminateProcess(k.GetCurrentProcess(), code)
+        except Exception:
+            pass
+    os._exit(code)
 
 
 def version_tuple(v):
@@ -1853,7 +1881,7 @@ class App:
             self.emit({"type": "warn", "msg": self.t("no_screen")})
         self.emit({"type": "show", "meme": m, "by": None, "view": self.view(),
                    "alert": {"kind": kind, "text": msg, "look": alert_look(cfg),
-                             "duration": alert_timing(cfg, (m or {}).get("type") or "")["duration"]}}, self.targets())
+                             "duration": m["duration"] if m else alert_timing(cfg, "")["duration"]}}, self.targets())
         item = {"id": None, "time": time.strftime("%H:%M:%S"), "source": "test" if test else platform,
                 "by": user, "text": msg, "phrase": None, "rehearsal": self.rehearsal, "alert": kind}
         self.history = (self.history + [item])[-30:]
@@ -1884,8 +1912,16 @@ class App:
             return None
         t = cfg.get("type") or "image"
         tm = alert_timing(cfg, t)
-        return {"id": "alert-" + kind, "type": t, "src": f"/memes/{f}", "volume": cfg.get("volume", 80),
-                "name": cfg.get("name") or f, **tm, **alert_look(cfg)}
+        out = {"id": "alert-" + kind, "type": t, "src": f"/memes/{f}", "volume": cfg.get("volume", 80),
+               "name": cfg.get("name") or f, **tm, **alert_look(cfg)}
+        snd = cfg.get("sound")
+        if t != "audio" and snd and (MEMES_DIR / snd).exists():
+            # its own sound instead of the video's (or with a picture): the video plays muted
+            out.update(soundSrc=f"/memes/{snd}", soundVolume=cfg.get("soundVolume", 80),
+                       soundName=cfg.get("soundName") or snd, muteVideo=True)
+            if t == "image" and not cfg.get("duration"):
+                out["duration"] = 0         # a picture stays until its sound is over
+        return out
 
     def list_channels(self):
         """The connected channels as the public list stores them ("platform:name")."""
@@ -2158,9 +2194,11 @@ def build_web(app: App):
                      for c in (v if isinstance(v, list) else []) if isinstance(c, dict)][:50]
             if k == "alerts":
                 old = s.get("alerts") or {}
-                v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name") if (old.get(kind) or {}).get(f)},
+                vol = lambda y: max(0, min(100, int(y) if str(y).isdigit() else 80))
+                v = {kind: {**{f: (old.get(kind) or {}).get(f) for f in ("file", "type", "name", "sound", "soundName")
+                               if (old.get(kind) or {}).get(f)},
                             "on": bool(x.get("on")), "text": str(x.get("text") or "").strip()[:160],
-                            "volume": max(0, min(100, int(x.get("volume", 80)) if str(x.get("volume", 80)).isdigit() else 80)),
+                            "volume": vol(x.get("volume", 80)), "soundVolume": vol(x.get("soundVolume", 80)),
                             **alert_look(x), **alert_timing(x)}
                      for kind, x in (v.items() if isinstance(v, dict) else []) if kind in ALERT_KINDS and isinstance(x, dict)}
             if k == "blockedUsers":
@@ -2302,15 +2340,18 @@ def build_web(app: App):
 
     @routes.post("/api/alerts/{kind}/media")
     async def alert_media_upload(request):
-        """The alert's own photo, GIF, video or sound (uploaded like a meme's)."""
+        """The alert's own photo, GIF, video or sound (uploaded like a meme's). With ?slot=sound:
+        a separate sound that plays instead of the video's own sound (or with a picture)."""
         kind = request.match_info["kind"]
         if kind not in ALERT_KINDS:
             raise web.HTTPNotFound()
+        slot = "sound" if request.query.get("slot") == "sound" else "file"
+        ok_ext = AUDIO_EXT + VIDEO_EXT if slot == "sound" else IMAGE_EXT + VIDEO_EXT + AUDIO_EXT
         tmp = None
         async for part in await request.multipart():
             if part.name == "file" and part.filename:
                 ext = Path(part.filename).suffix.lower()[:8]
-                if ext not in IMAGE_EXT + VIDEO_EXT + AUDIO_EXT:
+                if ext not in ok_ext:
                     return web.json_response({"error": app.t("e_nofile")}, status=400)
                 tmp = MEMES_DIR / f"upload-{uuid.uuid4().hex}{ext}"
                 with open(tmp, "wb") as f:
@@ -2321,9 +2362,18 @@ def build_web(app: App):
             return web.json_response({"error": app.t("e_nofile")}, status=400)
         alerts = app.store.settings.setdefault("alerts", {})
         cfg = alerts.setdefault(kind, {})
+        ext = tmp.suffix
+        if slot == "sound":
+            if cfg.get("sound"):
+                remove_file(MEMES_DIR / cfg["sound"])
+            cfg["sound"] = f"alert-{kind}-{int(time.time() * 1000)}-sfx{ext}"
+            os.replace(tmp, MEMES_DIR / cfg["sound"])
+            cfg["soundName"] = name[:80]
+            app.store.save()
+            app.broadcast_state()
+            return web.json_response({"ok": True})
         if cfg.get("file"):
             remove_file(MEMES_DIR / cfg["file"])
-        ext = tmp.suffix
         cfg["file"] = f"alert-{kind}-{int(time.time() * 1000)}{ext}"
         os.replace(tmp, MEMES_DIR / cfg["file"])
         cfg.update(name=name[:80], type="video" if ext in VIDEO_EXT else "audio" if ext in AUDIO_EXT else "image")
@@ -2336,9 +2386,10 @@ def build_web(app: App):
     async def alert_media_delete(request):
         kind = request.match_info["kind"]
         cfg = (app.store.settings.get("alerts") or {}).get(kind) or {}
-        if cfg.get("file"):
-            remove_file(MEMES_DIR / cfg["file"])
-        for f in ("file", "type", "name", "meme"):
+        slot = "sound" if request.query.get("slot") == "sound" else "file"
+        if cfg.get(slot):
+            remove_file(MEMES_DIR / cfg[slot])
+        for f in (("sound", "soundName") if slot == "sound" else ("file", "type", "name", "meme")):
             cfg.pop(f, None)
         app.store.save()
         app.broadcast_state()
@@ -2871,8 +2922,8 @@ def clean_memes_dir(store):
     """Leftovers of the app's own files that nothing uses any more (an upload cut off, an old file
     that couldn't be deleted before the app closed)."""
     used = {m.get(k) for m in store.memes for k in ("file", "sound")}
-    used |= {a.get("file") for a in (store.settings.get("alerts") or {}).values() if isinstance(a, dict)}
-    own = re.compile(r"^(upload-[0-9a-f]{32}|[0-9a-f]{32}-\d+(-sfx)?|alert-(follow|sub|gift|raid)-\d+)\.\w{1,8}$")
+    used |= {a.get(k) for a in (store.settings.get("alerts") or {}).values() if isinstance(a, dict) for k in ("file", "sound")}
+    own = re.compile(r"^(upload-[0-9a-f]{32}|[0-9a-f]{32}-\d+(-sfx)?|alert-(follow|sub|gift|raid)-\d+(-sfx)?)\.\w{1,8}$")
     for f in MEMES_DIR.glob("*"):
         if f.is_file() and f.name not in used and own.match(f.name) and time.time() - f.stat().st_mtime > 600:
             remove_file(f)
@@ -3120,7 +3171,7 @@ if __name__ == "__main__":
             start_server(a, ready)
         except Exception as e:
             print(f"Server could not start ({e!r})")
-            os._exit(1)
+            hard_exit(1)
         url = f"http://localhost:{PORT}"
         if ready.get("busy") and replace_older_instance(url):
             ready = {"event": threading.Event()}
@@ -3128,22 +3179,22 @@ if __name__ == "__main__":
                 start_server(a, ready)
             except Exception as e:
                 print(f"Server could not start ({e!r})")
-                os._exit(1)
+                hard_exit(1)
         if ready.get("busy"):                           # already running: just show it
             try:
                 with urlopen(f"{url}/api/state", timeout=5) as r:
                     if json.load(r).get("window", {}).get("state") == "installing":
-                        os._exit(0)                     # the first start is still getting ready; it opens by itself
+                        hard_exit(0)                     # the first start is still getting ready; it opens by itself
             except Exception:
                 pass
             if webview2_version():
                 try:
                     run_window(a, ready)
-                    os._exit(0)
+                    hard_exit(0)
                 except Exception:
                     pass
             webbrowser.open(url)
-            os._exit(0)
+            hard_exit(0)
         if not webview2_version() or os.environ.get("KMS_WEBVIEW2_TEST"):
             # no WebView2 yet: install it by itself (a small message says what's going on), then open the window
             print("WebView2 is missing; installing it.")
@@ -3156,7 +3207,7 @@ if __name__ == "__main__":
         if webview2_version():
             try:
                 run_window(a, ready)
-                os._exit(0)
+                hard_exit(0)
             except Exception as e:  # the window can't open: keep the panel in the web browser
                 import traceback
                 print(f"Window could not open ({e!r}); using the web browser instead.")
@@ -3169,7 +3220,7 @@ if __name__ == "__main__":
             ready["thread"].join()      # keep the server running; it ends when the program is closed
         except KeyboardInterrupt:
             pass
-        os._exit(0)
+        hard_exit(0)
     try:
         asyncio.run(main(a))
     except KeyboardInterrupt:

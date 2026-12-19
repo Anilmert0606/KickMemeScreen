@@ -402,6 +402,7 @@ details.manual > summary + * { margin-top: 14px; }
 .alClip .row > div { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .alPlayer video, .alPlayer audio { width: 100%; max-height: 220px; border-radius: 10px; background: #000; margin: 6px 0 10px; display: block; }
 .albtns { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .albtns small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alsndrow { flex-direction: row; align-items: center; margin-top: 4px; } .alsndrow small { flex: 1; } .alsndrow small:empty { display: none; }
 #v-alerts .grid2 > .card { margin-top: 0; }
 
 /* OBS guide: simplified pictures of OBS's own windows */
@@ -1386,6 +1387,13 @@ const I18N = {
     vc_check_first: "Check the connection first",
     vc_test: "Try",
     vc_none: "No commands yet. Add one, for example “game mode” → your game scene.",
+    al_snd: "Separate sound",
+    al_snd_pick: "Choose sound",
+    al_snd_vid: "The video plays with its own sound. Don't like it? Choose another sound here; the video then plays muted.",
+    al_snd_img: "Optional: a sound that plays with the picture.",
+    al_snd_on_vid: "Plays instead of the video's own sound.",
+    al_snd_on_img: "With no time set, the picture stays until the sound is over.",
+    until_snd: "until the sound ends",
   },
   tr: {
     nav_live: "Canlı",
@@ -1775,6 +1783,13 @@ const I18N = {
     vc_check_first: "Önce bağlantıyı dene",
     vc_test: "Dene",
     vc_none: "Henüz komut yok. Bir tane ekle, örneğin “oyun modu” → oyun sahnen.",
+    al_snd: "Ayrı ses",
+    al_snd_pick: "Ses seç",
+    al_snd_vid: "Video kendi sesiyle oynar. Sesini beğenmediysen buradan başka bir ses seç; video o zaman sessiz oynar.",
+    al_snd_img: "İstersen resimle birlikte çalacak bir ses seç.",
+    al_snd_on_vid: "Videonun kendi sesi yerine bu çalar.",
+    al_snd_on_img: "Gösterim süresi ayarlanmadıysa resim ses bitene kadar ekranda kalır.",
+    until_snd: "ses bitene kadar",
   },
   es: {
     nav_live: "En vivo",
@@ -2164,6 +2179,13 @@ const I18N = {
     vc_check_first: "Prueba la conexión primero",
     vc_test: "Probar",
     vc_none: "Aún no hay comandos. Añade uno, por ejemplo “modo juego” → tu escena de juego.",
+    al_snd: "Sonido aparte",
+    al_snd_pick: "Elegir sonido",
+    al_snd_vid: "El video suena con su propio audio. ¿No te gusta? Elige otro sonido aquí; el video se reproduce entonces sin sonido.",
+    al_snd_img: "Opcional: un sonido que suena con la imagen.",
+    al_snd_on_vid: "Suena en lugar del audio del video.",
+    al_snd_on_img: "Sin tiempo fijado, la imagen se queda hasta que termine el sonido.",
+    until_snd: "hasta que termine el sonido",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2553,6 +2575,13 @@ const I18N = {
     vc_check_first: "Teste a conexão primeiro",
     vc_test: "Testar",
     vc_none: "Ainda não há comandos. Adicione um, por exemplo “modo jogo” → sua cena de jogo.",
+    al_snd: "Som separado",
+    al_snd_pick: "Escolher som",
+    al_snd_vid: "O vídeo toca com o próprio som. Não gostou? Escolha outro som aqui; o vídeo então toca sem som.",
+    al_snd_img: "Opcional: um som que toca junto com a imagem.",
+    al_snd_on_vid: "Toca no lugar do som do vídeo.",
+    al_snd_on_img: "Sem tempo definido, a imagem fica até o som acabar.",
+    until_snd: "até o som acabar",
   },
 };
 let LANG = 'en';
@@ -2726,7 +2755,8 @@ function drawAlertMedia(k, card, a) {
   card.querySelector('.alPick').textContent = t(m ? 'al_change' : 'al_pick');
   card.querySelector('.alDel').style.display = m ? '' : 'none';
   const volF = card.querySelector('.alVolF'), vol = card.querySelector('.alVol');
-  volF.style.display = m && m.type !== 'image' ? '' : 'none';
+  volF.style.display = m && m.type !== 'image' && !m.soundSrc ? '' : 'none';   // a video with its own sound plays muted
+  drawAlertSound(k, card, a, m, volF);
   if (document.activeElement !== vol) vol.value = a.volume ?? 80;
   card.querySelector('.alVolO').textContent = vol.value + '%';
   vol.oninput = () => card.querySelector('.alVolO').textContent = vol.value + '%';
@@ -2752,11 +2782,55 @@ function drawAlertMedia(k, card, a) {
   box.ondragleave = () => box.classList.remove('over');
   box.ondrop = (e) => { e.preventDefault(); box.classList.remove('over'); upload(e.dataTransfer.files[0]); };
 }
+// a separate sound: instead of the video's own sound, or with a picture
+function drawAlertSound(k, card, a, m, after) {
+  let sb = card.querySelector('.alSnd');
+  if (!sb) {
+    sb = h('div', { class: 'field alSnd', style: 'margin:10px 0 0' },
+      h('span', { class: 'label alSndL' }),
+      h('div', { class: 'albtns alsndrow' }, h('small', { class: 'alSndName' }), h('button', { class: 'btn sm alSndPick', type: 'button' }), h('button', { class: 'btn sm ghost alSndDel', type: 'button' })),
+      h('div', { class: 'hint alSndHint' }),
+      h('div', { class: 'alSndVolF', style: 'margin-top:8px' }, h('div', { class: 'kv' }, h('span', { class: 'label alSndVolL' }), h('output', { class: 'alSndVolO' })),
+        h('input', { type: 'range', class: 'alSndVol', min: '0', max: '100', step: '5' })),
+      h('input', { type: 'file', class: 'alSndFile', accept: 'audio/*,video/*', hidden: '' }));
+    after.after(sb);
+  }
+  const q = (c) => sb.querySelector(c), has = !!(m && m.soundSrc), vid = m && m.type === 'video';
+  sb.style.display = m && m.type !== 'audio' ? '' : 'none';
+  q('.alSndL').textContent = t('al_snd'); q('.alSndVolL').textContent = t('f_vol');
+  q('.alSndName').textContent = has ? m.soundName : ''; q('.alSndName').title = has ? m.soundName : '';
+  q('.alSndPick').textContent = t(has ? 'al_change' : 'al_snd_pick');
+  q('.alSndDel').textContent = t('al_del'); q('.alSndDel').style.display = has ? '' : 'none';
+  q('.alSndHint').textContent = t(has ? (vid ? 'al_snd_on_vid' : 'al_snd_on_img') : (vid ? 'al_snd_vid' : 'al_snd_img'));
+  q('.alSndVolF').style.display = has ? '' : 'none';
+  const vol = q('.alSndVol');
+  if (document.activeElement !== vol) vol.value = a.soundVolume ?? 80;
+  q('.alSndVolO').textContent = vol.value + '%';
+  vol.oninput = () => q('.alSndVolO').textContent = vol.value + '%';
+  vol.onchange = () => saveAlert(k, { soundVolume: parseInt(vol.value, 10) });
+  const file = q('.alSndFile');
+  q('.alSndPick').onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files[0]; file.value = '';
+    if (!f) return;
+    if (!/^(audio|video)\//.test(f.type)) return toast(t('al_badfile'), 'bad');
+    const fd = new FormData(); fd.append('file', f);
+    q('.alSndPick').disabled = true;
+    try {
+      const r = await fetch('/api/alerts/' + k + '/media?slot=sound', { method: 'POST', body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      toast(t('al_saved'), 'ok');
+    } catch (e) { toast(e.message, 'bad'); }
+    q('.alSndPick').disabled = false;
+  };
+  q('.alSndDel').onclick = () => api('/api/alerts/' + k + '/media?slot=sound', null, 'DELETE').catch(e => toast(e.message, 'bad'));
+}
 // how long the alert stays on screen; a video or sound can also play only a part (start / end)
 function drawAlertTiming(k, card, a) {
   const m = (S.alertMedia || {})[k], av = !!m && m.type !== 'image';
   const dur = card.querySelector('.alDur'), durO = card.querySelector('.alDurO');
-  const durText = () => +dur.value ? dur.value + ' ' + t('sec') : av ? t('until_end') : '5 ' + t('sec');
+  const durText = () => +dur.value ? dur.value + ' ' + t('sec') : av ? t('until_end') : m && m.soundSrc ? t('until_snd') : '5 ' + t('sec');
   if (document.activeElement !== dur) dur.value = a.duration || 0;
   durO.textContent = durText();
   dur.oninput = () => durO.textContent = durText();

@@ -162,10 +162,12 @@ function makeBox(media, m, by, alert) {
   };
   return box;
 }
-function playSound(m) {
-  if (!m || !m.soundSrc || muted()) return;
+function playSound(m, ended) {
+  if (!m || !m.soundSrc || muted()) return null;
   const a = new Audio(m.soundSrc); a.volume = (m.soundVolume ?? 80) / 100;
-  a.play().catch(() => {});
+  if (ended) { a.addEventListener('ended', ended); a.addEventListener('error', ended); }
+  a.play().catch(() => { if (ended) ended(); });
+  return a;
 }
 // a sound-only meme: nothing on screen, it just plays (from start to end, or only a part)
 function playAudioMeme(m, done, stopped) {
@@ -210,14 +212,14 @@ function showMeme(m, by, done, alert) {
   const el = document.createElement(m.type === 'video' ? 'video' : 'img');
   el.src = m.src;
   const box = makeBox(el, m, by, alert);
-  let gone = false;
+  let gone = false, sfx = null;
   const remove = () => {
     if (gone) return; gone = true;
-    box.leave(() => { if (el.pause) el.pause(); done(); });
+    box.leave(() => { if (el.pause) el.pause(); if (alert && sfx) sfx.pause(); done(); });   // an alert's own sound ends with it
   };
   if (m.type === 'video') {
     checkVideoTrack(el, m);
-    el.volume = (m.volume ?? 80) / 100; el.playsInline = true; el.muted = muted();
+    el.volume = (m.volume ?? 80) / 100; el.playsInline = true; el.muted = muted() || !!m.muteVideo;
     el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
     el.onerror = () => setTimeout(remove, 1500);
     if (!m.duration) {
@@ -227,26 +229,29 @@ function showMeme(m, by, done, alert) {
       setTimeout(() => { if (!el.duration) remove(); }, 20000);
     }
   }
-  if (m.duration > 0 || m.type !== 'video') setTimeout(remove, (m.duration || 4) * 1000);
+  // an alert picture with its own sound and no time set stays until the sound is over (at least 3 s)
+  const untilSound = alert && m.type !== 'video' && !m.duration && m.soundSrc && !muted();
+  if (untilSound) { const at = Date.now(); setTimeout(remove, 90000); sfx = playSound(m, () => setTimeout(remove, Math.max(0, 3000 - (Date.now() - at)))); }
+  else if (m.duration > 0 || m.type !== 'video') setTimeout(remove, (m.duration || (alert ? 5 : 4)) * 1000);
   stage.appendChild(box); box.fit();
-  playSound(m);
+  if (!untilSound) sfx = playSound(m);
 }
 function showVideoClip(m, by, done, alert) {
   const el = document.createElement('video');
-  el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100; el.muted = muted();
+  el.preload = 'auto'; el.playsInline = true; el.volume = (m.volume ?? 80) / 100; el.muted = muted() || !!m.muteVideo;
   checkVideoTrack(el, m);
   const box = makeBox(el, m, by, alert);
   const start = m.start || 0;
-  let shown = false, removed = false;
+  let shown = false, removed = false, sfx = null;
   const remove = () => {
     if (removed) return; removed = true;
     if (!shown) { el.removeAttribute('src'); el.load(); done(); return; }
-    box.leave(() => { el.pause(); done(); });
+    box.leave(() => { el.pause(); if (alert && sfx) sfx.pause(); done(); });
   };
   const reveal = () => {
     if (shown || removed) return; shown = true;
     stage.appendChild(box); box.fit();
-    playSound(m);
+    sfx = playSound(m);
     el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
     if (!m.end && m.duration > 0) setTimeout(remove, m.duration * 1000);
     else setTimeout(remove, ((m.end || el.duration || 60) - start) * 1000 + 4000);   // safety net

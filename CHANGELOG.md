@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+- **Alerts can have a separate sound.** Don't like the sound of your alert video? Under the video, choose another sound (Separate sound): it plays instead, and the video plays muted. It has its own volume and stops when the alert leaves the screen. A photo or GIF can have a sound too; with no time set, the picture then stays until the sound is over.
+- **Updates no longer get stuck on “Reconnecting…”.** To update, the app closes itself and the new version starts. On some PCs closing took very long or never finished (Windows waited on the window's parts), so the window stayed on “Reconnecting…” and the update never started. The app now closes at once, and the updater ends it by itself if it is still open after 20 seconds.
+
 ## 1.7.1
 - **Voice commands work when the command also has the wake word in it.** If a command was typed as “Jarvis oyun modu”, it never fired, because the app looked for “Jarvis” a second time after the wake word. The wake word at the start of a command is now ignored.
 - **A command's words are saved while you type**, so it works right away (before, only after clicking out of the box).
