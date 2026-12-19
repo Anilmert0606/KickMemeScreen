@@ -383,6 +383,8 @@ details.manual > summary + * { margin-top: 14px; }
 .vcwake { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .vcwake input { max-width: 240px; }
 .vcheard { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--ink-2); font-size: 13.5px; min-height: 20px; }
 .vcheard b { color: var(--volt); }
+.vcheard.vchit { box-shadow: inset 0 0 0 1.5px var(--volt); }
+.vcrow.vchit .vcPhrase { border-color: var(--volt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--volt) 25%, transparent); color: var(--volt); }
 .vcobs { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: end; max-width: 640px; }
 .vcstat { margin-top: 10px; font-size: 13px; } .vcstat.ok { color: var(--volt); } .vcstat.bad { color: var(--bad, #ff5a5a); }
 .om-l.w { width: auto; min-width: 110px; }
@@ -2839,8 +2841,25 @@ function renderAlerts() {
 // shows what the app hears, with the wake word marked when it is heard
 function drawHeard(text) {
   const el = $('vcHeard'); if (!el || !text) return;
-  const wake = norm((S && S.settings.cmdWake) || ''), words = String(text).split(/\s+/);
-  el.replaceChildren(...words.flatMap((w, i) => [i ? ' ' : '', wake && norm(w) === wake ? h('b', {}, w) : w]));
+  const wake = norm((S && S.settings.cmdWake) || ''), words = String(text).split(/\s+/), bold = new Set();
+  // the same rule as the program (wake_spots): close is enough for longer words, may be two words
+  const fold = x => x.replace(/[jwqxyeo]/g, c => ({ j: 'c', w: 'v', q: 'k', x: 'k', y: 'i', e: 'a', o: 'u' })[c]);
+  const want = fold(wake.replace(/ /g, '')), edits = want.length <= 4 ? 0 : want.length <= 6 ? 1 : 2;
+  for (let i = 0; wake && i < words.length; i++)
+    for (let size = 1; size <= wake.split(' ').length + 1 && i + size <= words.length; size++) {
+      const cand = fold(words.slice(i, i + size).map(norm).join(''));
+      if (cand && (cand === want || (edits && cand[0] === want[0] && lev(cand, want) <= edits))) { for (let j = i; j < i + size; j++) bold.add(j); break; }
+    }
+  el.replaceChildren(...words.flatMap((w, i) => [i ? ' ' : '', bold.has(i) ? h('b', {}, w) : w]));
+}
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] !== b[j - 1])));
+    prev = cur;
+  }
+  return prev[b.length];
 }
 function norm(x) { return String(x).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
 const VC_ACTIONS = ['scene', 'muteToggle', 'mute', 'unmute', 'recStart', 'recStop'];
@@ -2881,14 +2900,16 @@ function renderCmds() {
       ...all.map(x => h('option', { value: x }, x)));
     tgt.value = c.target || ''; tgt.disabled = !needs;
     const save = (patch) => { const l = vcCmds(); Object.assign(l[i], patch); saveCmds(l); };
-    phrase.onchange = () => save({ phrase: phrase.value.trim() });
+    let wait;     // saved while typing, so a command works right away (not only after leaving the box)
+    phrase.oninput = () => { clearTimeout(wait); wait = setTimeout(() => save({ phrase: phrase.value.trim() }), 400); };
+    phrase.onchange = () => { clearTimeout(wait); save({ phrase: phrase.value.trim() }); };
     act.onchange = () => save({ action: act.value, target: '' });
     tgt.onchange = () => save({ target: tgt.value });
     const test = h('button', { class: 'btn sm', type: 'button' }, t('vc_test'));
     test.onclick = async () => { test.disabled = true; try { await api('/api/cmds/run', { id: c.id }); } catch (e) {} test.disabled = false; };
     const del = h('button', { class: 'btn sm ghost danger', type: 'button', title: t('del') }, '✕');
     del.onclick = () => { const l = vcCmds(); l.splice(i, 1); saveCmds(l); };
-    return h('div', { class: 'vcrow' }, phrase, act, tgt, test, del);
+    return h('div', { class: 'vcrow', 'data-id': c.id }, phrase, act, tgt, test, del);
   }));
   if (!cmds.length) list.replaceChildren(h('p', { class: 'hint', style: 'margin:0 0 12px' }, t('vc_none')));
   $('vcAdd').onclick = () => saveCmds([...vcCmds(), { id: 'c' + Date.now().toString(36), phrase: '', action: 'scene', target: '' }]);
@@ -3477,6 +3498,11 @@ function onMsg(msg) {
       if (msg.final) { lines = [...lines, msg.text].slice(-4); partial = ''; } else partial = msg.text;
       renderTranscript(); drawHeard(msg.text); break;
     case 'cmd': toast(msg.text, msg.ok ? 'ok' : 'bad'); break;
+    case 'cmdhit': {    // a voice command was recognised: light up its row and the heard line
+      const row = document.querySelector(`.vcrow[data-id="${CSS.escape(msg.id)}"]`), heard = $('vcHeard')?.parentElement;
+      for (const el of [row, heard]) if (el) { el.classList.remove('vchit'); void el.offsetWidth; el.classList.add('vchit'); setTimeout(() => el.classList.remove('vchit'), 2500); }
+      break;
+    }
     case 'log': { const l = $('log'); const atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 30; l.textContent += (l.textContent ? '\n' : '') + msg.line; if (atEnd) l.scrollTop = l.scrollHeight; break; }
     case 'warn': toast(msg.msg, 'bad'); break;
     case 'updating': upd = { phase: msg.phase, text: msg.text }; if (msg.phase === 'error') toast(msg.text, 'bad'); drawUpdate(); break;

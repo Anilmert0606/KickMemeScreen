@@ -40,7 +40,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -147,7 +147,7 @@ MSG = {
         "log_kick_channel": "Kick: channel {slug}", "log_kick_http": "Kick: couldn't read channel info (HTTP {code})",
         "log_kick_exc": "Kick: couldn't read channel info ({err})", "log_kick_room": "Kick: chatroom {room}",
         "log_kick_ev_on": "Kick: follow, sub and gift alerts are connected", "log_kick_ev_err": "Kick alerts (follow, sub, gift) couldn't connect: {err}",
-        "log_cmd": "Voice command “{text}” → {what}", "log_cmd_err": "Voice command “{text}” didn't work: {err}", "cmd_do_scene": "scene “{target}”", "cmd_do_mute": "mute “{target}”", "cmd_do_unmute": "unmute “{target}”", "cmd_do_muteToggle": "mute / unmute “{target}”", "cmd_do_recStart": "start recording", "cmd_do_recStop": "stop recording", "obs_e_conn": "Couldn't reach OBS on port {port}. Is OBS open, with the WebSocket server turned on (Tools → WebSocket Server Settings)?", "obs_e_needpass": "OBS asks for a password: copy the Server Password from OBS (Tools → WebSocket Server Settings → Show Connect Info).", "obs_e_pass": "OBS didn't accept the password. Copy it again from Show Connect Info in OBS.", "obs_e_req": "OBS said: {err}", "obs_e_target": "Choose what this command should change.",
+        "log_cmd": "Voice command “{text}” → {what}", "log_cmd_miss": "Heard the wake word, but no command in “{text}”. Check the command's words in Voice commands.", "log_cmd_err": "Voice command “{text}” didn't work: {err}", "cmd_do_scene": "scene “{target}”", "cmd_do_mute": "mute “{target}”", "cmd_do_unmute": "unmute “{target}”", "cmd_do_muteToggle": "mute / unmute “{target}”", "cmd_do_recStart": "start recording", "cmd_do_recStop": "stop recording", "obs_e_conn": "Couldn't reach OBS on port {port}. Is OBS open, with the WebSocket server turned on (Tools → WebSocket Server Settings)?", "obs_e_needpass": "OBS asks for a password: copy the Server Password from OBS (Tools → WebSocket Server Settings → Show Connect Info).", "obs_e_pass": "OBS didn't accept the password. Copy it again from Show Connect Info in OBS.", "obs_e_req": "OBS said: {err}", "obs_e_target": "Choose what this command should change.",
         "log_kick_joined": "Kick: joined the chat", "log_kick_error": "Kick returned an error: {data}",
         "log_kick_conn_err": "Kick connection error: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "no meme uses this command", "why_perm": "this user isn't allowed to trigger memes",
@@ -191,7 +191,7 @@ MSG = {
         "log_kick_channel": "Kick: kanal {slug}", "log_kick_http": "Kick: kanal bilgisi alınamadı (HTTP {code})",
         "log_kick_exc": "Kick: kanal bilgisi alınamadı ({err})", "log_kick_room": "Kick: sohbet odası {room}",
         "log_kick_ev_on": "Kick: takip, abone ve hediye bildirimleri bağlandı", "log_kick_ev_err": "Kick bildirimleri (takip, abone, hediye) bağlanamadı: {err}",
-        "log_cmd": "Sesli komut “{text}” → {what}", "log_cmd_err": "Sesli komut “{text}” çalışmadı: {err}", "cmd_do_scene": "“{target}” sahnesi", "cmd_do_mute": "“{target}” sesini kapat", "cmd_do_unmute": "“{target}” sesini aç", "cmd_do_muteToggle": "“{target}” sesini kapat / aç", "cmd_do_recStart": "kaydı başlat", "cmd_do_recStop": "kaydı durdur", "obs_e_conn": "OBS'e {port} portundan ulaşılamadı. OBS açık mı, WebSocket sunucusu açık mı (Araçlar → WebSocket Sunucu Ayarları)?", "obs_e_needpass": "OBS şifre istiyor: şifreyi OBS'ten kopyala (Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster).", "obs_e_pass": "OBS şifreyi kabul etmedi. OBS'te Bağlantı Bilgilerini Göster'den tekrar kopyala.", "obs_e_req": "OBS şunu dedi: {err}", "obs_e_target": "Bu komutun neyi değiştireceğini seç.",
+        "log_cmd": "Sesli komut “{text}” → {what}", "log_cmd_miss": "Uyandırma kelimesi duyuldu ama “{text}” içinde komut bulunamadı. Sesli komutlar sayfasında komutun kelimelerine bak.", "log_cmd_err": "Sesli komut “{text}” çalışmadı: {err}", "cmd_do_scene": "“{target}” sahnesi", "cmd_do_mute": "“{target}” sesini kapat", "cmd_do_unmute": "“{target}” sesini aç", "cmd_do_muteToggle": "“{target}” sesini kapat / aç", "cmd_do_recStart": "kaydı başlat", "cmd_do_recStop": "kaydı durdur", "obs_e_conn": "OBS'e {port} portundan ulaşılamadı. OBS açık mı, WebSocket sunucusu açık mı (Araçlar → WebSocket Sunucu Ayarları)?", "obs_e_needpass": "OBS şifre istiyor: şifreyi OBS'ten kopyala (Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster).", "obs_e_pass": "OBS şifreyi kabul etmedi. OBS'te Bağlantı Bilgilerini Göster'den tekrar kopyala.", "obs_e_req": "OBS şunu dedi: {err}", "obs_e_target": "Bu komutun neyi değiştireceğini seç.",
         "log_kick_joined": "Kick: sohbete katılındı", "log_kick_error": "Kick hata verdi: {data}",
         "log_kick_conn_err": "Kick bağlantı hatası: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "bu komuta bağlı meme yok", "why_perm": "bu kullanıcının yetkisi yok",
@@ -234,7 +234,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: no se pudo leer el canal (HTTP {code})",
         "log_kick_exc": "Kick: no se pudo leer el canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub y regalo conectadas", "log_kick_ev_err": "Las alertas de Kick (follow, sub, regalo) no se conectaron: {err}",
-        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_err": "El comando de voz “{text}” no funcionó: {err}", "cmd_do_scene": "escena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "activar “{target}”", "cmd_do_muteToggle": "silenciar / activar “{target}”", "cmd_do_recStart": "empezar a grabar", "cmd_do_recStop": "parar la grabación", "obs_e_conn": "No se pudo conectar con OBS en el puerto {port}. ¿Está OBS abierto, con el servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket)?", "obs_e_needpass": "OBS pide una contraseña: cópiala de OBS (Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión).", "obs_e_pass": "OBS no aceptó la contraseña. Vuelve a copiarla desde Mostrar información de conexión.", "obs_e_req": "OBS dijo: {err}", "obs_e_target": "Elige qué debe cambiar este comando.",
+        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_miss": "Se oyó la palabra de activación, pero no hay comando en “{text}”. Revisa las palabras del comando en Comandos de voz.", "log_cmd_err": "El comando de voz “{text}” no funcionó: {err}", "cmd_do_scene": "escena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "activar “{target}”", "cmd_do_muteToggle": "silenciar / activar “{target}”", "cmd_do_recStart": "empezar a grabar", "cmd_do_recStop": "parar la grabación", "obs_e_conn": "No se pudo conectar con OBS en el puerto {port}. ¿Está OBS abierto, con el servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket)?", "obs_e_needpass": "OBS pide una contraseña: cópiala de OBS (Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión).", "obs_e_pass": "OBS no aceptó la contraseña. Vuelve a copiarla desde Mostrar información de conexión.", "obs_e_req": "OBS dijo: {err}", "obs_e_target": "Elige qué debe cambiar este comando.",
         "log_kick_joined": "Kick: conectado al chat", "log_kick_error": "Kick devolvió un error: {data}",
         "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
@@ -276,7 +276,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: não foi possível ler o canal (HTTP {code})",
         "log_kick_exc": "Kick: não foi possível ler o canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub e presente conectados", "log_kick_ev_err": "Os alertas do Kick (follow, sub, presente) não conectaram: {err}",
-        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_err": "O comando de voz “{text}” não funcionou: {err}", "cmd_do_scene": "cena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "ativar “{target}”", "cmd_do_muteToggle": "silenciar / ativar “{target}”", "cmd_do_recStart": "começar a gravar", "cmd_do_recStop": "parar a gravação", "obs_e_conn": "Não deu para conectar ao OBS na porta {port}. O OBS está aberto, com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket)?", "obs_e_needpass": "O OBS pede uma senha: copie-a do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão).", "obs_e_pass": "O OBS não aceitou a senha. Copie de novo em Mostrar informações de conexão.", "obs_e_req": "O OBS disse: {err}", "obs_e_target": "Escolha o que este comando deve mudar.",
+        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_miss": "A palavra de ativação foi ouvida, mas não há comando em “{text}”. Confira as palavras do comando em Comandos de voz.", "log_cmd_err": "O comando de voz “{text}” não funcionou: {err}", "cmd_do_scene": "cena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "ativar “{target}”", "cmd_do_muteToggle": "silenciar / ativar “{target}”", "cmd_do_recStart": "começar a gravar", "cmd_do_recStop": "parar a gravação", "obs_e_conn": "Não deu para conectar ao OBS na porta {port}. O OBS está aberto, com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket)?", "obs_e_needpass": "O OBS pede uma senha: copie-a do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão).", "obs_e_pass": "O OBS não aceitou a senha. Copie de novo em Mostrar informações de conexão.", "obs_e_req": "O OBS disse: {err}", "obs_e_target": "Escolha o que este comando deve mudar.",
         "log_kick_joined": "Kick: entrou no chat", "log_kick_error": "O Kick retornou um erro: {data}",
         "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
@@ -389,6 +389,58 @@ def lev(a, b):
 
 
 NO_SPACE_SCRIPT = re.compile(r"[\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")   # Thai, Japanese, Chinese
+
+
+def sound_fold(x):
+    """Letters speech models swap for foreign names: "jarvis" comes out as "carvis" or "cervis"."""
+    return x.translate(SOUND_FOLD)
+
+
+SOUND_FOLD = str.maketrans({"j": "c", "w": "v", "q": "k", "x": "k", "y": "i", "e": "a", "o": "u"})
+
+
+def wake_spots(words, wake):
+    """Where the wake word is in the heard words: (start, end) pairs. Close is enough for longer
+    words (speech models misspell names), and it may come out as two words ("jar vis")."""
+    want = sound_fold(wake.replace(" ", ""))
+    n = len(want)
+    edits = 0 if n <= 4 else 1 if n <= 6 else 2
+    for i in range(len(words)):
+        for size in range(1, len(wake.split()) + 2):
+            if i + size > len(words):
+                break
+            cand = sound_fold("".join(words[i:i + size]))
+            if cand == want or (edits and cand[0] == want[0] and lev(cand, want) <= edits):
+                yield i, i + size
+                break
+
+
+def cmd_words(phrase, wake):
+    """A command's words without the wake word, if it was typed in too ("Jarvis oyun modu")."""
+    words = norm(phrase).split()
+    spot = next(iter(wake_spots(words, wake)), None)
+    if spot and spot[0] == 0 and spot[1] < len(words):
+        words = words[spot[1]:]
+    return " ".join(words)
+
+
+def cmd_match(rest, phrase):
+    """A command after the wake word: its words in order, each with any Turkish-style ending
+    ("mola ver" in "mola verelim") or, for longer words, a letter misheard. The wake word
+    already says a command is coming, so this can be looser than a meme phrase."""
+    if not phrase:
+        return False
+    if matches(rest, phrase, 0.7):
+        return True
+    heard, j = rest.split(), 0
+    for w in phrase.split():
+        while j < len(heard) and not (heard[j].startswith(w) and len(heard[j]) - len(w) <= 6
+                                      or len(w) > 4 and heard[j][0] == w[0] and lev(heard[j][:len(w)], w) <= 1):
+            j += 1
+        if j == len(heard):
+            return False
+        j += 1
+    return True
 
 
 def max_edits(phrase, threshold):
@@ -1667,7 +1719,7 @@ class App:
             return
         s, now = self.store.settings, time.time()
         seen, self.partial_hits = self.partial_hits, set()
-        if s.get("cmdOn") and self.voice_command(n, text, key, final, seen):
+        if s.get("cmdOn") and self.voice_command(n, text, key, final, seen, norm(text)):
             return      # "Jarvis, game mode" is for OBS: no meme from the same words
         for m in self.store.memes:
             k = key + "|" + m["id"]
@@ -1686,20 +1738,20 @@ class App:
         if len(self.fired_keys) > 2000:
             self.fired_keys.clear()
 
-    def voice_command(self, n, text, key, final, seen):
+    def voice_command(self, n, text, key, final, seen, full=None):
         """The wake word, then a command said right after it. Returns True when it is a command
         (or will be, once Vosk's next guess still has it), so the same words don't fire a meme."""
         s = self.store.settings
         wake, cmds = norm(s.get("cmdWake") or ""), [c for c in s.get("cmds") or [] if c.get("phrase")]
         if not wake or not cmds:
             return False
-        words, wn = n.split(), len(wake.split())
-        for i in range(len(words) - wn + 1):
-            cand = " ".join(words[i:i + wn])
-            if cand != wake and not (len(wake) > 4 and cand[0] == wake[0] and lev(cand, wake) <= 1):
-                continue
-            rest = " ".join(words[i + wn:])
-            c = next((c for c in cmds if matches(rest, norm(c["phrase"]), 0.85)), None)
+        # the wake word decides; after it, Vosk's less sure words count too ("sure" drops them)
+        words = (full or n).split()
+        heard = False
+        for i, end in wake_spots(words, wake):
+            heard = True
+            rest = " ".join(words[end:])
+            c = next((c for c in cmds if cmd_match(rest, cmd_words(c["phrase"], wake))), None)
             if not c:
                 continue
             k = key + "|cmd|" + c["id"]
@@ -1712,8 +1764,12 @@ class App:
                 return True
             self.fired_keys.add(k)
             self.last_cmd[c["id"]] = time.time()
+            self.emit({"type": "cmdhit", "id": c["id"], "text": text})
             asyncio.ensure_future(self.run_cmd(c, text))
             return True
+        if heard and final and time.time() - self.last_cmd.get("", 0) > 2:
+            self.last_cmd[""] = time.time()      # the wake word, but no command: say so in the log
+            self.log("log_cmd_miss", {"text": text if len(text) < 80 else text[:77] + "…"})
         return False
 
     async def run_cmd(self, c, text=""):
@@ -2654,7 +2710,7 @@ def unblock_own_files():
     if not (FROZEN and sys.platform == "win32"):
         return
     n = 0
-    for root, _, files in os.walk(RES_DIR):
+    for root, _, files in ([] if os.environ.get("KMS_KEEP_MARKS") else os.walk(RES_DIR)):   # build test
         for f in files:
             if f.lower().endswith(".dll"):
                 try:
@@ -2664,6 +2720,34 @@ def unblock_own_files():
                     pass
     if n:
         print(f"Unblocked {n} files downloaded from the internet.")
+    # If a mark can't be removed (some folders, some unzip tools), .NET still loads the DLLs when
+    # KickMemeScreen.exe.config allows it. The build ships this file; older copies get it here.
+    cfg = Path(sys.executable + ".config")
+    if not cfg.exists():
+        try:
+            cfg.write_text(EXE_CONFIG, encoding="utf-8")
+        except OSError:
+            pass
+
+
+EXE_CONFIG = ('<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <runtime>\n'
+              '    <loadFromRemoteSources enabled="true"/>\n  </runtime>\n</configuration>\n')
+
+
+def load_dotnet():
+    """The window needs .NET Framework (pythonnet). pywebview, when that fails, tries .NET Core
+    instead, which then fails with a misleading "System.Windows.Forms not found"; so try
+    .NET Framework first here and keep its real error for the message."""
+    if sys.platform != "win32":
+        return None
+    import pythonnet
+    try:
+        pythonnet.load("netfx")
+        return None
+    except Exception as e:
+        print(f".NET Framework could not load: {e!r}")
+        pythonnet._RUNTIME = None       # let pywebview try its other way
+        return str(e) or type(e).__name__
 
 
 async def latest_release():
@@ -2949,6 +3033,20 @@ def run_window(args, ready):
     unblock_own_files()
     # meme sounds in the app's preview play without a click first
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--autoplay-policy=no-user-gesture-required"
+    netfx_err = load_dotnet()
+    try:
+        open_window()
+    except Exception as e:
+        if netfx_err:
+            raise RuntimeError(f".NET Framework: {netfx_err} ({e})") from e
+        raise
+    app = ready.get("app")
+    if app is not None:
+        app.listener.stop()
+        app.hotkeys.stop()
+
+
+def open_window():
     import webview
 
     if os.environ.get("KMS_WINDOW_FAIL"):               # build tests: act as if the window can't open
@@ -2960,10 +3058,6 @@ def run_window(args, ready):
     webview.start(private_mode=False, storage_path=str(DATA / "webview"),
                   localization={"global.quitConfirmation": QUIT_TEXT.get(lang, QUIT_TEXT["en"])},
                   icon=str(icon) if icon.exists() else None)
-    app = ready.get("app")
-    if app is not None:
-        app.listener.stop()
-        app.hotkeys.stop()
 
 
 def selftest():

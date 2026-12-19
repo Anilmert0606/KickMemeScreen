@@ -76,6 +76,13 @@ jobs:
           --collect-all sounddevice --collect-data tokenizers --collect-all webview
           app.py
 
+      - name: Let .NET load the window's DLLs even when they are marked "from the internet"
+        shell: pwsh
+        run: |
+          Set-Content -LiteralPath dist\KickMemeScreen\KickMemeScreen.exe.config -Encoding utf8 -Value @(
+            '<?xml version="1.0" encoding="utf-8"?>', '<configuration>', '  <runtime>',
+            '    <loadFromRemoteSources enabled="true"/>', '  </runtime>', '</configuration>')
+
       - name: Self-test (models, Whisper, audio, window, web files)
         shell: pwsh
         run: |
@@ -94,6 +101,8 @@ jobs:
 
       - name: Start-up test (opens its window, server answers)
         shell: pwsh
+        env:
+          KMS_KEEP_MARKS: "1"     # the window must open with the marks still there (KickMemeScreen.exe.config)
         run: |
           $p = Start-Process dist\KickMemeScreen\KickMemeScreen.exe -PassThru
           $ok = $false

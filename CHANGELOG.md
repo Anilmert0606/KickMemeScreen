@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1
+- **Voice commands work when the command also has the wake word in it.** If a command was typed as “Jarvis oyun modu”, it never fired, because the app looked for “Jarvis” a second time after the wake word. The wake word at the start of a command is now ignored.
+- **A command's words are saved while you type**, so it works right away (before, only after clicking out of the box).
+- **You can see it work.** When a voice command is recognised, its row and the “The app hears” line light up green. When the wake word is heard but no command matches, the Log says so, with what the app heard.
+- **Voice commands understand you more easily.** Speech models often write a name like “Jarvis” differently (“carvis”, “cervis”, “jar vis”); the wake word now counts when it is that close. After the wake word, command words may have an ending (“mola ver” fires on “mola verelim”, “oyun modu” on “oyun moduna alalım”) or, in longer words, a letter misheard.
+- **The window opens on more PCs.** On some PCs the app opened in the web browser with "Could not load file or assembly System.Windows.Forms". Windows had marked the app's files as downloaded from the internet, and .NET refused to load them. The app now ships a small `KickMemeScreen.exe.config` that lets .NET load them anyway (the in-app update adds it too).
 ## 1.7.0
 - **Voice commands for OBS.** A new Voice commands page: say your wake word and then a command, for example “Jarvis, game mode”, and OBS switches to your game scene. Commands can also mute, unmute or toggle a sound source, and start or stop recording. You choose the wake word yourself (the page shows how the app hears you, so you can pick a word it understands), and commands only work right after it, so OBS never changes by accident while you talk. The words of a command don't also fire a meme.
 - **OBS WebSocket only for those who want it.** Voice commands need OBS's own WebSocket server (OBS 28 or later). The page explains with pictures how to turn it on and, if OBS asks for one, where to copy the password; nobody else has to touch it. Your scenes and sound sources are read from OBS, so you pick them from a list, and each command has a Try button.
