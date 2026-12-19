@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import base64
 import hashlib
+from html import escape as html_escape
 import json
 import os
 import platform
@@ -40,7 +41,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.7.3"
+VERSION = "1.8.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -112,6 +113,7 @@ DEFAULTS = {
     "hearLocal": True,           # the app plays meme sounds on this PC too, so the streamer hears them
     "rehearsal": False,          # memes show only in the app's preview, not on stream
     "blockedUsers": [],          # chat names whose commands are ignored
+    "pointsOn": False,           # Kick channel points: viewers spend points on a meme (needs "Connect with Kick")
     "cmdOn": False,              # voice commands for OBS ("Jarvis, game mode" → switch scene)
     "cmdWake": "",               # the word said before a command
     "cmds": [],                  # [{"id", "phrase", "action", "target"}]
@@ -147,7 +149,7 @@ MSG = {
         "log_kick_channel": "Kick: channel {slug}", "log_kick_http": "Kick: couldn't read channel info (HTTP {code})",
         "log_kick_exc": "Kick: couldn't read channel info ({err})", "log_kick_room": "Kick: chatroom {room}",
         "log_kick_ev_on": "Kick: follow, sub and gift alerts are connected", "log_kick_ev_err": "Kick alerts (follow, sub, gift) couldn't connect: {err}",
-        "log_cmd": "Voice command “{text}” → {what}", "log_cmd_miss": "Heard the wake word, but no command in “{text}”. Check the command's words in Voice commands.", "log_cmd_err": "Voice command “{text}” didn't work: {err}", "cmd_do_scene": "scene “{target}”", "cmd_do_mute": "mute “{target}”", "cmd_do_unmute": "unmute “{target}”", "cmd_do_muteToggle": "mute / unmute “{target}”", "cmd_do_recStart": "start recording", "cmd_do_recStop": "stop recording", "obs_e_conn": "Couldn't reach OBS on port {port}. Is OBS open, with the WebSocket server turned on (Tools → WebSocket Server Settings)?", "obs_e_needpass": "OBS asks for a password: copy the Server Password from OBS (Tools → WebSocket Server Settings → Show Connect Info).", "obs_e_pass": "OBS didn't accept the password. Copy it again from Show Connect Info in OBS.", "obs_e_req": "OBS said: {err}", "obs_e_target": "Choose what this command should change.",
+        "log_cmd": "Voice command “{text}” → {what}", "pts_done": "Connected. You can close this tab and go back to the app.", "log_pts_on": "Kick channel points connected ({user})", "log_pts_err": "Kick channel points: {err}", "log_pts": "Channel points: {user} → {name}", "log_cmd_miss": "Heard the wake word, but no command in “{text}”. Check the command's words in Voice commands.", "log_cmd_err": "Voice command “{text}” didn't work: {err}", "cmd_do_scene": "scene “{target}”", "cmd_do_mute": "mute “{target}”", "cmd_do_unmute": "unmute “{target}”", "cmd_do_muteToggle": "mute / unmute “{target}”", "cmd_do_recStart": "start recording", "cmd_do_recStop": "stop recording", "obs_e_conn": "Couldn't reach OBS on port {port}. Is OBS open, with the WebSocket server turned on (Tools → WebSocket Server Settings)?", "obs_e_needpass": "OBS asks for a password: copy the Server Password from OBS (Tools → WebSocket Server Settings → Show Connect Info).", "obs_e_pass": "OBS didn't accept the password. Copy it again from Show Connect Info in OBS.", "obs_e_req": "OBS said: {err}", "obs_e_target": "Choose what this command should change.",
         "log_kick_joined": "Kick: joined the chat", "log_kick_error": "Kick returned an error: {data}",
         "log_kick_conn_err": "Kick connection error: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "no meme uses this command", "why_perm": "this user isn't allowed to trigger memes",
@@ -191,7 +193,7 @@ MSG = {
         "log_kick_channel": "Kick: kanal {slug}", "log_kick_http": "Kick: kanal bilgisi alınamadı (HTTP {code})",
         "log_kick_exc": "Kick: kanal bilgisi alınamadı ({err})", "log_kick_room": "Kick: sohbet odası {room}",
         "log_kick_ev_on": "Kick: takip, abone ve hediye bildirimleri bağlandı", "log_kick_ev_err": "Kick bildirimleri (takip, abone, hediye) bağlanamadı: {err}",
-        "log_cmd": "Sesli komut “{text}” → {what}", "log_cmd_miss": "Uyandırma kelimesi duyuldu ama “{text}” içinde komut bulunamadı. Sesli komutlar sayfasında komutun kelimelerine bak.", "log_cmd_err": "Sesli komut “{text}” çalışmadı: {err}", "cmd_do_scene": "“{target}” sahnesi", "cmd_do_mute": "“{target}” sesini kapat", "cmd_do_unmute": "“{target}” sesini aç", "cmd_do_muteToggle": "“{target}” sesini kapat / aç", "cmd_do_recStart": "kaydı başlat", "cmd_do_recStop": "kaydı durdur", "obs_e_conn": "OBS'e {port} portundan ulaşılamadı. OBS açık mı, WebSocket sunucusu açık mı (Araçlar → WebSocket Sunucu Ayarları)?", "obs_e_needpass": "OBS şifre istiyor: şifreyi OBS'ten kopyala (Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster).", "obs_e_pass": "OBS şifreyi kabul etmedi. OBS'te Bağlantı Bilgilerini Göster'den tekrar kopyala.", "obs_e_req": "OBS şunu dedi: {err}", "obs_e_target": "Bu komutun neyi değiştireceğini seç.",
+        "log_cmd": "Sesli komut “{text}” → {what}", "pts_done": "Bağlandı. Bu sekmeyi kapatıp programa dönebilirsin.", "log_pts_on": "Kick kanal puanları bağlandı ({user})", "log_pts_err": "Kick kanal puanları: {err}", "log_pts": "Kanal puanı: {user} → {name}", "log_cmd_miss": "Uyandırma kelimesi duyuldu ama “{text}” içinde komut bulunamadı. Sesli komutlar sayfasında komutun kelimelerine bak.", "log_cmd_err": "Sesli komut “{text}” çalışmadı: {err}", "cmd_do_scene": "“{target}” sahnesi", "cmd_do_mute": "“{target}” sesini kapat", "cmd_do_unmute": "“{target}” sesini aç", "cmd_do_muteToggle": "“{target}” sesini kapat / aç", "cmd_do_recStart": "kaydı başlat", "cmd_do_recStop": "kaydı durdur", "obs_e_conn": "OBS'e {port} portundan ulaşılamadı. OBS açık mı, WebSocket sunucusu açık mı (Araçlar → WebSocket Sunucu Ayarları)?", "obs_e_needpass": "OBS şifre istiyor: şifreyi OBS'ten kopyala (Araçlar → WebSocket Sunucu Ayarları → Bağlantı Bilgilerini Göster).", "obs_e_pass": "OBS şifreyi kabul etmedi. OBS'te Bağlantı Bilgilerini Göster'den tekrar kopyala.", "obs_e_req": "OBS şunu dedi: {err}", "obs_e_target": "Bu komutun neyi değiştireceğini seç.",
         "log_kick_joined": "Kick: sohbete katılındı", "log_kick_error": "Kick hata verdi: {data}",
         "log_kick_conn_err": "Kick bağlantı hatası: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "bu komuta bağlı meme yok", "why_perm": "bu kullanıcının yetkisi yok",
@@ -234,7 +236,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: no se pudo leer el canal (HTTP {code})",
         "log_kick_exc": "Kick: no se pudo leer el canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub y regalo conectadas", "log_kick_ev_err": "Las alertas de Kick (follow, sub, regalo) no se conectaron: {err}",
-        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_miss": "Se oyó la palabra de activación, pero no hay comando en “{text}”. Revisa las palabras del comando en Comandos de voz.", "log_cmd_err": "El comando de voz “{text}” no funcionó: {err}", "cmd_do_scene": "escena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "activar “{target}”", "cmd_do_muteToggle": "silenciar / activar “{target}”", "cmd_do_recStart": "empezar a grabar", "cmd_do_recStop": "parar la grabación", "obs_e_conn": "No se pudo conectar con OBS en el puerto {port}. ¿Está OBS abierto, con el servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket)?", "obs_e_needpass": "OBS pide una contraseña: cópiala de OBS (Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión).", "obs_e_pass": "OBS no aceptó la contraseña. Vuelve a copiarla desde Mostrar información de conexión.", "obs_e_req": "OBS dijo: {err}", "obs_e_target": "Elige qué debe cambiar este comando.",
+        "log_cmd": "Comando de voz “{text}” → {what}", "pts_done": "Conectado. Puedes cerrar esta pestaña y volver a la app.", "log_pts_on": "Puntos del canal de Kick conectados ({user})", "log_pts_err": "Puntos del canal de Kick: {err}", "log_pts": "Puntos del canal: {user} → {name}", "log_cmd_miss": "Se oyó la palabra de activación, pero no hay comando en “{text}”. Revisa las palabras del comando en Comandos de voz.", "log_cmd_err": "El comando de voz “{text}” no funcionó: {err}", "cmd_do_scene": "escena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "activar “{target}”", "cmd_do_muteToggle": "silenciar / activar “{target}”", "cmd_do_recStart": "empezar a grabar", "cmd_do_recStop": "parar la grabación", "obs_e_conn": "No se pudo conectar con OBS en el puerto {port}. ¿Está OBS abierto, con el servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket)?", "obs_e_needpass": "OBS pide una contraseña: cópiala de OBS (Herramientas → Ajustes del servidor WebSocket → Mostrar información de conexión).", "obs_e_pass": "OBS no aceptó la contraseña. Vuelve a copiarla desde Mostrar información de conexión.", "obs_e_req": "OBS dijo: {err}", "obs_e_target": "Elige qué debe cambiar este comando.",
         "log_kick_joined": "Kick: conectado al chat", "log_kick_error": "Kick devolvió un error: {data}",
         "log_kick_conn_err": "Error de conexión con Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "ningún meme usa este comando", "why_perm": "este usuario no puede activar memes",
@@ -276,7 +278,7 @@ MSG = {
         "log_kick_channel": "Kick: canal {slug}", "log_kick_http": "Kick: não foi possível ler o canal (HTTP {code})",
         "log_kick_exc": "Kick: não foi possível ler o canal ({err})", "log_kick_room": "Kick: sala de chat {room}",
         "log_kick_ev_on": "Kick: alertas de follow, sub e presente conectados", "log_kick_ev_err": "Os alertas do Kick (follow, sub, presente) não conectaram: {err}",
-        "log_cmd": "Comando de voz “{text}” → {what}", "log_cmd_miss": "A palavra de ativação foi ouvida, mas não há comando em “{text}”. Confira as palavras do comando em Comandos de voz.", "log_cmd_err": "O comando de voz “{text}” não funcionou: {err}", "cmd_do_scene": "cena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "ativar “{target}”", "cmd_do_muteToggle": "silenciar / ativar “{target}”", "cmd_do_recStart": "começar a gravar", "cmd_do_recStop": "parar a gravação", "obs_e_conn": "Não deu para conectar ao OBS na porta {port}. O OBS está aberto, com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket)?", "obs_e_needpass": "O OBS pede uma senha: copie-a do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão).", "obs_e_pass": "O OBS não aceitou a senha. Copie de novo em Mostrar informações de conexão.", "obs_e_req": "O OBS disse: {err}", "obs_e_target": "Escolha o que este comando deve mudar.",
+        "log_cmd": "Comando de voz “{text}” → {what}", "pts_done": "Conectado. Você pode fechar esta aba e voltar ao app.", "log_pts_on": "Pontos do canal da Kick conectados ({user})", "log_pts_err": "Pontos do canal da Kick: {err}", "log_pts": "Pontos do canal: {user} → {name}", "log_cmd_miss": "A palavra de ativação foi ouvida, mas não há comando em “{text}”. Confira as palavras do comando em Comandos de voz.", "log_cmd_err": "O comando de voz “{text}” não funcionou: {err}", "cmd_do_scene": "cena “{target}”", "cmd_do_mute": "silenciar “{target}”", "cmd_do_unmute": "ativar “{target}”", "cmd_do_muteToggle": "silenciar / ativar “{target}”", "cmd_do_recStart": "começar a gravar", "cmd_do_recStop": "parar a gravação", "obs_e_conn": "Não deu para conectar ao OBS na porta {port}. O OBS está aberto, com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket)?", "obs_e_needpass": "O OBS pede uma senha: copie-a do OBS (Ferramentas → Configurações do servidor WebSocket → Mostrar informações de conexão).", "obs_e_pass": "O OBS não aceitou a senha. Copie de novo em Mostrar informações de conexão.", "obs_e_req": "O OBS disse: {err}", "obs_e_target": "Escolha o que este comando deve mudar.",
         "log_kick_joined": "Kick: entrou no chat", "log_kick_error": "O Kick retornou um erro: {data}",
         "log_kick_conn_err": "Erro de conexão com o Kick: {err}", "log_kick_fired": "Kick: {user} → {cmd}",
         "why_nomeme": "nenhum meme usa este comando", "why_perm": "este usuário não pode acionar memes",
@@ -360,7 +362,7 @@ class Store:
     def public(m):
         src = m.get("url") or (f"/memes/{m['file']}" if m.get("file") else "")
         keys = ("id", "title", "phrases", "commands", "type", "duration", "volume", "start", "end", "name", "ver", "enabled",
-                "hotkey", "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "fill")
+                "hotkey", "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "soundName", "fill", "points")
         return {k: m.get(k) for k in keys} | {"src": src, "enabled": m.get("enabled", True),
                                               "soundSrc": f"/memes/{m['sound']}" if m.get("sound") else ""}
 
@@ -853,7 +855,7 @@ class Kick(ChatClient):
 
     def wants_events(self):
         alerts = self.app.store.settings.get("alerts") or {}
-        return any((alerts.get(k) or {}).get("on") for k in ("follow", "sub", "gift"))
+        return any((alerts.get(k) or {}).get("on") for k in ("follow", "sub", "gift")) or self.app.points.active()
 
     async def _official(self, uid):
         """Follows, subs and gifted subs. Kick doesn't send them on the chat connection any more; its official
@@ -911,7 +913,9 @@ class Kick(ChatClient):
             u = u or {}
             return "" if u.get("is_anonymous") else str(u.get("username") or "")
         now = time.time()
-        if kind == "channel.followed":
+        if kind == "channel.reward.redemption.updated":
+            self.app.points.redeemed(d)
+        elif kind == "channel.followed":
             if name(d.get("follower")):
                 self.event("follow", name(d.get("follower")))
         elif kind in ("channel.subscription.new", "channel.subscription.renewal"):
@@ -1659,6 +1663,157 @@ def hard_exit(code=0):
     os._exit(code)
 
 
+# ---------------------------------------------------------------- Kick channel points
+AUTH_FILE = DATA / "kick-auth.json"
+KICK_API = os.environ.get("KMS_KICK_API") or "https://api.kick.com/public/v1"
+
+
+class Points:
+    """Viewers spend Kick channel points on a meme. The streamer connects with Kick once (only for this);
+    the app then keeps one Kick reward per meme that has a price, and shows the meme when it is redeemed.
+    A redemption the app can't show (meme turned off or deleted) is rejected, so the viewer gets the points back."""
+
+    def __init__(self, app):
+        self.app = app
+        self.auth = {}
+        self.task = None
+        self.pending = {}           # login state → PKCE verifier
+        try:
+            self.auth = json.loads(AUTH_FILE.read_text("utf-8"))
+        except Exception:
+            pass
+
+    def save(self):
+        AUTH_FILE.parent.mkdir(parents=True, exist_ok=True)
+        AUTH_FILE.write_text(json.dumps(self.auth), "utf-8")
+
+    def active(self):
+        return bool(self.app.store.settings.get("pointsOn") and self.auth.get("refresh"))
+
+    def public(self):
+        return {"user": self.auth.get("user") or "", "error": self.auth.get("error") or ""} if self.auth.get("refresh") else None
+
+    def login_url(self):
+        verifier = base64.urlsafe_b64encode(os.urandom(48)).rstrip(b"=").decode()
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        state = f"{PORT}.{uuid.uuid4().hex}"
+        self.pending = {state: verifier}
+        return f"{EVENTS_URL.replace('wss://', 'https://').replace('ws://', 'http://')}/auth/start?state={state}&challenge={challenge}"
+
+    async def _token(self, body):
+        base = EVENTS_URL.replace("wss://", "https://").replace("ws://", "http://")
+        async with ClientSession(timeout=ClientTimeout(total=20), trust_env=True) as h, h.post(base + "/auth/token", json=body) as r:
+            j = await r.json(content_type=None)
+            if r.status != 200 or not j.get("access_token"):
+                raise RuntimeError(j.get("error_description") or j.get("error") or j.get("message") or f"HTTP {r.status}")
+        self.auth.update(access=j["access_token"], refresh=j.get("refresh_token") or self.auth.get("refresh"),
+                         exp=time.time() + int(j.get("expires_in") or 3600) - 120)
+
+    async def finish(self, state, code):
+        verifier = self.pending.pop(state, None)
+        if not verifier or not code:
+            raise RuntimeError("login expired, try again")
+        await self._token({"code": code, "verifier": verifier})
+        me = await self.call("GET", "/users")
+        u = ((me or {}).get("data") or [{}])[0]
+        self.auth.update(user=u.get("name") or "", uid=u.get("user_id"), error="")
+        subs = await self.call("GET", "/events/subscriptions")
+        if not any(x.get("event") == "channel.reward.redemption.updated" for x in (subs or {}).get("data") or []):
+            await self.call("POST", "/events/subscriptions", {"events": [{"name": "channel.reward.redemption.updated", "version": 1}], "method": "webhook"})
+        self.save()
+        self.app.log("log_pts_on", {"user": self.auth["user"]})
+        self.sync_soon()
+
+    async def logout(self):
+        self.app.store.settings["pointsOn"] = False
+        await self.sync()               # removes the app's rewards from Kick
+        self.auth = {}
+        AUTH_FILE.unlink(missing_ok=True)
+
+    async def call(self, method, path, body=None, again=True):
+        if time.time() > self.auth.get("exp", 0):
+            await self._token({"refresh_token": self.auth.get("refresh")})
+            self.save()
+        async with ClientSession(timeout=ClientTimeout(total=20), trust_env=True) as h, h.request(
+                method, KICK_API + path, json=body, headers={"Authorization": "Bearer " + self.auth["access"]}) as r:
+            if r.status == 401 and again:
+                self.auth["exp"] = 0
+                return await self.call(method, path, body, False)
+            txt = await r.text()
+            if r.status == 404:
+                return None
+            if r.status >= 400:
+                raise RuntimeError((json.loads(txt).get("message") if txt.startswith("{") else txt[:200]) or f"HTTP {r.status}")
+            return json.loads(txt) if txt else {}
+
+    def sync_soon(self):
+        if self.auth.get("refresh") and (not self.task or self.task.done()):
+            self.task = asyncio.ensure_future(self._sync_later())
+
+    async def _sync_later(self):
+        await asyncio.sleep(1)
+        await self.sync()
+
+    async def sync(self):
+        """One Kick reward per meme with a price (while the feature is on); none otherwise."""
+        if not self.auth.get("refresh"):
+            return
+        on, owned, err = self.app.store.settings.get("pointsOn"), set(self.auth.get("ids") or []), ""
+        try:
+            for m in self.app.store.memes:
+                want = on and m.get("enabled", True) and int(m.get("points") or 0) > 0
+                title = ("Meme: " + (m.get("title") or (m.get("phrases") or m.get("commands") or [m.get("name") or "?"])[0]))[:50]
+                sig = f"{title}|{m.get('points')}"
+                rid = m.get("rewardId")
+                if want and rid and m.get("rewardSig") == sig:
+                    continue
+                if want and rid:
+                    if await self.call("PATCH", f"/channels/rewards/{rid}", {"title": title, "cost": int(m["points"]), "is_enabled": True}) is None:
+                        rid = None
+                if want and not rid:
+                    r = await self.call("POST", "/channels/rewards", {"title": title, "cost": int(m["points"]), "description": "KickMemeScreen",
+                                                                       "should_redemptions_skip_request_queue": False})
+                    rid = (r.get("data") or {}).get("id")
+                if not want and rid:
+                    await self.call("DELETE", f"/channels/rewards/{rid}")
+                    owned.discard(rid)
+                    rid = None
+                m["rewardId"], m["rewardSig"] = rid, sig if rid else None
+                if rid:
+                    owned.add(rid)
+            used = {m.get("rewardId") for m in self.app.store.memes}
+            for rid in owned - used:            # rewards of deleted memes
+                await self.call("DELETE", f"/channels/rewards/{rid}")
+            owned &= used
+        except Exception as e:
+            err = str(e) or type(e).__name__
+            self.app.log("log_pts_err", {"err": err})
+        self.auth.update(ids=sorted(x for x in owned if x), error=err)
+        if self.auth.get("refresh"):
+            self.save()
+        self.app.store.save()
+        self.app.broadcast_state()
+
+    def redeemed(self, d):
+        if d.get("status") != "pending" or not self.auth.get("refresh"):
+            return
+        rid, red = (d.get("reward") or {}).get("id"), d.get("id")
+        m = next((m for m in self.app.store.memes if rid and m.get("rewardId") == rid), None)
+        user = str((d.get("redeemer") or {}).get("username") or "")
+        ok = bool(m and self.active() and m.get("enabled", True))
+        if ok:
+            self.app.log("log_pts", {"user": user, "name": m.get("title") or m.get("name") or "meme"})
+            self.app.trigger(m, by=user, source="points", text=(d.get("reward") or {}).get("title") or "")
+        if red and (m or rid in (self.auth.get("ids") or [])):     # not shown: the viewer gets the points back
+            asyncio.ensure_future(self._answer(red, ok))
+
+    async def _answer(self, red, ok):
+        try:
+            await self.call("POST", "/channels/rewards/redemptions/" + ("accept" if ok else "reject"), {"ids": [red]})
+        except Exception as e:
+            self.app.log("log_pts_err", {"err": str(e) or type(e).__name__})
+
+
 def version_tuple(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
@@ -1678,6 +1833,7 @@ class App:
         self.stats = Stats()
         self.update = None
         self.updater = Updater(self)
+        self.points = Points(self)
         self.last_fired = {}
         self.fired_keys = set()
         self.partial_hits = set()
@@ -1992,6 +2148,7 @@ class App:
     def memes_changed(self):
         self.store.save()
         self.hotkeys.apply()
+        self.points.sync_soon()
         self.broadcast_state()
 
     @property
@@ -2044,7 +2201,7 @@ class App:
             "memes": [Store.public(m) for m in self.store.memes],
             "listen": {"state": ls[0], "text": self.t(ls[1], **ls[2]), "running": self.listener.running},
             "chats": {p: {"state": st[0], "text": self.t(st[1], **st[2])} for p, st in self.chat_state.items()},
-            "hotkeys": Hotkeys.supported, "update": self.update, "stats": self.stats.public(),
+            "hotkeys": Hotkeys.supported, "points": self.points.public(), "update": self.update, "stats": self.stats.public(),
             "selfUpdate": Updater.supported(), "shortcut": Updater.supported(), "listUrl": LIST_URL,
             "alertMedia": {k: self.alert_media(k) for k in ALERT_KINDS}, "os": f"{platform.system()} {platform.release()} ({platform.version()})",
             "starter": (PACKS_DIR / "starter" / "pack.json").exists(), "window": dict(WINDOW),
@@ -2206,6 +2363,8 @@ def build_web(app: App):
             if k in DEFAULTS:
                 s[k] = v
         app.store.save()
+        if "pointsOn" in body:
+            app.points.sync_soon()
         if "listOptIn" in body:
             app.sync_list()
         if was_rehearsal != bool(s.get("rehearsal")):
@@ -2263,6 +2422,11 @@ def build_web(app: App):
                   "animation", "exitAnimation", "position", "posX", "posY", "soundVolume", "fill"):
             if k in meta:
                 m[k] = meta[k]
+        if "points" in meta:
+            try:
+                m["points"] = max(0, min(10_000_000, int(meta["points"] or 0)))
+            except (TypeError, ValueError):
+                m["points"] = 0
         if m.get("fill") not in (True, "fit", "cover"):
             m.pop("fill", None)
         m["ver"] = int(time.time() * 1000)
@@ -2490,6 +2654,36 @@ def build_web(app: App):
         url = str((await request.json()).get("url", ""))
         if url.startswith((f"https://github.com/{REPO}/", "https://anilmert0606.github.io/KickMemeScreen/")):
             webbrowser.open(url)
+        return web.json_response({"ok": True})
+
+    @routes.post("/api/kick/login")
+    async def kick_login(_):
+        url = app.points.login_url()
+        webbrowser.open(url)
+        return web.json_response({"url": url})
+
+    @routes.get("/kick/auth")
+    async def kick_auth(request):
+        q = request.query
+        try:
+            if q.get("error"):
+                raise RuntimeError(q["error"])
+            await app.points.finish(q.get("state", ""), q.get("code", ""))
+            ok, msg = True, app.t("pts_done")
+        except Exception as e:
+            ok, msg = False, str(e) or type(e).__name__
+            app.log("log_pts_err", {"err": msg})
+        app.broadcast_state()
+        page = (f'<!doctype html><meta charset="utf-8"><title>KickMemeScreen</title><body style="font:18px system-ui;background:#0b0c0f;'
+                f'color:#eee;display:grid;place-items:center;height:90vh;text-align:center"><div><h2>{"✓" if ok else "✕"} KickMemeScreen</h2>'
+                f'<p>{html_escape(msg)}</p></div>')
+        return web.Response(text=page, content_type="text/html")
+
+    @routes.post("/api/kick/logout")
+    async def kick_logout(_):
+        await app.points.logout()
+        app.store.save()
+        app.broadcast_state()
         return web.json_response({"ok": True})
 
     @routes.post("/api/update/check")

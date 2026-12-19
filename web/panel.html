@@ -574,6 +574,12 @@ details.manual > summary + * { margin-top: 14px; }
           </div>
         </div>
       </div>
+      <div class="card" id="ptsCard" style="margin-top:18px">
+        <div class="alh"><span class="alic">★</span><div><h2 data-i="pts_title"></h2><span class="label">Kick</span></div>
+          <label class="switch"><input type="checkbox" id="ptsOn" aria-label="on"><span></span></label></div>
+        <p class="sub" data-i="pts_sub"></p>
+        <div class="row" style="align-items:center;gap:10px"><button class="btn" type="button" id="ptsLogin"></button><span class="hint" id="ptsStat"></span></div>
+      </div>
     </section>
 
     <!-- ALERTS -->
@@ -927,6 +933,8 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="field"><span class="label" data-i="f_cmds">Chat commands</span>
       <div class="tags" id="tCmds"><input type="text" class="mono" placeholder="!bruh"></div>
       <div class="hint" data-i="f_cmds_hint">Optional. Viewers type these in chat. Add a phrase, a command, or both.</div></div>
+    <div class="field" id="fPointsF"><span class="label" data-i="f_points"></span><input type="number" id="fPoints" min="0" step="50" placeholder="0">
+      <div class="hint" data-i="f_points_hint"></div></div>
     <div class="field"><span class="label" data-i="f_hotkey">Keyboard shortcut</span>
       <div class="hk"><input type="text" id="fHotkey" readonly data-iph="hk_ph"><button type="button" class="btn" id="hkClear" data-i="hk_clear">Clear</button></div>
       <div class="hint" id="hkHint" data-i="hk_hint">Click the box, then press keys like Ctrl+Shift+1 or F9. Works even while a game is focused.</div></div>
@@ -1394,6 +1402,17 @@ const I18N = {
     al_snd_on_img: "With no time set, the picture stays until the sound is over.",
     until_snd: "until the sound ends",
     hk_move: "“{name}” had this shortcut: when you save, it moves to this meme.",
+    pts_title: "Memes for channel points",
+    pts_sub: "Viewers spend Kick channel points to show a meme. Connect with Kick once (only needed for this), turn it on, and give memes a price in their editor: the app makes a Kick reward for each one. If a meme can't be shown, the viewer gets the points back.",
+    pts_login: "Connect with Kick",
+    pts_logout: "Disconnect",
+    pts_browser: "Log in to Kick in the browser that opened.",
+    pts_as: "Connected as {user}",
+    pts_none: "Not connected",
+    pts_needkick: "connect your Kick channel above too",
+    f_points: "Kick channel points",
+    f_points_hint: "Price to show this meme with channel points. Empty or 0: not for sale.",
+    src_points: "points",
   },
   tr: {
     nav_live: "Canlı",
@@ -1790,6 +1809,17 @@ const I18N = {
     al_snd_on_img: "Gösterim süresi ayarlanmadıysa resim ses bitene kadar ekranda kalır.",
     until_snd: "ses bitene kadar",
     hk_move: "Bu kısayol “{name}” memesindeydi: kaydedince bu memeye taşınır.",
+    pts_title: "Kanal puanıyla meme",
+    pts_sub: "İzleyiciler Kick kanal puanı harcayarak meme çıkarır. Bir kez Kick ile bağlan (sadece bunun için gerekir), aç ve memelerin düzenleme ekranında fiyat ver: program her meme için Kick'te bir ödül açar. Meme gösterilemezse izleyicinin puanı geri verilir.",
+    pts_login: "Kick ile bağlan",
+    pts_logout: "Bağlantıyı kes",
+    pts_browser: "Açılan tarayıcıda Kick'e giriş yap.",
+    pts_as: "{user} olarak bağlı",
+    pts_none: "Bağlı değil",
+    pts_needkick: "yukarıda Kick kanalını da bağla",
+    f_points: "Kick kanal puanı",
+    f_points_hint: "Bu memeyi kanal puanıyla çıkarmanın bedeli. Boş ya da 0: satışta değil.",
+    src_points: "puan",
   },
   es: {
     nav_live: "En vivo",
@@ -2186,6 +2216,17 @@ const I18N = {
     al_snd_on_img: "Sin tiempo fijado, la imagen se queda hasta que termine el sonido.",
     until_snd: "hasta que termine el sonido",
     hk_move: "“{name}” tenía este atajo: al guardar, pasa a este meme.",
+    pts_title: "Memes por puntos del canal",
+    pts_sub: "Los espectadores gastan puntos del canal de Kick para mostrar un meme. Conéctate con Kick una vez (solo para esto), actívalo y ponle precio a los memes en su editor: la app crea una recompensa de Kick para cada uno. Si un meme no se puede mostrar, se devuelven los puntos.",
+    pts_login: "Conectar con Kick",
+    pts_logout: "Desconectar",
+    pts_browser: "Inicia sesión en Kick en el navegador que se abrió.",
+    pts_as: "Conectado como {user}",
+    pts_none: "Sin conectar",
+    pts_needkick: "conecta también tu canal de Kick arriba",
+    f_points: "Puntos del canal de Kick",
+    f_points_hint: "Precio para mostrar este meme con puntos. Vacío o 0: no está a la venta.",
+    src_points: "puntos",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2582,6 +2623,17 @@ const I18N = {
     al_snd_on_img: "Sem tempo definido, a imagem fica até o som acabar.",
     until_snd: "até o som acabar",
     hk_move: "“{name}” tinha este atalho: ao salvar, ele passa para este meme.",
+    pts_title: "Memes por pontos do canal",
+    pts_sub: "Os espectadores gastam pontos do canal da Kick para mostrar um meme. Conecte com a Kick uma vez (só para isso), ative e dê um preço aos memes no editor: o app cria uma recompensa da Kick para cada um. Se um meme não puder aparecer, os pontos voltam.",
+    pts_login: "Conectar com a Kick",
+    pts_logout: "Desconectar",
+    pts_browser: "Entre na Kick no navegador que abriu.",
+    pts_as: "Conectado como {user}",
+    pts_none: "Não conectado",
+    pts_needkick: "conecte também seu canal da Kick acima",
+    f_points: "Pontos do canal da Kick",
+    f_points_hint: "Preço para mostrar este meme com pontos. Vazio ou 0: não está à venda.",
+    src_points: "pontos",
   },
 };
 let LANG = 'en';
@@ -2650,9 +2702,19 @@ function range(id, out, value, fmt, onSet) {
   const el = $(id); if (document.activeElement !== el) el.value = value; $(out).textContent = fmt(el.value);
   el.oninput = () => $(out).textContent = fmt(el.value); el.onchange = () => onSet(parseFloat(el.value));
 }
+function renderPoints() {
+  const p = S.points, s = S.settings;
+  $('ptsOn').checked = !!s.pointsOn; $('ptsOn').disabled = !p;
+  $('ptsOn').onchange = () => setSetting({ pointsOn: $('ptsOn').checked });
+  $('ptsLogin').textContent = t(p ? 'pts_logout' : 'pts_login');
+  $('ptsLogin').onclick = () => p ? api('/api/kick/logout', {}).catch(e => toast(e.message, 'bad')) : api('/api/kick/login', {}).then(() => toast(t('pts_browser'), 'ok')).catch(e => toast(e.message, 'bad'));
+  $('ptsStat').textContent = p ? (p.error ? '⚠ ' + p.error : t('pts_as', { user: p.user })) + (s.kickAuto ? '' : ' · ' + t('pts_needkick')) : t('pts_none');
+  $('fPointsF').style.display = p && s.pointsOn ? '' : 'none';
+}
 function render() {
   if (!S) return;
   const s = S.settings;
+  renderPoints();
   // status LEDs
   const listening = S.listen.state === 'on', loading = S.listen.state === 'wait';
   $('ledMic').className = 'led ' + (S.listen.state || '');
@@ -3380,6 +3442,7 @@ function openEditor(m = null) {
   $('fDur').value = m?.duration ?? 4; $('fVol').value = m?.volume ?? 80;
   $('fStart').value = m?.start ? fmtTime(m.start) : ''; $('fEnd').value = m?.end ? fmtTime(m.end) : '';
   soundFile = null; removeSound = false; if (soundUrl) URL.revokeObjectURL(soundUrl); soundUrl = null; $('fSVol').value = m?.soundVolume ?? 80;
+  $('fPoints').value = m?.points || '';
   hotkey = m?.hotkey || ''; $('fHotkey').value = hotkey; $('fHotkey').classList.remove('rec');
   $('hkHint').textContent = S.hotkeys ? t('hk_hint') : t('hk_win_only');
   fillAnimSelect($('fAnim'), ANIMS, 'an_', m?.animation || ''); fillAnimSelect($('fAnimOut'), EXITS, 'ex_', m?.exitAnimation || '');
@@ -3496,7 +3559,7 @@ async function saveMeme(andTest) {
   if (start && end && end <= start) return toast(t('end_after'), 'bad');
   const data = { id: editing?.id, title: $('fTitle').value.trim(), phrases, commands: cmds, duration: parseFloat($('fDur').value) || 0,
     volume: parseInt($('fVol').value, 10), start, end, url: pickedFile ? '' : (url !== (editing?.src || '') ? url : ''),
-    hotkey, soundVolume: parseInt($('fSVol').value, 10), removeSound: removeSound && !soundFile,
+    hotkey, points: parseInt($('fPoints').value, 10) || 0, soundVolume: parseInt($('fSVol').value, 10), removeSound: removeSound && !soundFile,
     animation: $('fAnim').value, exitAnimation: $('fAnimOut').value, position: ownLook.pos, posX: ownLook.x, posY: ownLook.y, fill: ownLook.fill || '' };
   const fd = new FormData(); fd.append('data', JSON.stringify(data)); if (pickedFile) fd.append('file', pickedFile); if (soundFile) fd.append('sound', soundFile);
   for (const b of ['dSave', 'dTest']) $(b).disabled = true;

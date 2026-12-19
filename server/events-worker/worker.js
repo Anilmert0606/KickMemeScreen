@@ -109,7 +109,30 @@ export default {
       if (req.headers.get("Upgrade") !== "websocket") return json({ error: "websocket only" }, 426);
       return env.HUB.get(env.HUB.idFromName(b)).fetch(req);
     }
-    if (url.pathname === "/callback") return new Response("KickMemeScreen: nothing to do here.", { headers: { "Content-Type": "text/plain" } });
+    // "Connect with Kick" (only for channel-point memes): the app makes the PKCE pair and opens /auth/start;
+    // Kick sends the browser back to /callback, which hands the code to the app on this PC (localhost:<port>);
+    // the app trades it here (/auth/token), because only this server knows the app's client secret.
+    if (url.pathname === "/auth/start") {
+      const st = url.searchParams.get("state") || "", ch = url.searchParams.get("challenge") || "";
+      if (!/^\d{2,5}\.[\w-]{16,64}$/.test(st) || !/^[\w-]{43,128}$/.test(ch)) return json({ error: "bad request" }, 400);
+      const q = new URLSearchParams({ response_type: "code", client_id: env.KICK_CLIENT_ID, redirect_uri: url.origin + "/callback",
+        scope: "user:read channel:rewards:read channel:rewards:write events:subscribe", code_challenge: ch, code_challenge_method: "S256", state: st });
+      return Response.redirect(idHost(env) + "/oauth/authorize?" + q, 302);
+    }
+    if (url.pathname === "/callback") {
+      const st = url.searchParams.get("state") || "", m = st.match(/^(\d{2,5})\.[\w-]{16,64}$/);
+      if (!m) return new Response("KickMemeScreen: nothing to do here.", { headers: { "Content-Type": "text/plain" } });
+      const q = new URLSearchParams({ state: st, code: url.searchParams.get("code") || "", error: url.searchParams.get("error") || "" });
+      return Response.redirect(`http://localhost:${m[1]}/kick/auth?` + q, 302);
+    }
+    if (url.pathname === "/auth/token" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const f = { client_id: env.KICK_CLIENT_ID, client_secret: env.KICK_CLIENT_SECRET };
+      if (b.refresh_token) Object.assign(f, { grant_type: "refresh_token", refresh_token: String(b.refresh_token) });
+      else Object.assign(f, { grant_type: "authorization_code", code: String(b.code || ""), code_verifier: String(b.verifier || ""), redirect_uri: url.origin + "/callback" });
+      const r = await fetch(idHost(env) + "/oauth/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(f) });
+      return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json" } });
+    }
     if (url.pathname === "/") return json({ ok: true, app: "KickMemeScreen events" });
     return json({ error: "not found" }, 404);
   },
