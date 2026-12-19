@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+- **Channel points: no more spam.** After a meme is bought, its Kick reward rests for a while (nobody can spend points on it meanwhile), each viewer can buy a meme only once in a set time, and there is a limit per minute. A redemption over a limit is rejected, so the viewer gets the points back. All three are set on the channel points card.
+- **Memes only with channel points (optional).** When turned on, chat commands no longer show memes; your own voice triggers and shortcuts still work.
+
 ## 1.8.0
 - **Memes for Kick channel points.** Viewers can spend channel points to show a meme. On the Chat page, connect with Kick once (only needed for this feature) and turn it on; then give memes a price in their editor (Kick channel points). The app makes one Kick reward per meme, keeps its title and price up to date, and removes it when the meme is turned off, deleted or the price is cleared. A redeemed meme shows with the viewer's name; if it can't be shown, the redemption is rejected so the viewer gets the points back. Disconnecting removes the app's rewards from Kick. The Kick login is kept only on your PC (`data/kick-auth.json`); the events server only trades the login code, because it holds the app's Kick secret.
 

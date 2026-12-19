@@ -579,6 +579,12 @@ details.manual > summary + * { margin-top: 14px; }
           <label class="switch"><input type="checkbox" id="ptsOn" aria-label="on"><span></span></label></div>
         <p class="sub" data-i="pts_sub"></p>
         <div class="row" style="align-items:center;gap:10px"><button class="btn" type="button" id="ptsLogin"></button><span class="hint" id="ptsStat"></span></div>
+        <div id="ptsOpts" style="margin-top:12px">
+          <label class="row" style="gap:10px;align-items:center"><label class="switch"><input type="checkbox" id="ptsOnly"><span></span></label><span data-i="pts_only"></span></label>
+          <div class="row" style="gap:12px;margin-top:10px">
+            <div class="field"><span class="label" data-i="pts_cd"></span><input type="number" min="0" id="ptsCd"></div>
+            <div class="field"><span class="label" data-i="pts_ucd"></span><input type="number" min="0" id="ptsUcd"></div>
+            <div class="field"><span class="label" data-i="pts_max"></span><input type="number" min="0" id="ptsMax"></div></div></div>
       </div>
     </section>
 
@@ -1413,6 +1419,10 @@ const I18N = {
     f_points: "Kick channel points",
     f_points_hint: "Price to show this meme with channel points. Empty or 0: not for sale.",
     src_points: "points",
+    pts_only: "Memes only with channel points (chat commands don't show memes)",
+    pts_cd: "Rest after use (sec)",
+    pts_ucd: "Per viewer (sec)",
+    pts_max: "Max per minute",
   },
   tr: {
     nav_live: "Canlı",
@@ -1820,6 +1830,10 @@ const I18N = {
     f_points: "Kick kanal puanı",
     f_points_hint: "Bu memeyi kanal puanıyla çıkarmanın bedeli. Boş ya da 0: satışta değil.",
     src_points: "puan",
+    pts_only: "Memeler sadece kanal puanıyla çıksın (sohbet komutları meme çıkarmaz)",
+    pts_cd: "Kullanımdan sonra bekleme (sn)",
+    pts_ucd: "Kişi başı bekleme (sn)",
+    pts_max: "Dakikada en fazla",
   },
   es: {
     nav_live: "En vivo",
@@ -2227,6 +2241,10 @@ const I18N = {
     f_points: "Puntos del canal de Kick",
     f_points_hint: "Precio para mostrar este meme con puntos. Vacío o 0: no está a la venta.",
     src_points: "puntos",
+    pts_only: "Memes solo con puntos del canal (los comandos del chat no muestran memes)",
+    pts_cd: "Pausa tras usarlo (s)",
+    pts_ucd: "Por espectador (s)",
+    pts_max: "Máximo por minuto",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2634,6 +2652,10 @@ const I18N = {
     f_points: "Pontos do canal da Kick",
     f_points_hint: "Preço para mostrar este meme com pontos. Vazio ou 0: não está à venda.",
     src_points: "pontos",
+    pts_only: "Memes só com pontos do canal (comandos do chat não mostram memes)",
+    pts_cd: "Pausa após uso (s)",
+    pts_ucd: "Por espectador (s)",
+    pts_max: "Máximo por minuto",
   },
 };
 let LANG = 'en';
@@ -2710,6 +2732,12 @@ function renderPoints() {
   $('ptsLogin').onclick = () => p ? api('/api/kick/logout', {}).catch(e => toast(e.message, 'bad')) : api('/api/kick/login', {}).then(() => toast(t('pts_browser'), 'ok')).catch(e => toast(e.message, 'bad'));
   $('ptsStat').textContent = p ? (p.error ? '⚠ ' + p.error : t('pts_as', { user: p.user })) + (s.kickAuto ? '' : ' · ' + t('pts_needkick')) : t('pts_none');
   $('fPointsF').style.display = p && s.pointsOn ? '' : 'none';
+  $('ptsOpts').style.display = p ? '' : 'none';
+  $('ptsOnly').checked = !!s.pointsOnly; $('ptsOnly').onchange = () => setSetting({ pointsOnly: $('ptsOnly').checked });
+  for (const [id, k, d] of [['ptsCd', 'pointsCd', 30], ['ptsUcd', 'pointsUserCd', 60], ['ptsMax', 'pointsMax', 3]]) {
+    if (document.activeElement !== $(id)) $(id).value = s[k] ?? d;
+    $(id).onchange = () => setSetting({ [k]: Math.max(0, parseInt($(id).value, 10) || 0) });
+  }
 }
 function render() {
   if (!S) return;
