@@ -41,7 +41,7 @@ os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 APP_NAME = "KickMemeScreen"
-VERSION = "1.8.2"
+VERSION = "1.9.0"
 REPO = "Anilmert0606/KickMemeScreen"
 PORT = 8765
 FROZEN = getattr(sys, "frozen", False)
@@ -143,7 +143,7 @@ MSG = {
         "whisper_prep": "Preparing Whisper “{size}” (downloaded once, can take a few minutes)…",
         "gpu_fallback": "Couldn't start on the graphics card ({err}); using the CPU instead.",
         "no_vosk": "Vosk has no model for this language. Switch the engine to Whisper.",
-        "err": "Error: {err}", "speech_err": "Speech recognition error: {err}",
+        "err": "Error: {err}", "teach_nolisten": "Start listening (Live page, Vosk engine) first, then try again.", "speech_err": "Speech recognition error: {err}",
         "kick_off": "Not connected", "kick_search": "Looking up the channel…", "kick_conn": "Connecting…",
         "kick_on": "Connected · {slug}", "kick_retry": "Connection lost, reconnecting…",
         "kick_fail": "Can't connect — see the log.", "kick_404": "Channel not found. Check the name or enter the chatroom ID.",
@@ -187,7 +187,7 @@ MSG = {
         "whisper_prep": "Whisper “{size}” hazırlanıyor (bir kez indirilir, birkaç dakika sürebilir)…",
         "gpu_fallback": "Ekran kartıyla başlatılamadı ({err}); işlemciyle devam ediliyor.",
         "no_vosk": "Vosk'un bu dil için modeli yok. Motoru Whisper yap.",
-        "err": "Hata: {err}", "speech_err": "Ses tanıma hatası: {err}",
+        "err": "Hata: {err}", "teach_nolisten": "Önce dinlemeyi başlat (Canlı sayfası, Vosk motoru), sonra tekrar dene.", "speech_err": "Ses tanıma hatası: {err}",
         "kick_off": "Bağlı değil", "kick_search": "Kanal aranıyor…", "kick_conn": "Bağlanıyor…",
         "kick_on": "Bağlı · {slug}", "kick_retry": "Bağlantı koptu, yeniden bağlanıyor…",
         "kick_fail": "Bağlanılamıyor — günlüğe bak.", "kick_404": "Kanal bulunamadı. Adı kontrol et ya da sohbet odası ID gir.",
@@ -230,7 +230,7 @@ MSG = {
         "whisper_prep": "Preparando Whisper “{size}” (se descarga una vez, puede tardar unos minutos)…",
         "gpu_fallback": "No se pudo iniciar en la tarjeta gráfica ({err}); se usa el procesador.",
         "no_vosk": "Vosk no tiene modelo para este idioma. Cambia el motor a Whisper.", "err": "Error: {err}",
-        "speech_err": "Error de reconocimiento de voz: {err}", "kick_off": "No conectado", "kick_search": "Buscando el canal…",
+        "teach_nolisten": "Primero empieza a escuchar (página En vivo, motor Vosk) y vuelve a intentarlo.", "speech_err": "Error de reconocimiento de voz: {err}", "kick_off": "No conectado", "kick_search": "Buscando el canal…",
         "kick_conn": "Conectando…", "kick_on": "Conectado · {slug}", "kick_retry": "Se perdió la conexión, reconectando…",
         "kick_fail": "No se puede conectar — mira el registro.",
         "kick_404": "Canal no encontrado. Revisa el nombre o escribe el ID de la sala de chat.",
@@ -272,7 +272,7 @@ MSG = {
         "whisper_prep": "Preparando o Whisper “{size}” (baixado uma vez, pode levar alguns minutos)…",
         "gpu_fallback": "Não foi possível iniciar na placa de vídeo ({err}); usando o processador.",
         "no_vosk": "O Vosk não tem modelo para este idioma. Mude o motor para Whisper.", "err": "Erro: {err}",
-        "speech_err": "Erro no reconhecimento de voz: {err}", "kick_off": "Não conectado",
+        "teach_nolisten": "Comece a ouvir primeiro (página Ao vivo, motor Vosk) e tente de novo.", "speech_err": "Erro no reconhecimento de voz: {err}", "kick_off": "Não conectado",
         "kick_search": "Procurando o canal…", "kick_conn": "Conectando…", "kick_on": "Conectado · {slug}",
         "kick_retry": "Conexão perdida, reconectando…", "kick_fail": "Não foi possível conectar — veja o registro.",
         "kick_404": "Canal não encontrado. Confira o nome ou digite o ID da sala de chat.",
@@ -496,6 +496,22 @@ def find_vosk_model(lang):
     return None
 
 
+def gram_norm(s):
+    """Lower-case words as the speech model spells them (accents kept: "dayı", not "dayi")."""
+    s = s.replace("İ", "i").replace("I", "ı").lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]|_", " ", s)).strip()
+
+
+def grammar_find(phrases, words):
+    """Trigger phrases said as whole words, in order, in the phrase-only recogniser's words."""
+    hits = []
+    for p in phrases:
+        pw = p.split()
+        if any(words[i:i + len(pw)] == pw for i in range(len(words) - len(pw) + 1)):
+            hits.append(p)
+    return hits
+
+
 def ensure_vosk_model(lang, progress):
     found = find_vosk_model(lang)
     if found:
@@ -623,16 +639,54 @@ class Listener:
         SetLogLevel(-1)
         path = ensure_vosk_model(lang, lambda name, mb, pct: self._status("wait", "dl", lang=name, mb=mb, pct=pct))
         model = Model(str(path))
+        self.app.vocab_model = (lang, model)
 
         def loop():
             rec = KaldiRecognizer(model, SAMPLE_RATE)
             rec.SetWords(True)
             utt = [0]
+            # Vosk's "only these words" mode hears short or rare trigger words the normal mode misses
+            # ("krom", "kelle"), but on other speech it makes them up. So when it hears one, that bit of
+            # audio is decoded once more with the trigger words AND the words the normal mode heard there:
+            # the trigger only counts if it still wins ("kelle" beats "ile", but "kelime" beats "kelle").
+            g = {"rec": None, "sig": None, "at": 0.0, "t0": 0.0, "utt": 0, "pending": []}
+            clock = {"now": 0.0, "audio": [], "words": [], "part": ""}
+
+            def known(p):
+                return all(model.vosk_model_find_word(w) >= 0 for w in p.split())
+
+            def regrammar():
+                g["at"] = time.time()
+                want = tuple(sorted({p for p in self.app.grammar_phrases() if p and known(p)}))
+                if want == g["sig"]:
+                    return
+                g["sig"], g["rec"], g["t0"] = want, None, clock["now"]
+                if want:
+                    r = KaldiRecognizer(model, SAMPLE_RATE, json.dumps(list(want) + ["[unk]"], ensure_ascii=False))
+                    r.SetWords(True)
+                    g["rec"] = r
+
+            def verify(p):
+                a, b = p["start"] - 0.5, p["end"] + 0.5
+                cand = {w["word"] for w in clock["words"] if w["end"] > a and w["start"] < b}
+                if not cand and clock["part"]:
+                    cand = set(clock["part"].split())
+                pcm = b"".join(d for t, d in clock["audio"] if t + 0.25 > a and t < b)
+                r = KaldiRecognizer(model, SAMPLE_RATE, json.dumps(sorted(set(p["sig"]) | cand) + ["[unk]"], ensure_ascii=False))
+                r.SetWords(True)
+                r.AcceptWaveform(pcm)
+                res = json.loads(r.FinalResult()).get("result") or []
+                words = [w["word"] for w in res if w.get("conf", 1) >= (0.65 if cand else 0.8)]
+                return grammar_find(p["hits"], words)
 
             def chunk(data, _lvl):
+                clock["audio"] = [x for x in clock["audio"] if clock["now"] - x[0] < 12] + [(clock["now"], data)]
+                clock["now"] += len(data) / 2 / SAMPLE_RATE
                 if rec.AcceptWaveform(data):
                     r = json.loads(rec.Result())
                     text = r.get("text", "")
+                    clock["words"] = [w for w in clock["words"] if clock["now"] - w["end"] < 15] + (r.get("result") or [])
+                    clock["part"] = ""
                     if text:
                         # words Vosk itself is unsure of are shown, but don't fire memes
                         sure = " ".join(w["word"] for w in r.get("result") or [] if w.get("conf", 1) >= VOSK_MIN_CONF) \
@@ -641,8 +695,27 @@ class Listener:
                     utt[0] += 1
                 else:
                     part = json.loads(rec.PartialResult()).get("partial", "")
+                    clock["part"] = part
                     if part:
                         self.app.call(self.app.on_text, part, f"v{utt[0]}", False)
+                if time.time() - g["at"] > 2:
+                    regrammar()
+                gr = g["rec"]
+                if gr and gr.AcceptWaveform(data):
+                    res = json.loads(gr.Result()).get("result") or []
+                    hits = grammar_find(g["sig"], [w["word"] for w in res])
+                    if hits:
+                        g["pending"].append({"hits": hits, "sig": g["sig"], "start": g["t0"] + res[0]["start"],
+                                             "end": g["t0"] + res[-1]["end"], "key": f"g{g['utt']}"})
+                    g["utt"] += 1
+                for p in list(g["pending"]):
+                    # wait until the normal recogniser has finished these words (or 2 s, if it keeps going)
+                    done = any(w["end"] >= p["end"] - 0.3 for w in clock["words"]) or not clock["part"]
+                    if (done and clock["now"] > p["end"] + 0.3) or clock["now"] > p["end"] + 2:
+                        g["pending"].remove(p)
+                        hits = verify(p)
+                        if hits:
+                            self.app.call(self.app.on_grammar, hits, p["key"])
             self._pump(chunk)
         return loop
 
@@ -1846,6 +1919,7 @@ class App:
         self.loop = None
         self.panels, self.screens, self.previews = set(), set(), set()
         self.listener = Listener(self)
+        self.teach_until, self.taught_at, self.vocab_model = 0, 0.0, None
         self.chats = {p: CHAT_CLASSES[p](self) for p in PLATFORMS}
         self.chat_state = {p: ("", "chat_off", {}) for p in PLATFORMS}
         self.user_last = {}
@@ -1918,6 +1992,11 @@ class App:
         A guess fires a meme only once two guesses in a row contain the phrase, so a word heard
         wrongly for a split second doesn't. sure: the final text without the words Vosk was unsure of."""
         self.emit({"type": "transcript", "text": text, "final": final})
+        if final and text and time.time() < self.teach_until:
+            self.teach_until = 0          # "Teach by voice": the editor adds how the app heard the phrase
+            self.taught_at = time.time()
+            self.emit({"type": "taught", "text": text})
+            return
         n = norm(text if sure is None else sure)
         if not n:
             return
@@ -1941,6 +2020,34 @@ class App:
                 self.trigger(m, source="voice", text=text, phrase=hit)
         if len(self.fired_keys) > 2000:
             self.fired_keys.clear()
+
+    def grammar_phrases(self):
+        """What the phrase-only recogniser listens for: meme phrases and "wake word + command"."""
+        s = self.store.settings
+        out = [gram_norm(p) for m in self.store.memes if m.get("enabled", True) for p in m.get("phrases", [])]
+        wake = gram_norm(s.get("cmdWake") or "")
+        if s.get("cmdOn") and wake:
+            out += [gram_norm(c["phrase"]) if norm(c["phrase"]).startswith(norm(wake)) else f"{wake} {gram_norm(c['phrase'])}"
+                    for c in s.get("cmds") or [] if c.get("phrase")]
+        return out
+
+    def on_grammar(self, hits, key):
+        """Trigger words the phrase-only recogniser heard and the normal one agrees with."""
+        s, now = self.store.settings, time.time()
+        if now - self.taught_at < 3:
+            return      # that was you teaching a phrase, not saying it on stream
+        for p in hits:
+            n = norm(p)
+            if s.get("cmdOn") and self.voice_command(n, p, key, True, set(), n):
+                continue
+            for m in self.store.memes:
+                if not m.get("enabled", True) or not any(norm(x) == n for x in m.get("phrases", [])):
+                    continue
+                if now - self.last_fired.get(m["id"], 0) < max(3.0, float(s["cooldown"])):
+                    continue      # the normal recogniser already fired it for these words
+                self.log("log_voice", {"text": p, "name": m.get("title") or m.get("name") or "meme"})
+                self.emit({"type": "transcript", "text": p, "final": True})
+                self.trigger(m, source="voice", text=p, phrase=p)
 
     def voice_command(self, n, text, key, final, seen, full=None):
         """The wake word, then a command said right after it. Returns True when it is a command
@@ -2503,6 +2610,18 @@ def build_web(app: App):
             app.memes_changed()
         return web.json_response({"ok": bool(m)})
 
+    @routes.post("/api/memes/{id}/phrase")
+    async def add_phrase(request):
+        """Adds a phrase to a meme ("it heard this, it should have fired that")."""
+        m = app.store.get(request.match_info["id"])
+        p = re.sub(r"\s+", " ", str((await request.json()).get("phrase") or "")).strip()[:200]
+        if not m or not p:
+            return web.json_response({"ok": False})
+        if norm(p) not in {norm(x) for x in m.get("phrases", [])}:
+            m["phrases"] = (m.get("phrases", []) + [p])[:30]
+            app.memes_changed()
+        return web.json_response({"ok": True})
+
     @routes.delete("/api/memes/{id}")
     async def delete_meme(request):
         m = app.store.get(request.match_info["id"])
@@ -2658,6 +2777,30 @@ def build_web(app: App):
         app.sync_list()
         app.broadcast_state()
         return web.json_response({"ok": True})
+
+    @routes.post("/api/teach")
+    async def teach(request):
+        if not app.listener.running or app.store.settings.get("engine") != "vosk":
+            return web.json_response({"error": app.t("teach_nolisten")}, status=400)
+        app.teach_until = time.time() + 8
+        return web.json_response({"ok": True})
+
+    @routes.post("/api/vocab")
+    async def vocab(request):
+        """Words of the trigger phrases the speech model doesn't know (it can't write them out)."""
+        lang = app.store.settings.get("speechLang") or "en"
+        if app.store.settings.get("engine") != "vosk":
+            return web.json_response({"missing": []})
+        if not app.vocab_model or app.vocab_model[0] != lang:
+            path = find_vosk_model(lang)
+            if not path:
+                return web.json_response({"missing": []})
+            from vosk import Model, SetLogLevel
+            SetLogLevel(-1)
+            app.vocab_model = (lang, await asyncio.get_running_loop().run_in_executor(None, Model, str(path)))
+        model = app.vocab_model[1]
+        words = {w for p in (await request.json()).get("phrases", []) for w in gram_norm(str(p)).split()}
+        return web.json_response({"missing": sorted(w for w in words if model.vosk_model_find_word(w) < 0)})
 
     @routes.post("/api/chat-test")
     async def chat_test(request):

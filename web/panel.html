@@ -350,6 +350,15 @@ details.adv[open] summary::before { transform: rotate(90deg); }
 .wchat { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .wchat i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font: 800 14px var(--mono); font-style: normal; color: #0b0c0f; flex: none; }
 .wchat input { flex: 1; }
+.wz { text-align: left; display: grid; gap: 12px; margin: 6px 0 4px; }
+.wz .st { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.wz .st > i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--mono); font-style: normal; background: var(--ink-3, #222); color: var(--muted); }
+.wz .st.done > i { background: var(--volt); color: var(--volt-ink); }
+.wz .st b { display: block; margin-bottom: 4px; } .wz .st .hint { margin: 0 0 8px; }
+.wz .row { gap: 8px; align-items: center; flex-wrap: wrap; } .wz select { flex: 1; min-width: 0; }
+.wz .meter { margin: 8px 0 4px; } .wz .heardl { font-size: 14px; color: var(--text); min-height: 18px; }
+.transcript .line .fix { margin-left: 8px; font-size: 12px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; opacity: 0; vertical-align: middle; }
+.transcript .line:hover .fix, .transcript .line:last-child .fix { opacity: 1; } .transcript .line .fix:hover { color: var(--text); border-color: var(--muted); }
 .welcome .seg button { padding-left: 4px; padding-right: 4px; }
 .check { display: flex; gap: 10px; align-items: center; margin-top: 18px; text-align: left; cursor: pointer; font-size: 14px; color: var(--muted); }
 .check input { width: 18px; height: 18px; accent-color: var(--volt); flex: none; margin: 0; }
@@ -791,6 +800,7 @@ details.manual > summary + * { margin-top: 14px; }
         <h2 data-i="vc_s2">2. Your wake word</h2>
         <p class="sub" data-i="vc_s2_sub">Commands only work when you say this word first, so OBS never changes by accident while you talk. Pick a word the app hears well: say it and look below.</p>
         <div class="vcwake"><input type="text" id="vcWake" maxlength="40" data-iph="vc_wake_ph"></div>
+        <div class="warnbox" id="vcWakeWarn" style="margin:10px 0 0"></div>
         <div class="vcheard"><span data-i="vc_heard">The app hears:</span> <span id="vcHeard" class="mono"></span></div>
         <div class="hint" data-i="vc_heard_hint">Listening must be on (Live → Start). If it writes your word differently (for example “carvis”), use the word as it is written here, or pick another one.</div>
       </div>
@@ -868,7 +878,7 @@ details.manual > summary + * { margin-top: 14px; }
               <div class="row" style="margin-top:6px"><button class="btn" id="scBtn" data-i="sc_btn">Put a shortcut on the desktop</button></div>
               <div class="hint" data-i="sc_hint">Opens KickMemeScreen from the desktop, no need to find the folder.</div></div>
             <div class="field"><span class="label" data-i="report_title">Something not working?</span>
-              <div class="row" style="margin-top:6px"><button class="btn reportBtn" data-i="report">Report a problem</button></div>
+              <div class="row" style="margin-top:6px"><button class="btn reportBtn" data-i="report">Report a problem</button><button class="btn" id="wzOpen" data-i="wz_open"></button></div>
               <div class="hint" data-i="report_hint">Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.</div></div>
             <div class="hint" style="margin-top:18px"><label class="linkish"><input type="file" id="importFile" accept="application/json" hidden><span data-i="import">Import from the browser version</span></label></div>
           </div>
@@ -951,7 +961,9 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="field"><span class="label" data-i="f_title">Name</span><input type="text" id="fTitle" data-iph="f_title_ph"></div>
     <div class="field"><span class="label" data-i="f_phrases">Trigger phrases</span>
       <div class="tags" id="tPhrases"><input type="text" data-iph="f_phrases_ph"></div>
-      <div class="hint" data-i="f_phrases_hint">Press Enter after each phrase. Fires when you say it on stream.</div></div>
+      <div class="hint" data-i="f_phrases_hint">Press Enter after each phrase. Fires when you say it on stream.</div>
+      <div class="row" style="margin-top:10px;align-items:center;gap:10px"><button class="btn sm" type="button" id="teachBtn" data-i="teach" style="flex:none">Teach by voice</button><span class="hint" id="teachStat" style="margin:0"></span></div>
+      <div class="warnbox" id="vocabWarn" style="margin:10px 0 0"></div></div>
     <div class="field"><span class="label" data-i="f_cmds">Chat commands</span>
       <div class="tags" id="tCmds"><input type="text" class="mono" placeholder="!bruh"></div>
       <div class="hint" data-i="f_cmds_hint">Optional. Viewers type these in chat. Add a phrase, a command, or both.</div></div>
@@ -1014,6 +1026,29 @@ details.manual > summary + * { margin-top: 14px; }
     <p class="hint" style="margin:10px 0 0; text-align:left" data-i="wc_hint"></p>
     <button class="btn primary" id="wcGo" style="width:100%; margin-top:20px" data-i="wc_go"></button>
     <button class="btn ghost" id="wcSkip" style="width:100%; margin-top:8px" data-i="wc_skip"></button>
+  </div>
+  <div class="box" id="wBox3" style="display:none">
+    <div class="wstep" data-i="wz_step"></div>
+    <h2 data-i="wz_title"></h2>
+    <div class="wz">
+      <div class="st" id="wz1"><i>1</i><div><b data-i="wz1_t"></b><p class="hint" data-i="wz1_h"></p>
+        <div class="row"><select id="wzMic"></select><button class="btn sm primary" id="wzListen"></button></div>
+        <div class="meter"><i id="wzMeter"></i></div><div class="heardl" id="wzHeard"></div></div></div>
+      <div class="st" id="wz2"><i>2</i><div><b data-i="wz2_t"></b><p class="hint" id="wz2h"></p>
+        <div class="row"><input type="text" class="screenUrl" readonly style="flex:1;min-width:0"><button class="btn sm copyUrl" data-i="copy">Copy</button><button class="btn sm ghost" id="wzHow" data-i="wz_how"></button></div></div></div>
+      <div class="st" id="wz3"><i>3</i><div><b data-i="wz3_t"></b><p class="hint" id="wz3h"></p>
+        <div class="row"><button class="btn sm" id="wzTest" data-i="test"></button></div></div></div>
+    </div>
+    <button class="btn primary" id="wzDone" style="width:100%; margin-top:18px" data-i="wz_done"></button>
+  </div>
+</div>
+<div class="welcome" id="fixDlg">
+  <div class="box" style="text-align:left">
+    <h2 style="margin-top:0" data-i="fix_title"></h2>
+    <p data-i="fix_sub"></p>
+    <div class="field"><span class="label" data-i="fix_heard"></span><input type="text" id="fixText" maxlength="200"></div>
+    <div class="field"><span class="label" data-i="fix_meme"></span><select id="fixMeme"></select></div>
+    <div class="row" style="margin-top:20px;gap:8px"><button class="btn primary" id="fixGo" data-i="fix_go" style="flex:1"></button><button class="btn ghost" id="fixNo" data-i="cancel"></button></div>
   </div>
 </div>
 
@@ -1447,6 +1482,37 @@ const I18N = {
     adv: "Advanced",
     vc_connected: "Connected to OBS",
     vc_change: "Change",
+    teach: "🎙 Teach by voice",
+    teach_say: "Say the phrase now…",
+    teach_none: "Didn't hear anything. Is listening on?",
+    teach_ok: "Added how the app hears it: {text}",
+    vocab_miss: "The speech model doesn't know: {w}. It may write them differently when you say them. Click “Teach by voice” and say the phrase to add how it hears it.",
+    vc_wake_miss: "The speech model doesn't know “{w}”, so it may write it differently. Say it and type the word the way it shows up below, or pick another word.",
+    wz_step: "Last step",
+    wz_title: "Let's check that everything works",
+    wz1_t: "Try your microphone",
+    wz1_h: "Pick your mic, press Start and say anything. The bar should move and your words show up.",
+    wz_listen: "Start listening",
+    wz_stop: "Stop",
+    wz_speak: "Say something…",
+    wz2_t: "Add the screen to OBS",
+    wz2_h: "In OBS: Sources → + → Browser, paste this address, size 1920 × 1080.",
+    wz2_ok: "OBS is connected.",
+    wz_how: "Show me how",
+    wz3_t: "Fire your first meme",
+    wz3_h: "Say “{p}” or press Test.",
+    wz3_test: "Press Test.",
+    wz3_none: "You don't have a meme yet. Add one first.",
+    wz3_add: "Add a meme",
+    wz_done: "Done",
+    wz_open: "Setup check",
+    fix: "wrong?",
+    fix_title: "Did it mishear you?",
+    fix_sub: "These words become one more trigger phrase of the meme you pick, so next time they fire it. Delete any extra words.",
+    fix_heard: "What it heard",
+    fix_meme: "Which meme should it have shown?",
+    fix_go: "Add as a phrase",
+    fix_ok: "“{p}” now fires {m}.",
   },
   tr: {
     nav_live: "Canlı",
@@ -1866,6 +1932,37 @@ const I18N = {
     adv: "Gelişmiş",
     vc_connected: "OBS'e bağlı",
     vc_change: "Değiştir",
+    teach: "🎙 Sesle öğret",
+    teach_say: "Şimdi cümleyi söyle…",
+    teach_none: "Bir şey duyulmadı. Dinleme açık mı?",
+    teach_ok: "Programın duyduğu hâli eklendi: {text}",
+    vocab_miss: "Ses modeli şu kelimeleri bilmiyor: {w}. Söyleyince farklı yazabilir. “Sesle öğret”e tıklayıp cümleyi söyle, duyduğu hâli eklensin.",
+    vc_wake_miss: "Ses modeli “{w}” kelimesini bilmiyor, farklı yazabilir. Söyle ve aşağıda nasıl yazdığına bak; kelimeyi öyle yaz ya da başka bir kelime seç.",
+    wz_step: "Son adım",
+    wz_title: "Her şey çalışıyor mu bakalım",
+    wz1_t: "Mikrofonunu dene",
+    wz1_h: "Mikrofonunu seç, Başlat'a bas ve bir şey söyle. Çubuk oynamalı, sözlerin yazılmalı.",
+    wz_listen: "Dinlemeyi başlat",
+    wz_stop: "Durdur",
+    wz_speak: "Bir şey söyle…",
+    wz2_t: "Ekranı OBS'e ekle",
+    wz2_h: "OBS'te: Kaynaklar → + → Tarayıcı, bu adresi yapıştır, boyut 1920 × 1080.",
+    wz2_ok: "OBS bağlandı.",
+    wz_how: "Resimli anlat",
+    wz3_t: "İlk memeni çal",
+    wz3_h: "“{p}” de ya da Dene'ye bas.",
+    wz3_test: "Dene'ye bas.",
+    wz3_none: "Henüz memen yok. Önce bir tane ekle.",
+    wz3_add: "Meme ekle",
+    wz_done: "Bitti",
+    wz_open: "Kurulum kontrolü",
+    fix: "yanlış mı?",
+    fix_title: "Yanlış mı anladı?",
+    fix_sub: "Bu kelimeler seçtiğin memenin tetikleyicilerine eklenir, bir dahakine onu çalar. Fazla kelimeleri silebilirsin.",
+    fix_heard: "Duyduğu",
+    fix_meme: "Hangi meme çıkmalıydı?",
+    fix_go: "Tetikleyici olarak ekle",
+    fix_ok: "“{p}” artık {m} memesini çalar.",
   },
   es: {
     nav_live: "En vivo",
@@ -2285,6 +2382,37 @@ const I18N = {
     adv: "Avanzado",
     vc_connected: "Conectado a OBS",
     vc_change: "Cambiar",
+    teach: "🎙 Enseñar con la voz",
+    teach_say: "Di la frase ahora…",
+    teach_none: "No se oyó nada. ¿Está activada la escucha?",
+    teach_ok: "Se añadió cómo lo oye la app: {text}",
+    vocab_miss: "El modelo de voz no conoce: {w}. Puede escribirlas distinto al decirlas. Pulsa “Enseñar con la voz” y di la frase para añadir cómo la oye.",
+    vc_wake_miss: "El modelo de voz no conoce “{w}”, así que puede escribirla distinto. Dila y escribe la palabra como aparece abajo, o elige otra.",
+    wz_step: "Último paso",
+    wz_title: "Comprobemos que todo funciona",
+    wz1_t: "Prueba tu micrófono",
+    wz1_h: "Elige tu micro, pulsa Empezar y di algo. La barra debe moverse y tus palabras aparecer.",
+    wz_listen: "Empezar a escuchar",
+    wz_stop: "Parar",
+    wz_speak: "Di algo…",
+    wz2_t: "Añade la pantalla a OBS",
+    wz2_h: "En OBS: Fuentes → + → Navegador, pega esta dirección, tamaño 1920 × 1080.",
+    wz2_ok: "OBS está conectado.",
+    wz_how: "Muéstrame cómo",
+    wz3_t: "Lanza tu primer meme",
+    wz3_h: "Di “{p}” o pulsa Probar.",
+    wz3_test: "Pulsa Probar.",
+    wz3_none: "Aún no tienes memes. Añade uno primero.",
+    wz3_add: "Añadir meme",
+    wz_done: "Listo",
+    wz_open: "Comprobar configuración",
+    fix: "¿mal?",
+    fix_title: "¿Te entendió mal?",
+    fix_sub: "Estas palabras se añaden como frase del meme que elijas, así la próxima vez lo lanzan. Borra las palabras que sobren.",
+    fix_heard: "Lo que oyó",
+    fix_meme: "¿Qué meme debía salir?",
+    fix_go: "Añadir como frase",
+    fix_ok: "“{p}” ahora lanza {m}.",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2704,6 +2832,37 @@ const I18N = {
     adv: "Avançado",
     vc_connected: "Conectado ao OBS",
     vc_change: "Alterar",
+    teach: "🎙 Ensinar pela voz",
+    teach_say: "Fale a frase agora…",
+    teach_none: "Nada foi ouvido. A escuta está ligada?",
+    teach_ok: "Adicionado como o app ouve: {text}",
+    vocab_miss: "O modelo de voz não conhece: {w}. Ele pode escrever diferente quando você fala. Clique em “Ensinar pela voz” e fale a frase para adicionar como ele ouve.",
+    vc_wake_miss: "O modelo de voz não conhece “{w}”, então pode escrever diferente. Fale e digite a palavra como aparece abaixo, ou escolha outra.",
+    wz_step: "Último passo",
+    wz_title: "Vamos ver se tudo funciona",
+    wz1_t: "Teste seu microfone",
+    wz1_h: "Escolha seu microfone, clique em Começar e fale algo. A barra deve mexer e suas palavras aparecer.",
+    wz_listen: "Começar a ouvir",
+    wz_stop: "Parar",
+    wz_speak: "Fale algo…",
+    wz2_t: "Adicione a tela ao OBS",
+    wz2_h: "No OBS: Fontes → + → Navegador, cole este endereço, tamanho 1920 × 1080.",
+    wz2_ok: "O OBS está conectado.",
+    wz_how: "Mostre como",
+    wz3_t: "Dispare seu primeiro meme",
+    wz3_h: "Diga “{p}” ou clique em Testar.",
+    wz3_test: "Clique em Testar.",
+    wz3_none: "Você ainda não tem memes. Adicione um primeiro.",
+    wz3_add: "Adicionar meme",
+    wz_done: "Pronto",
+    wz_open: "Verificar configuração",
+    fix: "errado?",
+    fix_title: "Entendeu errado?",
+    fix_sub: "Estas palavras viram mais uma frase do meme que você escolher, e da próxima vez disparam ele. Apague as palavras que sobrarem.",
+    fix_heard: "O que ouviu",
+    fix_meme: "Qual meme deveria aparecer?",
+    fix_go: "Adicionar como frase",
+    fix_ok: "“{p}” agora dispara {m}.",
   },
 };
 let LANG = 'en';
@@ -2801,6 +2960,7 @@ function renderPoints() {
 function render() {
   if (!S) return;
   const s = S.settings;
+  paintWizard();
   renderPoints();
   // status LEDs
   const listening = S.listen.state === 'on', loading = S.listen.state === 'wait';
@@ -3098,6 +3258,12 @@ async function vcCheck(quiet) {
   } catch (e) { if (!quiet) { st.className = 'vcstat bad'; st.textContent = e.message; } }
   vcChecking = false; renderCmds();
 }
+async function vcWakeVocab() {
+  const w = S.settings.cmdWake || ''; vcWakeVocab.last = w; let miss = [];
+  try { miss = w ? (await api('/api/vocab', { phrases: [w] })).missing || [] : []; } catch (_) {}
+  $('vcWakeWarn').textContent = miss.length ? t('vc_wake_miss', { w: miss.join(', ') }) : '';
+  $('vcWakeWarn').classList.toggle('show', miss.length > 0);
+}
 function renderCmds() {
   if (!S) return;
   const s = S.settings;
@@ -3112,7 +3278,8 @@ function renderCmds() {
   $('vcPass').onchange = () => setSetting({ obsPassword: $('vcPass').value });
   $('vcCheck').onclick = async () => { await setSetting({ obsPort: parseInt($('vcPort').value, 10) || 4455, obsPassword: $('vcPass').value }); vcCheck(false); };
   if (document.activeElement !== $('vcWake')) $('vcWake').value = s.cmdWake || '';
-  $('vcWake').onchange = () => setSetting({ cmdWake: $('vcWake').value.trim() });
+  $('vcWake').onchange = () => setSetting({ cmdWake: $('vcWake').value.trim() }).then(vcWakeVocab);
+  if (vcWakeVocab.last !== (s.cmdWake || '')) vcWakeVocab();
   const list = $('vcList'), cmds = vcCmds();
   if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't redraw while typing
   list.replaceChildren(...cmds.map((c, i) => {
@@ -3354,6 +3521,7 @@ $('updateNotes').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if 
 
 /* ---------- OBS one-click ---------- */
 $('setupHow').onclick = () => show('obs');
+$('wzOpen').onclick = () => wizard();
 
 /* ---------- report a problem ---------- */
 document.querySelectorAll('.reportBtn').forEach(b => b.onclick = () => {
@@ -3460,8 +3628,22 @@ function highlight(text) {
 function renderTranscript() {
   const el = $('transcript');
   if (!lines.length && !partial) return;
-  el.replaceChildren(...lines.map(l => h('div', { class: 'line' }, highlight(l))), ...(partial ? [h('div', { class: 'line partial' }, highlight(partial))] : []));
+  el.replaceChildren(...lines.map(l => h('div', { class: 'line' }, highlight(l), S.memes.length ? h('button', { class: 'fix', title: t('fix_title'), onclick: () => fixOpen(l) }, t('fix')) : '')), ...(partial ? [h('div', { class: 'line partial' }, highlight(partial))] : []));
 }
+// "it heard this, it should have shown that": the heard words become one more phrase of that meme
+function fixOpen(text) {
+  $('fixText').value = text;
+  $('fixMeme').replaceChildren(...S.memes.map(m => h('option', { value: m.id }, memeName(m))));
+  $('fixDlg').classList.add('show'); $('fixText').focus();
+}
+$('fixNo').onclick = () => $('fixDlg').classList.remove('show');
+$('fixGo').onclick = async () => {
+  const phrase = $('fixText').value.trim(); if (!phrase) return $('fixText').focus();
+  const m = S.memes.find(x => x.id === $('fixMeme').value);
+  try { await api(`/api/memes/${m.id}/phrase`, { phrase }); toast(t('fix_ok', { p: phrase, m: memeName(m) }), 'ok'); $('fixDlg').classList.remove('show'); }
+  catch (e) { toast(e.message, 'bad'); }
+};
+$('fixText').onkeydown = (e) => { if (e.key === 'Enter') $('fixGo').click(); };
 $('micBtn').onclick = () => api('/api/listen', { on: !S.listen.running }).catch(e => toast(e.message, 'bad'));
 
 /* ---------- chat ---------- */
@@ -3509,7 +3691,29 @@ function tagInput(boxId, get, set, normalize) {
   input.onblur = add; box.onclick = () => input.focus();
   return { draw, flush: add };
 }
-const tagP = tagInput('tPhrases', () => phrases, v => phrases = v, v => v.trim());
+const tagP = tagInput('tPhrases', () => phrases, v => { phrases = v; checkVocab(); }, v => v.trim());
+// words the offline speech model doesn't know: it can't write them out, so say how it hears them
+let vocabTimer = 0, teaching = 0;
+function checkVocab() {
+  clearTimeout(vocabTimer);
+  vocabTimer = setTimeout(async () => {
+    let miss = [];
+    try { miss = phrases.length ? (await api('/api/vocab', { phrases })).missing || [] : []; } catch (_) {}
+    $('vocabWarn').textContent = miss.length ? t('vocab_miss', { w: miss.join(', ') }) : '';
+    $('vocabWarn').classList.toggle('show', miss.length > 0);
+  }, 400);
+}
+$('teachBtn').onclick = async () => {
+  try { await api('/api/teach', {}); } catch (e) { toast(e.message, 'bad'); return; }
+  $('teachBtn').disabled = true; $('teachStat').textContent = t('teach_say');
+  clearTimeout(teaching); teaching = setTimeout(() => { teaching = 0; $('teachBtn').disabled = false; $('teachStat').textContent = t('teach_none'); }, 8500);
+};
+function taught(text) {
+  if (!teaching) return;
+  clearTimeout(teaching); teaching = 0; $('teachBtn').disabled = false;
+  if (!phrases.includes(text)) { phrases = [...phrases, text]; tagP.draw(); checkVocab(); }
+  $('teachStat').textContent = t('teach_ok', { text: '“' + text + '”' });
+}
 const tagC = tagInput('tCmds', () => cmds, v => cmds = v, v => { v = v.trim().toLocaleLowerCase().replace(/\s+/g, ''); return v ? (v.startsWith('!') ? v : '!' + v) : ''; });
 let blocked = [];
 const tagB = tagInput('tBlocked', () => blocked, v => { blocked = v; setSetting({ blockedUsers: v }); }, v => v.trim().replace(/^@/, '').toLocaleLowerCase().replace(/\s+/g, ''));
@@ -3538,7 +3742,8 @@ function openEditor(m = null) {
   editing = m; pickedFile = null; if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null;
   $('dTitle').textContent = m ? t('edit_title') : t('new_title');
   $('fTitle').value = m?.title || ''; $('fUrl').value = m && !m.src.startsWith('/') ? m.src : '';
-  phrases = [...(m?.phrases || [])]; cmds = [...(m?.commands || [])]; tagP.draw(); tagC.draw();
+  phrases = [...(m?.phrases || [])]; cmds = [...(m?.commands || [])]; tagP.draw(); tagC.draw(); checkVocab();
+  $('teachStat').textContent = ''; $('teachBtn').disabled = false; clearTimeout(teaching); teaching = 0;
   $('fDur').value = m?.duration ?? 4; $('fVol').value = m?.volume ?? 80;
   $('fStart').value = m?.start ? fmtTime(m.start) : ''; $('fEnd').value = m?.end ? fmtTime(m.end) : '';
   soundFile = null; removeSound = false; if (soundUrl) URL.revokeObjectURL(soundUrl); soundUrl = null; $('fSVol').value = m?.soundVolume ?? 80;
@@ -3687,8 +3892,34 @@ function welcome() {
   $('wGo').onclick = async () => {
     await setSetting({ uiLang: ui, speechLang: sel.value });
     if (S.starter && !S.memes.length && $('wStarter').checked) addStarter();
-    if (needChat()) chatStep(true); else $('welcome').classList.remove('show');
+    if (needChat()) chatStep(true); else wizard();
   };
+}
+// first start: try the microphone, add the screen to OBS, fire a first meme
+const wz = { on: false };
+function wizard() {
+  $('wBox1').style.display = 'none'; $('wBox2').style.display = 'none'; $('wBox3').style.display = ''; $('welcome').classList.add('show');
+  Object.assign(wz, { on: true, heard: false, fired: false, text: '' });
+  const mic = $('wzMic'); mic.replaceChildren(...[...$('sMic').options].map(o => o.cloneNode(true))); mic.value = $('sMic').value;
+  mic.onchange = () => { $('sMic').value = mic.value; $('sMic').onchange(); };
+  $('wzListen').onclick = () => api('/api/listen', { on: !S.listen.running }).catch(e => toast(e.message, 'bad'));
+  $('wzHow').onclick = () => { wzClose(); show('obs'); };
+  $('wzDone').onclick = wzClose;
+  $('wzTest').onclick = () => { const m = wzMeme(); if (m) testMeme(m.id); else { wzClose(); show('memes'); } };
+  paintWizard();
+}
+function wzClose() { wz.on = false; $('welcome').classList.remove('show'); }
+const wzMeme = () => S.memes.find(m => m.enabled !== false && (m.phrases || []).length) || S.memes[0];
+function paintWizard() {
+  if (!wz.on) return;
+  const m = wzMeme(), p = m && (m.phrases || [])[0];
+  $('wz1').classList.toggle('done', wz.heard); $('wz2').classList.toggle('done', !!S.screens); $('wz3').classList.toggle('done', wz.fired);
+  for (const [id, ok] of [['wz1', wz.heard], ['wz2', !!S.screens], ['wz3', wz.fired]]) $(id).firstChild.textContent = ok ? '✓' : id.slice(2);
+  $('wzListen').textContent = t(S.listen.running ? 'wz_stop' : 'wz_listen');
+  $('wzHeard').textContent = wz.text ? '“' + wz.text + '”' : (S.listen.running ? t('wz_speak') : '');
+  $('wz2h').textContent = t(S.screens ? 'wz2_ok' : 'wz2_h');
+  $('wz3h').textContent = !m ? t('wz3_none') : p ? t('wz3_h', { p }) : t('wz3_test');
+  $('wzTest').textContent = m ? t('test') : t('wz3_add');
 }
 // connecting the chat is easy to miss on its own page, so the first start asks for it right away
 // (also once for people updating from a version without this step)
@@ -3697,7 +3928,7 @@ function chatStep(second) {
   document.querySelector('#wBox2 .wstep').style.display = second ? '' : 'none';
   $('wBox1').style.display = 'none'; $('wBox2').style.display = ''; $('welcome').classList.add('show');
   $('wc-kick').focus();
-  const done = () => { setSetting({ chatAsked: true }); $('welcome').classList.remove('show'); };
+  const done = () => { setSetting({ chatAsked: true }); if (second) wizard(); else $('welcome').classList.remove('show'); };
   $('wcSkip').onclick = done;
   for (const p of PLATS) $('wc-' + p).onkeydown = (e) => { if (e.key === 'Enter') $('wcGo').click(); };
   $('wcGo').onclick = async () => {
@@ -3729,12 +3960,14 @@ function onMsg(msg) {
     case 'listen': S.listen = { state: msg.state, text: msg.text, running: msg.running || msg.state === 'on' || msg.state === 'wait' }; render(); break;
     case 'chat': S.chats[msg.platform] = { state: msg.state, text: msg.text }; render(); break;
     case 'level': {
-      const v = Math.min(1, msg.value * 7); $('meter').style.width = (v * 100) + '%';
+      const v = Math.min(1, msg.value * 7); $('meter').style.width = (v * 100) + '%'; if (wz.on) $('wzMeter').style.width = (v * 100) + '%';
       $('micBtn').style.setProperty('--lvl', 1 + Math.min(Math.sqrt(Math.max(v, 0)) * 1.6, 1) * .14); break;
     }
     case 'transcript':
       if (msg.final) { lines = [...lines, msg.text].slice(-4); partial = ''; } else partial = msg.text;
-      renderTranscript(); drawHeard(msg.text); break;
+      renderTranscript(); drawHeard(msg.text);
+      if (wz.on && msg.text) { wz.heard = true; wz.text = msg.text; paintWizard(); } break;
+    case 'taught': taught(msg.text); break;
     case 'cmd': toast(msg.text, msg.ok ? 'ok' : 'bad'); break;
     case 'cmdhit': {    // a voice command was recognised: light up its row and the heard line
       const row = document.querySelector(`.vcrow[data-id="${CSS.escape(msg.id)}"]`), heard = $('vcHeard')?.parentElement;
@@ -3745,6 +3978,7 @@ function onMsg(msg) {
     case 'warn': toast(msg.msg, 'bad'); break;
     case 'updating': upd = { phase: msg.phase, text: msg.text }; if (msg.phase === 'error') toast(msg.text, 'bad'); drawUpdate(); break;
     case 'fired':
+      if (wz.on) { wz.fired = true; paintWizard(); }
       S.history = [...S.history, msg.item].slice(-30); flashId = msg.item.id; if (msg.stats) S.stats = msg.stats; renderFeed(); renderMemes(); renderStats();
       setTimeout(() => { flashId = null; document.querySelectorAll('.meme.fired').forEach(c => c.classList.remove('fired')); }, 1600);
       break;

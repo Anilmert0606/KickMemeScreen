@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+- **Better at hearing your trigger words (Vosk).** A second recogniser now listens only for your meme phrases and voice commands, so short or rare words it used to miss (“krom”, “kelle”) fire their meme. To keep it from making them up, each catch is checked again against what was really said: “kelime oyunu” doesn't fire “kelle”, and “Roma'ya gittik” doesn't fire “krom”.
+- **Teach by voice.** In the meme editor, click **Teach by voice** and say the phrase: the way the app hears it is added as another trigger phrase. Handy for slang, names, swear words and English words.
+- **“Wrong?” button.** Next to what it heard on the Live page: pick the meme it should have shown and those words fire it from now on.
+- **Setup check on first start.** Three steps with a tick each: the microphone hears you, the screen is in OBS, your first meme fires. Open it again any time from Settings → Program.
+- **Unknown word warning.** The editor and the wake word field tell you when the speech model doesn't know a word (it can't write it out), so you know to teach it.
+
 ## 1.8.2
 - **Simpler layout.** The side menu has 6 parts instead of 9: Stats is now a tab in Memes, Voice commands a tab in OBS, and Settings has tabs (Look, Speech recognition, App, Log). Rarely changed speech settings are under Advanced, entrance and exit effects are short lists with a small preview, and an alert that is off shows only its title. Voice commands show their steps only when turned on, and once OBS is connected the setup step shrinks to one line.
 - **Position and size preview fixed for videos.** The preview now shows the video itself instead of the app logo (in the meme editor, Settings and alerts).
