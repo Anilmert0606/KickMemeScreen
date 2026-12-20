@@ -8,7 +8,7 @@
 <meta name="description" content="Free Windows app for streamers: say a phrase and the matching meme pops up in OBS. Viewers can trigger memes with chat commands on Kick, Twitch and YouTube. Offline speech recognition.">
 <meta property="og:title" content="KickMemeScreen — say it on stream, the meme pops up">
 <meta property="og:description" content="Voice and chat triggered meme overlay for OBS. Kick, Twitch, YouTube. Free and open source.">
-<meta property="og:image" content="https://anilmert0606.github.io/KickMemeScreen/flow.png">
+<meta property="og:image" content="https://anilmert0606.github.io/KickMemeScreen/promo.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
@@ -65,6 +65,7 @@ h2 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.03em; margin: 0 0 10px
 .f span { color: var(--muted); font-size: 15px; }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .shots img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; }
+.shots figure { margin: 0; } .shots figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; text-align: center; }
 .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .step { background: var(--ink-2); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
 .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--volt); color: var(--ink); font: 700 15px "JetBrains Mono", monospace; margin-bottom: 14px; }
@@ -97,7 +98,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
 <div class="hero"><div class="wrap">
   <img class="logo" src="icon.svg" alt="">
   <h1 data-ih="h1">Say it on stream. <em>The meme pops up.</em></h1>
-  <p class="lead" data-i="lead">KickMemeScreen listens to your mic and shows the matching meme in OBS the moment you say a phrase. Viewers can fire memes too, with chat commands on Kick, Twitch and YouTube.</p>
+  <p class="lead" data-i="lead">Memes in OBS when you say a phrase, when viewers type a command, or when they spend Kick channel points.</p>
   <div class="cta">
     <a class="btn primary dl" href="https://github.com/Anilmert0606/KickMemeScreen/releases/latest/download/KickMemeScreen-Windows.zip">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg><span data-i="dl">Download for Windows</span></a>
@@ -114,27 +115,29 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
 </div></section>
 
 <section id="features"><div class="wrap">
-  <h2 data-i="feat">Everything a meme streamer needs</h2>
+  <h2 data-i="feat">What it does</h2>
   <p class="sub" data-i="feat_sub">Add a photo, GIF or video, type the phrase that triggers it, done.</p>
   <div class="grid">
-    <div class="f"><i>🎙️</i><b data-i="f1">Voice triggers</b><span data-i="f1s">Say “I heard that” and the meme appears. 18 speech languages, two engines (Vosk and Whisper).</span></div>
-    <div class="f"><i>💬</i><b data-i="f2">Kick, Twitch & YouTube chat</b><span data-i="f2s">Viewers type !bruh and the meme plays. Everyone, subs or mods only, with a per-viewer cooldown. No login.</span></div>
-    <div class="f"><i>🔔</i><b data-i="f3">Follow and sub alerts</b><span data-i="f3s">When someone follows, subscribes, gifts subs or raids, a meme shows up with your own text.</span></div>
-    <div class="f"><i>⌨️</i><b data-i="f4">Keyboard shortcuts</b><span data-i="f4s">Ctrl+Shift+1, F9… They work even while your game has focus.</span></div>
-    <div class="f"><i>🎯</i><b data-i="f5">Drag to place, 17 animations</b><span data-i="f5s">Drag the meme on a preview of your stream. Entrance and exit animations, sound effects, video clips.</span></div>
-    <div class="f"><i>🧺</i><b data-i="f6">Meme queue</b><span data-i="f6s">When chat goes wild, memes wait their turn instead of piling up on top of each other.</span></div>
-    <div class="f"><i>📦</i><b data-i="f7">Share meme packs</b><span data-i="f7s">Export your memes as one file and send it to a friend. They import it with one click.</span></div>
-    <div class="f"><i>📊</i><b data-i="f8">Stream stats</b><span data-i="f8s">Most triggered memes and most active viewers, for this stream or all time.</span></div>
-    <div class="f"><i>🔄</i><b data-i="f9">One-click updates</b><span data-i="f9s">When a new version is out, click once. Your memes and settings stay.</span></div>
+    <div class="f"><i>🎙️</i><b data-i="f1">Voice triggers</b><span data-i="f1s">Say a phrase and its meme pops up. Offline, 18 languages.</span></div>
+    <div class="f"><i>💬</i><b data-i="f2">Chat commands</b><span data-i="f2s">Viewers type !bruh on Kick, Twitch or YouTube. No login.</span></div>
+    <div class="f"><i>⭐</i><b data-i="f3">Kick channel points</b><span data-i="f3s">Give a meme a price, viewers buy it with points. Spam limits built in.</span></div>
+    <div class="f"><i>🔔</i><b data-i="f4">Alerts</b><span data-i="f4s">Follows, subs, gifts and raids with your own media and text.</span></div>
+    <div class="f"><i>🎮</i><b data-i="f5">Voice commands for OBS</b><span data-i="f5s">“Jarvis, game mode” switches the scene. Mute sources, start recording.</span></div>
+    <div class="f"><i>🎯</i><b data-i="f6">Drag to place</b><span data-i="f6s">Spot, size and 17 effects, set on a live preview.</span></div>
+    <div class="f"><i>⌨️</i><b data-i="f7">Shortcuts</b><span data-i="f7s">Hotkeys that work even while you're in game.</span></div>
+    <div class="f"><i>📊</i><b data-i="f8">Stats and queue</b><span data-i="f8s">Top memes and viewers; memes wait their turn.</span></div>
+    <div class="f"><i>🔄</i><b data-i="f9">One-click updates</b><span data-i="f9s">Your memes and settings stay.</span></div>
   </div>
 </div></section>
 
 <section><div class="wrap">
   <div class="shots">
-    <img src="memes.png" alt="Meme library" loading="lazy">
-    <img src="settings.png" alt="Drag to place and animations" loading="lazy">
-    <img src="chat.png" alt="Kick, Twitch and YouTube chat" loading="lazy">
-    <img id="statsImg" src="stats.png" alt="Stream stats" loading="lazy">
+    <figure><img class="loc" data-b="live" src="live.png" alt="Live" loading="lazy"><figcaption data-i="c1">Live</figcaption></figure>
+    <figure><img class="loc" data-b="memes" src="memes.png" alt="Your memes" loading="lazy"><figcaption data-i="c2">Your memes</figcaption></figure>
+    <figure><img class="loc" data-b="chat" src="chat.png" alt="Chat and channel points" loading="lazy"><figcaption data-i="c3">Chat and channel points</figcaption></figure>
+    <figure><img class="loc" data-b="alerts" src="alerts.png" alt="Alerts" loading="lazy"><figcaption data-i="c4">Alerts</figcaption></figure>
+    <figure><img class="loc" data-b="voice" src="voice.png" alt="Voice commands for OBS" loading="lazy"><figcaption data-i="c5">Voice commands for OBS</figcaption></figure>
+    <figure><img class="loc" data-b="settings" src="settings.png" alt="On-screen look" loading="lazy"><figcaption data-i="c6">On-screen look</figcaption></figure>
   </div>
 </div></section>
 
@@ -154,7 +157,7 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
   <div class="safe">
     <a class="f" href="https://github.com/Anilmert0606/KickMemeScreen/releases/latest#verify-it"><i>🛡️</i><b data-i="v1">Scanned on VirusTotal</b><span data-i="v1s">Every release is uploaded to VirusTotal. The report links are on the release page.</span></a>
     <a class="f" href="https://github.com/Anilmert0606/KickMemeScreen/actions/workflows/build.yml"><i>⚙️</i><b data-i="v2">Built by GitHub Actions</b><span data-i="v2s">The .exe is built on GitHub's servers from the public code, not on someone's PC, with a signed build provenance.</span></a>
-    <div class="f"><i>🔒</i><b data-i="v3">Your voice stays on your PC</b><span data-i="v3s">Speech recognition is offline. The app only reads public chat and checks GitHub for updates.</span></div>
+    <div class="f"><i>🔒</i><b data-i="v3">Your voice stays on your PC</b><span data-i="v3s">Speech recognition is offline. A Kick login is only needed for channel points, and it stays on your PC.</span></div>
     <div class="f"><i>⚠️</i><b data-i="v4">“Windows protected your PC”?</b><span data-i="v4s">New apps without a paid certificate get this warning. Click More info → Run anyway.</span></div>
   </div>
 </div></section>
@@ -189,19 +192,20 @@ footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space
 const T = {
   tr: {
     n_features: 'Özellikler', n_safe: 'Güvenli mi?', h1: 'Yayında söyle. <em>Meme ekrana gelsin.</em>',
-    lead: 'KickMemeScreen mikrofonunu dinler ve bir cümleyi söylediğin anda o memeyi OBS\'te gösterir. İzleyiciler de Kick, Twitch ve YouTube sohbetinden komutlarla meme çıkarabilir.',
+    lead: 'Bir cümle söylediğinde, izleyici komut yazdığında ya da Kick kanal puanı harcadığında meme OBS\'te çıkar.',
     dl: 'Windows için indir', src: 'Kaynak kodu', free: 'Ücretsiz · hesap yok · kurulum yok',
     how: 'Nasıl çalışır', how_sub: 'Ses tanıma bilgisayarında, internetsiz çalışır. Sesin dışarı çıkmaz.',
-    feat: 'Meme yayıncısının ihtiyacı olan her şey', feat_sub: 'Bir fotoğraf, GIF veya video ekle, onu tetikleyecek cümleyi yaz, bu kadar.',
-    f1: 'Sesle tetikleme', f1s: '“He dayı” de, meme gelsin. 18 konuşma dili, iki motor (Vosk ve Whisper).',
-    f2: 'Kick, Twitch ve YouTube sohbeti', f2s: 'İzleyici !dayı yazar, meme çıkar. Herkes, aboneler ya da sadece modlar; kişi başı bekleme süresiyle. Giriş gerekmez.',
-    f3: 'Takip ve abone bildirimleri', f3s: 'Biri takip ettiğinde, abone olduğunda, hediye abonelik attığında ya da baskın yaptığında senin yazınla bir meme çıkar.',
-    f4: 'Kısayol tuşları', f4s: 'Ctrl+Shift+1, F9… Oyun açıkken de çalışır.',
-    f5: 'Sürükle bırak, 17 animasyon', f5s: 'Memeyi yayının önizlemesinde sürükle. Giriş ve çıkış animasyonları, ses efektleri, video kesitleri.',
-    f6: 'Meme kuyruğu', f6s: 'Sohbet coşunca memeler üst üste binmez, sırayla gelir.',
-    f7: 'Meme paketi paylaş', f7s: 'Memelerini tek dosya olarak dışa aktar, arkadaşına gönder. O da tek tıkla içe aktarır.',
-    f8: 'Yayın istatistikleri', f8s: 'En çok çıkan memeler ve en aktif izleyiciler; bu yayın ya da tüm zamanlar.',
-    f9: 'Tek tıkla güncelleme', f9s: 'Yeni sürüm çıkınca bir kez tıkla. Memelerin ve ayarların kalır.',
+    feat: 'Neler yapar', feat_sub: 'Bir fotoğraf, GIF veya video ekle, onu tetikleyecek cümleyi yaz, bu kadar.',
+    f1: 'Sesle tetikleme', f1s: 'Cümleyi söyle, meme gelsin. İnternetsiz, 18 dil.',
+    f2: 'Sohbet komutları', f2s: 'İzleyici Kick, Twitch ya da YouTube\'da !dayı yazar. Giriş gerekmez.',
+    f3: 'Kick kanal puanı', f3s: 'Memeye fiyat ver, izleyici puanla alsın. Spam sınırları hazır.',
+    f4: 'Bildirimler', f4s: 'Takip, abone, hediye ve baskında kendi medyan ve yazınla.',
+    f5: 'OBS için sesli komutlar', f5s: '“Jarvis, oyun modu” dersin, sahne değişir. Ses kapat, kayıt başlat.',
+    f6: 'Sürükle bırak', f6s: 'Yer, boyut ve 17 efekt; canlı önizlemede.',
+    f7: 'Kısayol tuşları', f7s: 'Oyundayken bile çalışan kısayollar.',
+    f8: 'İstatistik ve kuyruk', f8s: 'En çok çıkan memeler ve izleyiciler; memeler sırayla gelir.',
+    f9: 'Tek tıkla güncelleme', f9s: 'Memelerin ve ayarların kalır.',
+    c1: 'Canlı', c2: 'Memeler', c3: 'Sohbet ve kanal puanı', c4: 'Bildirimler', c5: 'OBS için sesli komutlar', c6: 'Ekrandaki görünüm',
     start: '2 dakikada kur', start_sub: 'Kurulum ve hesap gerekmez.',
     s1: 'İndir ve klasöre çıkar', s1s: 'KickMemeScreen.exe\'yi aç. Türkçe ve İngilizce ses modelleri içinde gelir.',
     s2: 'OBS\'e ekle', s2s: 'Tek bir adresi Tarayıcı Kaynağına yapıştır. Program her adımı resimle gösterir.',
@@ -209,7 +213,7 @@ const T = {
     safe: 'Güvenli mi?', safe_sub: 'Kaynak kodun tamamı herkese açık. Her sürümü kendin doğrulayabilirsin.',
     v1: 'VirusTotal taramalı', v1s: 'Her sürüm VirusTotal\'a yüklenir. Rapor linkleri sürüm sayfasında.',
     v2: 'GitHub Actions derliyor', v2s: '.exe birinin bilgisayarında değil, GitHub sunucularında herkese açık koddan derlenir; imzalı derleme kanıtıyla.',
-    v3: 'Sesin bilgisayarında kalır', v3s: 'Ses tanıma internetsiz çalışır. Program sadece herkese açık sohbeti okur ve GitHub\'da güncelleme var mı diye bakar.',
+    v3: 'Sesin bilgisayarında kalır', v3s: 'Ses tanıma internetsiz çalışır. Kick girişi sadece kanal puanı için gerekir ve senin bilgisayarında kalır.',
     v4: '“Windows bilgisayarınızı korudu” mu?', v4s: 'Ücretli sertifikası olmayan yeni programlar bu uyarıyı alır. Ek bilgi → Yine de çalıştır.',
     faq: 'Sorular', q1: 'Streamlabs gibi programlarla çalışır mı?', a1: 'Evet. Tarayıcı Kaynağı olan her program olur: OBS, Streamlabs Desktop, Meld ve diğerleri.',
     q2: 'Oyunumu yavaşlatır mı?', a2: 'Vosk çok az işlemci kullanır. Whisper daha ağırdır; NVIDIA ekran kartında çalıştırabilirsin.',
@@ -220,19 +224,20 @@ const T = {
   },
   es: {
     n_features: 'Funciones', n_safe: '¿Es seguro?', h1: 'Dilo en directo. <em>Aparece el meme.</em>',
-    lead: 'KickMemeScreen escucha tu micrófono y muestra el meme en OBS en cuanto dices una frase. Los espectadores también pueden lanzar memes con comandos en el chat de Kick, Twitch y YouTube.',
+    lead: 'Memes en OBS cuando dices una frase, cuando el chat escribe un comando o cuando gastan puntos de canal de Kick.',
     dl: 'Descargar para Windows', src: 'Código fuente', free: 'Gratis · sin cuenta · sin instalar',
     how: 'Cómo funciona', how_sub: 'El reconocimiento de voz funciona en tu PC, sin internet. Tu voz nunca sale de él.',
-    feat: 'Todo lo que necesita un streamer de memes', feat_sub: 'Añade una foto, GIF o video, escribe la frase que lo activa y listo.',
-    f1: 'Activación por voz', f1s: 'Di “lo escuché” y aparece el meme. 18 idiomas de voz, dos motores (Vosk y Whisper).',
-    f2: 'Chat de Kick, Twitch y YouTube', f2s: 'Los espectadores escriben !bruh y sale el meme. Todos, subs o solo mods, con espera por espectador. Sin iniciar sesión.',
-    f3: 'Alertas de follows y subs', f3s: 'Cuando alguien te sigue, se suscribe, regala subs o te hace una raid, sale un meme con tu propio texto.',
-    f4: 'Atajos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionan aunque el juego esté en primer plano.',
-    f5: 'Arrastrar y soltar, 17 animaciones', f5s: 'Arrastra el meme sobre una vista previa de tu directo. Animaciones de entrada y salida, efectos de sonido, fragmentos de video.',
-    f6: 'Cola de memes', f6s: 'Cuando el chat se vuelve loco, los memes esperan su turno en vez de amontonarse.',
-    f7: 'Comparte paquetes de memes', f7s: 'Exporta tus memes en un solo archivo y envíaselo a un amigo. Lo importa con un clic.',
-    f8: 'Estadísticas del directo', f8s: 'Los memes más usados y los espectadores más activos, de este directo o desde siempre.',
-    f9: 'Actualizaciones con un clic', f9s: 'Cuando sale una nueva versión, un clic y listo. Tus memes y ajustes se quedan.',
+    feat: 'Qué hace', feat_sub: 'Añade una foto, GIF o video, escribe la frase que lo activa y listo.',
+    f1: 'Activación por voz', f1s: 'Di una frase y sale su meme. Sin internet, 18 idiomas.',
+    f2: 'Comandos de chat', f2s: 'Los espectadores escriben !bruh en Kick, Twitch o YouTube. Sin iniciar sesión.',
+    f3: 'Puntos de canal de Kick', f3s: 'Ponle precio a un meme y se compra con puntos. Límites anti-spam incluidos.',
+    f4: 'Alertas', f4s: 'Follows, subs, regalos y raids con tu propio contenido y texto.',
+    f5: 'Comandos de voz para OBS', f5s: '“Jarvis, modo juego” cambia la escena. Silencia fuentes, graba.',
+    f6: 'Arrastrar y soltar', f6s: 'Posición, tamaño y 17 efectos en una vista previa en vivo.',
+    f7: 'Atajos', f7s: 'Teclas que funcionan incluso dentro del juego.',
+    f8: 'Estadísticas y cola', f8s: 'Memes y espectadores top; los memes esperan su turno.',
+    f9: 'Actualizaciones con un clic', f9s: 'Tus memes y ajustes se quedan.',
+    c1: 'En vivo', c2: 'Tus memes', c3: 'Chat y puntos de canal', c4: 'Alertas', c5: 'Comandos de voz para OBS', c6: 'Aspecto en pantalla',
     start: 'Listo en 2 minutos', start_sub: 'Sin instalar y sin cuenta.',
     s1: 'Descarga y descomprime', s1s: 'Abre KickMemeScreen.exe. Incluye los modelos de voz en turco e inglés; los demás idiomas se descargan una vez.',
     s2: 'Añádelo a OBS', s2s: 'Pega una dirección en una fuente de navegador. La app muestra cada paso con imágenes.',
@@ -240,7 +245,7 @@ const T = {
     safe: '¿Es seguro?', safe_sub: 'Todo el código fuente es público. Puedes comprobar cada versión tú mismo.',
     v1: 'Analizado en VirusTotal', v1s: 'Cada versión se sube a VirusTotal. Los informes están en la página de la versión.',
     v2: 'Compilado por GitHub Actions', v2s: 'El .exe se compila en los servidores de GitHub desde el código público, no en el PC de alguien, con una procedencia firmada.',
-    v3: 'Tu voz se queda en tu PC', v3s: 'El reconocimiento de voz es offline. La app solo lee el chat público y consulta GitHub por actualizaciones.',
+    v3: 'Tu voz se queda en tu PC', v3s: 'El reconocimiento de voz es offline. El inicio de sesión de Kick solo hace falta para los puntos de canal y se queda en tu PC.',
     v4: '¿“Windows protegió tu PC”?', v4s: 'Las apps nuevas sin un certificado de pago muestran este aviso. Haz clic en Más información → Ejecutar de todas formas.',
     faq: 'Preguntas', q1: '¿Funciona con Streamlabs u otras apps?', a1: 'Sí. Sirve cualquier programa con fuente de navegador: OBS, Streamlabs Desktop, Meld y otros.',
     q2: '¿Hace más lento mi juego?', a2: 'Vosk usa muy poca CPU. Whisper es más pesado; puedes ejecutarlo en una GPU NVIDIA.',
@@ -251,19 +256,20 @@ const T = {
   },
   pt: {
     n_features: 'Recursos', n_safe: 'É seguro?', h1: 'Fale na live. <em>O meme aparece.</em>',
-    lead: 'O KickMemeScreen ouve seu microfone e mostra o meme no OBS assim que você fala uma frase. Os espectadores também podem soltar memes com comandos no chat da Kick, Twitch e YouTube.',
+    lead: 'Memes no OBS quando você fala uma frase, quando o chat digita um comando ou quando gastam pontos do canal da Kick.',
     dl: 'Baixar para Windows', src: 'Código-fonte', free: 'Grátis · sem conta · sem instalar',
     how: 'Como funciona', how_sub: 'O reconhecimento de voz roda no seu PC, offline. Sua voz nunca sai dele.',
-    feat: 'Tudo que um streamer de memes precisa', feat_sub: 'Adicione uma foto, GIF ou vídeo, escreva a frase que aciona e pronto.',
-    f1: 'Acionado pela voz', f1s: 'Fale “eu ouvi isso” e o meme aparece. 18 idiomas de voz, dois motores (Vosk e Whisper).',
-    f2: 'Chat da Kick, Twitch e YouTube', f2s: 'Os espectadores digitam !bruh e o meme toca. Todos, subs ou só mods, com espera por espectador. Sem login.',
-    f3: 'Alertas de follow e inscrição', f3s: 'Quando alguém segue, se inscreve, dá inscrições de presente ou faz raid, aparece um meme com o seu texto.',
-    f4: 'Atalhos de teclado', f4s: 'Ctrl+Shift+1, F9… Funcionam mesmo com o jogo em primeiro plano.',
-    f5: 'Arrastar e soltar, 17 animações', f5s: 'Arraste o meme numa prévia da sua live. Animações de entrada e saída, efeitos sonoros, trechos de vídeo.',
-    f6: 'Fila de memes', f6s: 'Quando o chat enlouquece, os memes esperam a vez em vez de se amontoarem.',
-    f7: 'Compartilhe pacotes de memes', f7s: 'Exporte seus memes num único arquivo e mande para um amigo. Ele importa com um clique.',
-    f8: 'Estatísticas da live', f8s: 'Os memes mais acionados e os espectadores mais ativos, desta live ou desde sempre.',
-    f9: 'Atualização com um clique', f9s: 'Quando sai uma nova versão, um clique e pronto. Seus memes e configurações continuam.',
+    feat: 'O que ele faz', feat_sub: 'Adicione uma foto, GIF ou vídeo, escreva a frase que aciona e pronto.',
+    f1: 'Acionado pela voz', f1s: 'Fale uma frase e o meme aparece. Offline, 18 idiomas.',
+    f2: 'Comandos de chat', f2s: 'Os espectadores digitam !bruh na Kick, Twitch ou YouTube. Sem login.',
+    f3: 'Pontos do canal da Kick', f3s: 'Dê um preço ao meme e ele é comprado com pontos. Limites anti-spam incluídos.',
+    f4: 'Alertas', f4s: 'Follows, inscrições, presentes e raids com sua mídia e seu texto.',
+    f5: 'Comandos de voz para o OBS', f5s: '“Jarvis, modo jogo” troca a cena. Silencie fontes, grave.',
+    f6: 'Arrastar e soltar', f6s: 'Posição, tamanho e 17 efeitos numa prévia ao vivo.',
+    f7: 'Atalhos', f7s: 'Teclas que funcionam até dentro do jogo.',
+    f8: 'Estatísticas e fila', f8s: 'Memes e espectadores top; os memes esperam a vez.',
+    f9: 'Atualização com um clique', f9s: 'Seus memes e configurações continuam.',
+    c1: 'Ao vivo', c2: 'Seus memes', c3: 'Chat e pontos do canal', c4: 'Alertas', c5: 'Comandos de voz para o OBS', c6: 'Aparência na tela',
     start: 'Pronto em 2 minutos', start_sub: 'Sem instalar e sem conta.',
     s1: 'Baixe e descompacte', s1s: 'Abra o KickMemeScreen.exe. Os modelos de voz em turco e inglês já vêm junto; os outros idiomas são baixados uma vez.',
     s2: 'Adicione ao OBS', s2s: 'Cole um endereço numa fonte de navegador. O app mostra cada passo com imagens.',
@@ -271,7 +277,7 @@ const T = {
     safe: 'É seguro?', safe_sub: 'Todo o código-fonte é público. Você pode conferir cada versão.',
     v1: 'Verificado no VirusTotal', v1s: 'Cada versão é enviada ao VirusTotal. Os relatórios estão na página da versão.',
     v2: 'Compilado pelo GitHub Actions', v2s: 'O .exe é compilado nos servidores do GitHub a partir do código público, não no PC de alguém, com procedência assinada.',
-    v3: 'Sua voz fica no seu PC', v3s: 'O reconhecimento de voz é offline. O app só lê o chat público e consulta o GitHub por atualizações.',
+    v3: 'Sua voz fica no seu PC', v3s: 'O reconhecimento de voz é offline. O login da Kick só é preciso para os pontos do canal e fica no seu PC.',
     v4: '“O Windows protegeu o computador”?', v4s: 'Apps novos sem certificado pago recebem esse aviso. Clique em Mais informações → Executar assim mesmo.',
     faq: 'Perguntas', q1: 'Funciona com Streamlabs ou outros apps?', a1: 'Sim. Qualquer programa com fonte de navegador serve: OBS, Streamlabs Desktop, Meld e outros.',
     q2: 'Deixa meu jogo mais lento?', a2: 'O Vosk usa muito pouca CPU. O Whisper é mais pesado; dá para rodar numa GPU NVIDIA.',
@@ -293,7 +299,7 @@ function setLang(l) {
   const tr = l === 'tr';
   document.getElementById('demoGif').src = tr ? 'demo-tr.gif' : 'demo.gif';
   document.getElementById('flowImg').src = tr ? 'flow-tr.png' : 'flow.png';
-  document.getElementById('statsImg').src = tr ? 'stats-tr.png' : 'stats.png';
+  document.querySelectorAll('img.loc').forEach(i => i.src = i.dataset.b + (tr ? '-tr' : '') + '.png');
   try { localStorage.setItem('kms-lang', l); } catch (_) {}
 }
 document.querySelectorAll('.langs button').forEach(b => b.onclick = () => setLang(b.dataset.l));
