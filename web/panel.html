@@ -225,6 +225,23 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .posgrid button:hover { border-color: var(--line-2); background: var(--panel-2); }
 .posgrid button.on { background: var(--volt); border-color: var(--volt); }
 .rand { margin-top: 8px; }
+.subtabs { display: none; gap: 6px; margin: -6px 0 18px; border-bottom: 1px solid var(--line); }
+.subtabs.show { display: flex; }
+.subtabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 14px 10px; font: 600 14px inherit; font-family: inherit; cursor: pointer; margin-bottom: -1px; }
+.subtabs button:hover { color: var(--text); }
+.subtabs button.on { color: var(--text); border-bottom-color: var(--volt); }
+#v-settings[data-part="look"] [data-part]:not([data-part="look"]), #v-settings[data-part="voice"] [data-part]:not([data-part="voice"]), #v-settings[data-part="app"] [data-part]:not([data-part="app"]) { display: none; }
+#v-settings > div > .card { margin-top: 0; }
+#v-settings [data-part="voice"], #v-settings [data-part="app"] { max-width: 760px; }
+.animpick { display: flex; gap: 10px; align-items: center; } .animpick select { flex: 1; }
+.animpv { width: 44px; height: 38px; flex: none; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ink); cursor: pointer; overflow: hidden; }
+.animpv i { width: 22px; height: 15px; border-radius: 4px; background: var(--volt); display: block; }
+.linkish { cursor: pointer; text-decoration: underline; }
+.stage { align-items: start; }
+.onair { padding: 30px 20px 24px; }
+.onair .tag { margin-top: 26px; }
+.setup .urlbox { margin: 0; }
+.alertc.off > :not(.alh) { display: none; }
 .anims { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .anims button { border: 1px solid var(--line-2); background: var(--ink); border-radius: 12px; padding: 12px 4px 10px; cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .anims button i { width: 26px; height: 18px; border-radius: 4px; background: var(--muted); display: block; }
@@ -255,7 +272,8 @@ input[type=range] { width: 100%; accent-color: var(--volt); }
 .stagebox .guide.v { top: 0; bottom: 0; width: 1px; left: 50%; } .stagebox .guide.h { left: 0; right: 0; height: 1px; top: 50%; }
 .stagebox .guide.show { opacity: .7; }
 .stagebox .thing { position: absolute; transform: translate(-50%, -50%); cursor: grab; outline: 2px solid var(--volt); outline-offset: 2px; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5); background: var(--panel-2); display: grid; place-items: center; }
-.stagebox .thing img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; pointer-events: none; }
+.stagebox { touch-action: none; user-select: none; -webkit-user-select: none; }
+.stagebox .thing video, .stagebox .thing img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; pointer-events: none; }
 .stagebox.dragging .thing { cursor: grabbing; }
 .stagebox .coords { position: absolute; right: 8px; bottom: 6px; font: 600 11px var(--mono); color: rgba(255,255,255,.6); pointer-events: none; }
 .stagebox .tip { position: absolute; left: 10px; top: 8px; font: 600 11px var(--mono); color: rgba(255,255,255,.55); letter-spacing: .06em; pointer-events: none; }
@@ -388,7 +406,9 @@ details.manual > summary + * { margin-top: 14px; }
 .vcobs { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: end; max-width: 640px; }
 .vcstat { margin-top: 10px; font-size: 13px; } .vcstat.ok { color: var(--volt); } .vcstat.bad { color: var(--bad, #ff5a5a); }
 .om-l.w { width: auto; min-width: 110px; }
-.vcoff .vclist, .vcoff #vcAdd { opacity: .55; }
+.vcoff > .card:not(:first-child) { display: none; }
+.vcokrow { display: none; align-items: center; gap: 10px; } .vcokrow .vcokic { color: var(--volt); font-weight: 700; } .vcokrow .btn { margin-left: auto; }
+#vcS1.vcdone > :not(.vcokrow) { display: none; } #vcS1.vcdone .vcokrow { display: flex; }
 @media (max-width: 900px) { .vcrow { grid-template-columns: 1fr 1fr; } }
 .alertc { display: flex; flex-direction: column; } .alertc .alTest { align-self: flex-start; margin-top: 4px; }
 .alh { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .alh h2 { margin: 0 0 2px; } .alh .switch { margin-left: auto; }
@@ -451,13 +471,10 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="brand"><img src="/static/icon.svg" alt=""><div><b>KickMemeScreen</b><span id="ver">v1.0.0</span></div></div>
     <div class="nav active" data-view="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/></svg><span data-i="nav_live">Live</span></div>
     <div class="nav" data-view="memes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i="nav_memes">Memes</span><em class="badge" id="memeCount"></em></div>
-    <div class="nav" data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="nav_stats">Stats</span></div>
     <div class="nav" data-view="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg><span data-i="nav_chat">Chat</span></div>
     <div class="nav" data-view="alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span data-i="nav_alerts">Alerts</span></div>
-    <div class="nav" data-view="cmds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg><span data-i="nav_cmds">Voice commands</span></div>
     <div class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i="nav_settings">Settings</span></div>
-    <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obs">OBS setup</span></div>
-    <div class="nav" data-view="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_log">Log</span></div>
+    <div class="nav" data-view="obs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i="nav_obsg">OBS</span></div>
     <div class="update" id="updateBox"><b id="updateTitle"></b><span id="updateSub"></span><div class="bar"><i id="updateBar"></i></div><a href="#" id="updateNotes" data-i="update_notes">What's new?</a></div>
     <div class="aside-foot">
       <div class="lang"><button data-lang="en">EN</button><button data-lang="tr">TR</button><button data-lang="es">ES</button><button data-lang="pt">PT</button></div>
@@ -477,14 +494,14 @@ details.manual > summary + * { margin-top: 14px; }
     <div class="winbar" id="winBar"><div class="spinner" id="winSpin"></div><span id="winText"></span><button class="btn sm reportBtn" id="winReport" data-i="report">Report a problem</button></div>
     <div class="rehbar" id="rehBar"><span data-ih="reh_bar"><b>Rehearsal mode:</b> memes show only in the preview, not on stream.</span><button class="btn sm" id="rehOff" data-i="reh_off">Go back on stream</button></div>
 
+    <div class="subtabs" id="subtabs"></div>
+
     <!-- LIVE -->
     <section class="view active" id="v-live">
       <div class="card setup" id="setupCard" style="margin-bottom:18px; display:none">
         <h2 data-i="setup_title">Almost there — add the screen to OBS</h2>
         <p class="sub" data-i="setup_sub">Memes appear in OBS through a Browser Source. It's a one-time setup, about a minute:</p>
-        <div class="urlbox" style="margin-bottom:12px"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button></div>
-        <button class="btn primary" id="setupHow" data-i="setup_how">Show me how, with pictures</button>
-        <p class="hint" style="margin:12px 0 0" data-i="step3">This card disappears when the screen connects.</p>
+        <div class="urlbox"><input type="text" class="screenUrl" readonly><button class="btn copyUrl" data-i="copy">Copy</button><button class="btn primary" id="setupHow" data-i="setup_how">Show me how, with pictures</button></div>
       </div>
       <div class="stage">
         <div class="card onair" id="onair">
@@ -565,7 +582,7 @@ details.manual > summary + * { margin-top: 14px; }
               <div class="seg" id="segShowUser"><button data-v="1" data-i="yes">Yes</button><button data-v="0" data-i="no">No</button></div></div>
             <div class="field"><span class="label" data-i="blocked">Blocked viewers</span>
               <div class="tags" id="tBlocked"><input type="text" class="mono" data-iph="blocked_ph"></div>
-              <div class="hint" data-i="blocked_hint">Their commands are ignored on every platform. Press Enter after each name. You can also block someone from the Stats page.</div></div>
+              <div class="hint" data-i="blocked_hint">Their commands are ignored on every platform. Press Enter after each name. You can also block someone in Memes → Stats.</div></div>
           </div>
           <div class="card">
             <h2 data-i="kick_try">Try a command</h2>
@@ -747,7 +764,8 @@ details.manual > summary + * { margin-top: 14px; }
           <p class="sub" style="margin:0" data-i="vc_sub">Say your wake word and then a command, for example “Jarvis, game mode”, and OBS switches the scene for you. Only needed if you want it: nothing else changes.</p></div>
           <label class="switch"><input type="checkbox" id="vcOn" aria-label="on"><span></span></label></div>
       </div>
-      <div class="card">
+      <div class="card" id="vcS1">
+        <div class="vcokrow"><span class="vcokic">✓</span><b data-i="vc_connected">Connected to OBS</b><span class="hint" id="vcOkTxt" style="margin:0"></span><button class="btn sm" type="button" id="vcRedo" data-i="vc_change">Change</button></div>
         <h2 data-i="vc_s1">1. Turn on OBS WebSocket (one time)</h2>
         <p class="sub" data-i="vc_s1_sub">This lets the app switch scenes in OBS. It's built into OBS 28 and later. Do what the pictures show (the green parts):</p>
         <div class="guide">
@@ -785,7 +803,7 @@ details.manual > summary + * { margin-top: 14px; }
     </section>
 
     <section class="view" id="v-settings">
-      <div class="card" style="margin-bottom:18px">
+      <div class="card" data-part="look">
         <div class="kv"><div><h2 data-i="look">On-screen look</h2><p class="sub" data-i="look_sub">Drag the meme to where it should appear on stream.</p></div>
           <button class="btn" id="lookTest" data-i="look_test">Preview on OBS</button></div>
         <div class="look">
@@ -801,8 +819,8 @@ details.manual > summary + * { margin-top: 14px; }
               <div class="hint" data-i="size_fill_hint"></div></div>
           </div>
           <div>
-            <div class="field" style="margin-top:0"><span class="label" data-i="anim">Entrance</span><div class="anims" id="anims"></div></div>
-            <div class="field"><span class="label" data-i="anim_out">Exit</span><div class="anims" id="animsOut"></div></div>
+            <div class="field" style="margin-top:0"><span class="label" data-i="anim">Entrance</span><div class="animpick"><select id="anims"></select><span class="animpv"><i></i></span></div></div>
+            <div class="field"><span class="label" data-i="anim_out">Exit</span><div class="animpick"><select id="animsOut"></select><span class="animpv"><i></i></span></div></div>
             <div class="field"><span class="label" data-i="queue">When memes come at the same time</span>
               <div class="seg" id="segQueue"><button data-v="queue" data-i="queue_on">One after another</button><button data-v="together" data-i="queue_off">All at once</button></div>
               <div class="hint" data-i="queue_hint">One after another: the next meme waits until the current one is gone.</div></div>
@@ -812,12 +830,16 @@ details.manual > summary + * { margin-top: 14px; }
           </div>
         </div>
       </div>
-      <div class="grid2">
-        <div class="card">
+      <div>
+        <div class="card" data-part="voice">
           <h2 data-i="speech">Speech recognition</h2>
           <p class="sub" data-i="speech_sub">Runs offline on your PC. Your voice never leaves it.</p>
           <div class="field"><span class="label" data-i="speech_lang">Language you speak on stream</span><select id="sLang"></select>
             <div class="hint" id="langHint"></div></div>
+          <div class="field"><span class="label" data-i="mic">Microphone</span><select id="sMic"></select></div>
+          <div class="field"><div class="kv"><span class="label" data-i="cooldown">Same meme cooldown</span><output id="oCd"></output></div>
+            <input type="range" id="sCd" min="0" max="120" step="1"></div>
+          <details class="box advset"><summary><span data-i="adv">Advanced</span></summary>
           <div class="field"><span class="label" data-i="engine">Engine</span>
             <div class="seg" id="segEngine"><button data-v="vosk">Vosk</button><button data-v="whisper">Whisper</button></div>
             <div class="hint" id="engineHint"></div></div>
@@ -827,15 +849,13 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="field"><span class="label" data-i="w_device">Runs on</span>
               <select id="sWDevice"><option value="cpu" data-i="cpu">CPU</option><option value="cuda" data-i="gpu">NVIDIA GPU</option></select></div>
           </div>
-          <div class="field"><span class="label" data-i="mic">Microphone</span><select id="sMic"></select></div>
           <div class="field"><span class="label" data-i="sens">Matching</span>
             <div class="seg" id="segFuzzy"><button data-v="1" data-i="f_exact">Exact</button><button data-v="0.85" data-i="f_strict">Strict</button><button data-v="0.75" data-i="f_normal">Normal</button><button data-v="0.65" data-i="f_loose">Loose</button></div>
             <div class="hint" data-i="sens_hint">Looser matching still fires when the recogniser gets a letter or two wrong.</div></div>
-          <div class="field"><div class="kv"><span class="label" data-i="cooldown">Same meme cooldown</span><output id="oCd"></output></div>
-            <input type="range" id="sCd" min="0" max="120" step="1"></div>
+          </details>
         </div>
         <div>
-          <div class="card">
+          <div class="card" data-part="app">
             <h2 data-i="app_title">App</h2>
             <div class="field"><span class="label" data-i="upd_check">Tell me when a new version is out</span>
               <div class="seg" id="segUpdate"><button data-v="true" data-i="yes">Yes</button><button data-v="false" data-i="no">No</button></div>
@@ -850,11 +870,7 @@ details.manual > summary + * { margin-top: 14px; }
             <div class="field"><span class="label" data-i="report_title">Something not working?</span>
               <div class="row" style="margin-top:6px"><button class="btn reportBtn" data-i="report">Report a problem</button></div>
               <div class="hint" data-i="report_hint">Opens a bug report on GitHub with your version and log filled in. You can read and edit it before sending.</div></div>
-          </div>
-          <div class="card">
-            <h2 data-i="import">Import from the browser version</h2>
-            <p class="sub" data-i="import_sub">Choose the file you exported from the old web page (Export). Memes and settings are copied here.</p>
-            <label class="btn"><input type="file" id="importFile" accept="application/json" hidden><span data-i="choose_file">Choose file…</span></label>
+            <div class="hint" style="margin-top:18px"><label class="linkish"><input type="file" id="importFile" accept="application/json" hidden><span data-i="import">Import from the browser version</span></label></div>
           </div>
         </div>
       </div>
@@ -1264,7 +1280,7 @@ const I18N = {
     bulk_done: "{n} memes added. Check their trigger phrases (made from the file names).",
     blocked: "Blocked viewers",
     blocked_ph: "name, then Enter",
-    blocked_hint: "Their commands are ignored on every platform. You can also block someone from the Stats page.",
+    blocked_hint: "Their commands are ignored on every platform. You can also block someone in Memes → Stats.",
     block: "Block",
     block_q: "Block {name}? Their commands will be ignored.",
     blocked_ok: "{name} is blocked",
@@ -1423,6 +1439,14 @@ const I18N = {
     pts_cd: "Rest after use (sec)",
     pts_ucd: "Per viewer (sec)",
     pts_max: "Max per minute",
+    nav_obsg: "OBS",
+    tab_obs: "Add to OBS",
+    tab_look: "Look",
+    tab_voice: "Speech recognition",
+    tab_app: "App",
+    adv: "Advanced",
+    vc_connected: "Connected to OBS",
+    vc_change: "Change",
   },
   tr: {
     nav_live: "Canlı",
@@ -1675,7 +1699,7 @@ const I18N = {
     bulk_done: "{n} meme eklendi. Tetikleyici cümleleri (dosya adından geldi) kontrol et.",
     blocked: "Engellenen izleyiciler",
     blocked_ph: "ad yaz, Enter",
-    blocked_hint: "Komutları tüm platformlarda yok sayılır. İstatistik sayfasından da engelleyebilirsin.",
+    blocked_hint: "Komutları tüm platformlarda yok sayılır. Memeler → İstatistik sekmesinden de engelleyebilirsin.",
     block: "Engelle",
     block_q: "{name} engellensin mi? Komutları yok sayılacak.",
     blocked_ok: "{name} engellendi",
@@ -1834,6 +1858,14 @@ const I18N = {
     pts_cd: "Kullanımdan sonra bekleme (sn)",
     pts_ucd: "Kişi başı bekleme (sn)",
     pts_max: "Dakikada en fazla",
+    nav_obsg: "OBS",
+    tab_obs: "OBS'e ekle",
+    tab_look: "Görünüm",
+    tab_voice: "Ses tanıma",
+    tab_app: "Program",
+    adv: "Gelişmiş",
+    vc_connected: "OBS'e bağlı",
+    vc_change: "Değiştir",
   },
   es: {
     nav_live: "En vivo",
@@ -2086,7 +2118,7 @@ const I18N = {
     bulk_done: "{n} memes añadidos. Revisa sus frases (salen del nombre del archivo).",
     blocked: "Espectadores bloqueados",
     blocked_ph: "nombre y Enter",
-    blocked_hint: "Sus comandos se ignoran en todas las plataformas. También puedes bloquear desde Estadísticas.",
+    blocked_hint: "Sus comandos se ignoran en todas las plataformas. También puedes bloquear desde Memes → Estadísticas.",
     block: "Bloquear",
     block_q: "¿Bloquear a {name}? Sus comandos se ignorarán.",
     blocked_ok: "{name} está bloqueado",
@@ -2245,6 +2277,14 @@ const I18N = {
     pts_cd: "Pausa tras usarlo (s)",
     pts_ucd: "Por espectador (s)",
     pts_max: "Máximo por minuto",
+    nav_obsg: "OBS",
+    tab_obs: "Añadir a OBS",
+    tab_look: "Aspecto",
+    tab_voice: "Reconocimiento de voz",
+    tab_app: "Programa",
+    adv: "Avanzado",
+    vc_connected: "Conectado a OBS",
+    vc_change: "Cambiar",
   },
   pt: {
     nav_live: "Ao vivo",
@@ -2497,7 +2537,7 @@ const I18N = {
     bulk_done: "{n} memes adicionados. Confira as frases (vieram do nome do arquivo).",
     blocked: "Espectadores bloqueados",
     blocked_ph: "nome e Enter",
-    blocked_hint: "Os comandos deles são ignorados em todas as plataformas. Também dá para bloquear pelas Estatísticas.",
+    blocked_hint: "Os comandos deles são ignorados em todas as plataformas. Também dá para bloquear em Memes → Estatísticas.",
     block: "Bloquear",
     block_q: "Bloquear {name}? Os comandos serão ignorados.",
     blocked_ok: "{name} foi bloqueado",
@@ -2656,6 +2696,14 @@ const I18N = {
     pts_cd: "Pausa após uso (s)",
     pts_ucd: "Por espectador (s)",
     pts_max: "Máximo por minuto",
+    nav_obsg: "OBS",
+    tab_obs: "Adicionar ao OBS",
+    tab_look: "Aparência",
+    tab_voice: "Reconhecimento de voz",
+    tab_app: "Programa",
+    adv: "Avançado",
+    vc_connected: "Conectado ao OBS",
+    vc_change: "Alterar",
   },
 };
 let LANG = 'en';
@@ -2666,7 +2714,7 @@ function applyLang() {
   document.querySelectorAll('[data-ih]').forEach(el => el.innerHTML = t(el.dataset.ih));
   document.querySelectorAll('[data-iph]').forEach(el => el.placeholder = t(el.dataset.iph));
   document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
-  $('viewTitle').textContent = t('nav_' + currentView);
+  try { show(location.hash.slice(1) || 'live'); } catch (_) {}
 }
 
 /* ================= helpers ================= */
@@ -2702,16 +2750,27 @@ function thumbOf(m, cls) {
 const memeName = (m) => m.title || (m.phrases && m.phrases[0]) || (m.commands && m.commands[0]) || m.name || 'Meme';
 
 /* ================= navigation ================= */
-let currentView = 'live';
+let currentView = 'live', setPart = 'look';
+// the side menu has 6 groups; some hold more than one page, picked with the tabs under the title
+const GROUPS = { memes: [['memes', 'nav_memes'], ['stats', 'nav_stats']], obs: [['obs', 'tab_obs'], ['cmds', 'nav_cmds']],
+  settings: [['settings:look', 'tab_look'], ['settings:voice', 'tab_voice'], ['settings:app', 'tab_app'], ['log', 'nav_log']] };
+const GROUP_OF = { stats: 'memes', cmds: 'obs', log: 'settings' };
 function show(view) {
-  currentView = view;
-  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.view === view));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + view));
-  $('viewTitle').textContent = t('nav_' + view);
+  let [base, part] = String(view).split(':');
+  if (base === 'settings') { setPart = ['look', 'voice', 'app'].includes(part) ? part : setPart; view = 'settings:' + setPart; $('v-settings').dataset.part = setPart; }
+  if (!$('v-' + base)) { base = 'live'; view = 'live'; }
+  currentView = base;
+  const group = GROUP_OF[base] || base;
+  document.querySelectorAll('.nav').forEach(n => n.classList.toggle('active', n.dataset.view === group));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + base));
+  $('viewTitle').textContent = t(group === 'obs' ? 'nav_obsg' : 'nav_' + group);
+  const tabs = GROUPS[group] || [];
+  $('subtabs').classList.toggle('show', tabs.length > 0);
+  $('subtabs').replaceChildren(...tabs.map(([v, k]) => h('button', { type: 'button', class: v === view ? 'on' : '', onclick: () => show(v) }, t(k))));
   history.replaceState(null, '', '#' + view);
-  if (view === 'cmds' && S && !obsInfo) vcCheck(true);
+  if (base === 'cmds' && S && !obsInfo) vcCheck(true);
 }
-document.querySelectorAll('.nav').forEach(n => n.onclick = () => show(n.dataset.view));
+document.querySelectorAll('.nav').forEach(n => n.onclick = () => show(n.dataset.view === 'settings' ? 'settings' : n.dataset.view));
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; applyLang(); render(); setSetting({ uiLang: LANG }); });
 
 /* ================= state & render ================= */
@@ -2963,7 +3022,7 @@ function drawAlertLook(k, card, a) {
     });
     det.ontoggle = () => drawStage(st);
   }
-  st.look = look; st.img = m && m.type === 'image' ? m.src : '';
+  st.look = look; st.img = m && m.type !== 'audio' ? m.src : '';
   const an = card.querySelector('.alAnim'), ao = card.querySelector('.alAnimOut');
   if (document.activeElement !== an) fillAnimSelect(an, ANIMS, 'an_', a.animation || '');
   if (document.activeElement !== ao) fillAnimSelect(ao, EXITS, 'ex_', a.exitAnimation || '');
@@ -3027,7 +3086,7 @@ function lev(a, b) {
 }
 function norm(x) { return String(x).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
 const VC_ACTIONS = ['scene', 'muteToggle', 'mute', 'unmute', 'recStart', 'recStop'];
-var obsInfo = null, vcChecking = false;
+var obsInfo = null, vcChecking = false, vcEdit = false;
 const vcCmds = () => (S.settings.cmds || []).map(c => ({ ...c }));
 const saveCmds = (list) => setSetting({ cmds: list });
 async function vcCheck(quiet) {
@@ -3035,7 +3094,7 @@ async function vcCheck(quiet) {
   const st = $('vcStat'); if (!quiet) { st.className = 'vcstat'; st.textContent = t('vc_checking'); }
   try {
     obsInfo = await api('/api/obs/check', { obsPort: parseInt($('vcPort').value, 10) || 4455, obsPassword: $('vcPass').value });
-    st.className = 'vcstat ok'; st.textContent = t('vc_ok', { v: obsInfo.version || '', n: obsInfo.scenes.length });
+    st.className = 'vcstat ok'; st.textContent = t('vc_ok', { v: obsInfo.version || '', n: obsInfo.scenes.length }); if (!quiet) vcEdit = false;
   } catch (e) { if (!quiet) { st.className = 'vcstat bad'; st.textContent = e.message; } }
   vcChecking = false; renderCmds();
 }
@@ -3043,6 +3102,9 @@ function renderCmds() {
   if (!S) return;
   const s = S.settings;
   $('vcOn').checked = !!s.cmdOn; $('v-cmds').classList.toggle('vcoff', !s.cmdOn);
+  $('vcS1').classList.toggle('vcdone', !!obsInfo && !vcEdit);
+  if (obsInfo) $('vcOkTxt').textContent = obsInfo.version ? 'OBS ' + obsInfo.version : '';
+  $('vcRedo').onclick = () => { vcEdit = true; renderCmds(); };
   $('vcOn').onchange = () => setSetting({ cmdOn: $('vcOn').checked });
   if (document.activeElement !== $('vcPort')) $('vcPort').value = s.obsPort || 4455;
   if (document.activeElement !== $('vcPass')) $('vcPass').value = s.obsPassword || '';
@@ -3110,7 +3172,7 @@ function makeStage(el, opts) {
     el.querySelector('.guide.v').classList.toggle('show', snapX); el.querySelector('.guide.h').classList.toggle('show', snapY);
     st.cur = { pos: 'custom', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 }; drawStage(st);
   };
-  el.onpointerdown = (e) => { if (st.disabled) return; el.setPointerCapture(e.pointerId); el.classList.add('dragging'); move(e); el.onpointermove = move; };
+  el.onpointerdown = (e) => { if (st.disabled) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('dragging'); move(e); el.onpointermove = move; };
   el.onpointerup = el.onpointercancel = () => {
     if (!el.classList.contains('dragging')) return;
     el.classList.remove('dragging'); el.onpointermove = null; el.querySelectorAll('.guide').forEach(g => g.classList.remove('show'));
@@ -3127,9 +3189,16 @@ function coverSpotOf(c) {
 function drawStage(st) {
   if (!st || !S) return;
   const size = (st.size && st.size()) || parseFloat($('sSize').value) || S.settings.size, c = st.cur || st.get();
-  const img = st.thing.firstChild, src = st.src ? st.src() : '';
+  const src = st.src ? st.src() : '', vid = /\.(mp4|webm|mov|m4v|mkv)(\?|#|$)/i.test(src) || (st.isVideo && st.isVideo());
+  let img = st.thing.firstChild;
+  if ((img.tagName === 'VIDEO') !== !!vid) {     // a video shows its own picture here, not the app's logo
+    img = vid ? h('video', { muted: '', preload: 'auto', playsinline: '' }) : h('img', { alt: '' });
+    st.thing.replaceChildren(img);
+  }
   if (img.getAttribute('src') !== src) { if (src) img.src = src; else img.removeAttribute('src'); }
-  const ar = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 16 / 9;
+  if (vid) { img.muted = true; img.onloadeddata = () => { if (img.currentTime < 0.3 && img.duration > 1) img.currentTime = 0.5; drawStage(st); }; }
+  const iw = img.naturalWidth || img.videoWidth, ih = img.naturalHeight || img.videoHeight;
+  const ar = iw && ih ? iw / ih : 16 / 9;
   // fit inside size% of the width and size% of the height, like the overlay
   let w = size, hh = size * (16 / 9) / ar; if (hh > size) { hh = size; w = size * ar / (16 / 9); }
   const full = st.fill ? st.fill() : ''; st.mode = full;
@@ -3162,7 +3231,10 @@ function renderLook(s) {
 }
 $('posRandom').onclick = () => { mainStage.cur = null; setSetting({ position: 'random' }); };
 function animButtons(g, list, label, kf, cur, onPick) {
-  g.replaceChildren(...list.map(a => { const b = h('button', { onclick: () => onPick(a) }, h('i'), t(label + a)); b.style.setProperty('--a', kf + a); b.classList.toggle('on', a === cur); return b; }));
+  const pv = g.nextElementSibling.firstChild, play = (a) => { pv.style.animation = 'none'; void pv.offsetWidth; pv.style.animation = `${kf + a} 1s ease`; };
+  if (document.activeElement !== g) { g.replaceChildren(...list.map(a => h('option', { value: a }, t(label + a)))); g.value = cur || list[0]; }
+  g.onchange = () => { play(g.value); onPick(g.value); };
+  g.nextElementSibling.onclick = () => play(g.value);
 }
 $('lookTest').onclick = () => $('obsTest').click();
 
@@ -3543,7 +3615,8 @@ function fillAnimSelect(sel, list, label, cur) {
 const ownStage = makeStage($('ownStage'), {
   fill: () => fillMode(ownLook.fill) || fillMode(S.settings.fill),
   get: () => ownLook.pos === 'custom' ? { pos: 'custom', x: ownLook.x, y: ownLook.y } : { pos: S.settings.position === 'random' ? 'center' : S.settings.position, x: S.settings.posX, y: S.settings.posY },
-  src: () => (pickedFile && !pickedFile.type.startsWith('video') ? previewUrl : '') || (editing && editing.type !== 'video' ? editing.src : '') || ($('fUrl').value.trim() && !/\.(mp4|webm|mov|m4v)/i.test($('fUrl').value) ? $('fUrl').value.trim() : '') || '/static/icon.svg',
+  src: () => (pickedFile && /^(image|video)\//.test(pickedFile.type) ? previewUrl : '') || (editing && editing.type !== 'audio' ? editing.src : '') || $('fUrl').value.trim() || '/static/icon.svg',
+  isVideo: () => pickedFile ? pickedFile.type.startsWith('video') : editing ? editing.type === 'video' : /\.(mp4|webm|mov|m4v)/i.test($('fUrl').value),
   onSet: (c) => { ownStage.cur = null; ownLook = { pos: 'custom', x: c.x, y: c.y, fill: ownLook.fill }; drawOwnLook(); },
 });
 function drawOwnLook() {
@@ -3698,7 +3771,7 @@ function drawWindow() {
 }
 LANG = UI_LANGS.find(l => (navigator.language || 'en').toLowerCase().startsWith(l)) || 'en';
 applyLang();
-if (location.hash && $('v-' + location.hash.slice(1))) show(location.hash.slice(1));
+if (location.hash) show(location.hash.slice(1));
 connect();
 </script>
 </body>

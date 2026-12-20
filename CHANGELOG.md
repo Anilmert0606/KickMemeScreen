@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2
+- **Simpler layout.** The side menu has 6 parts instead of 9: Stats is now a tab in Memes, Voice commands a tab in OBS, and Settings has tabs (Look, Speech recognition, App, Log). Rarely changed speech settings are under Advanced, entrance and exit effects are short lists with a small preview, and an alert that is off shows only its title. Voice commands show their steps only when turned on, and once OBS is connected the setup step shrinks to one line.
+- **Position and size preview fixed for videos.** The preview now shows the video itself instead of the app logo (in the meme editor, Settings and alerts).
+- **Dragging works again.** Dragging the meme in the preview no longer selects text in the window, so it moves smoothly.
+
 ## 1.8.1
 - **Channel points: no more spam.** After a meme is bought, its Kick reward rests for a while (nobody can spend points on it meanwhile), each viewer can buy a meme only once in a set time, and there is a limit per minute. A redemption over a limit is rejected, so the viewer gets the points back. All three are set on the channel points card.
 - **Memes only with channel points (optional).** When turned on, chat commands no longer show memes; your own voice triggers and shortcuts still work.
